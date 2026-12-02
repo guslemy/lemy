@@ -63,7 +63,14 @@ export async function GET(request: NextRequest) {
       // nunca reserva no tiene ningún otro momento en el que se le pida —
       // se queda con phone=null para siempre y sus pacientes/Lemy no
       // pueden contactarlo. No aplica a cuentas del equipo (admin).
-      if (profileRow?.role !== "admin" && !(await hasCompleteProfile(supabase, data.user.id))) {
+      // Excepción: si venía de una reserva a medias, esa pantalla ya se encarga de
+      // pedir nombre y teléfono y retomar la reserva sin perder lo elegido.
+      const resumingBooking = next.startsWith("/reservar/continuar");
+      if (
+        profileRow?.role !== "admin" &&
+        !resumingBooking &&
+        !(await hasCompleteProfile(supabase, data.user.id))
+      ) {
         return NextResponse.redirect(`${origin}/completar-perfil`);
       }
 

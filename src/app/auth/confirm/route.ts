@@ -44,7 +44,14 @@ export async function GET(request: NextRequest) {
         .select("role")
         .eq("id", data.user.id)
         .maybeSingle();
-      if (profileRow?.role !== "admin" && !(await hasCompleteProfile(supabase, data.user.id))) {
+      // Excepción: si venía de una reserva a medias, esa pantalla ya se encarga de
+      // pedir nombre y teléfono y retomar la reserva sin perder lo elegido.
+      const resumingBooking = next.startsWith("/reservar/continuar");
+      if (
+        profileRow?.role !== "admin" &&
+        !resumingBooking &&
+        !(await hasCompleteProfile(supabase, data.user.id))
+      ) {
         return NextResponse.redirect(`${origin}/completar-perfil`);
       }
 

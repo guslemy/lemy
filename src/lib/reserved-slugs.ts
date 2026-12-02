@@ -16,6 +16,7 @@ export const RESERVED_SLUGS = new Set([
   "gracias",
   "login",
   "privacidad",
+  "reservar",
   "terapeuta",
   "terminos",
   "test",

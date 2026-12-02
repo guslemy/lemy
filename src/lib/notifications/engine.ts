@@ -69,6 +69,21 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "subscription_ended",
   "subscription_ended_payment_failed",
   "subscription_payment_failed",
+  // (2026-12) Criterio: es esencial todo lo transaccional, de estado de la
+  // cuenta, de cobros o que afecte si el perfil se ve o no; sin ese aviso la
+  // persona se queda sin enterarse de algo que le cambia el servicio. Lo que es
+  // recordatorio, resumen, bienvenida o promoción sigue dependiendo del permiso.
+  "subscription_welcome", // confirmación de compra
+  "renewal_3d", // aviso antes de cobrar la renovación
+  "renewal_1d",
+  "trial_5d", // la prueba termina y el perfil deja de ser público
+  "trial_1d",
+  "trial_ended",
+  "profile_hiding_soon",
+  "profile_hidden_unverified",
+  "verification_approved",
+  "verification_rejected",
+  "google_calendar_reconnect_needed", // si no, las citas dejan de sincronizarse
   // No-show: igual que una cancelación, el paciente necesita enterarse de
   // que su cita quedó marcada así sí o sí (2026-09-27).
   "appointment_no_show",

@@ -34,6 +34,22 @@ export async function requestAppointment(formData: FormData) {
     // forma de la URL en `next` (/terapeuta/...), pero ahora que el perfil
     // vive en la raíz (/[slug]) esa URL es indistinguible de cualquier otra
     // ruta del sitio, así que hace falta esta bandera explícita.
+    //
+    // Antes `next` era solo el perfil del terapeuta, así que al volver de
+    // iniciar sesión o crear cuenta se perdían el horario, la modalidad, el
+    // método de pago y el servicio ya elegidos (y la persona tenía que volver a
+    // empezar). Ahora `next` apunta a /reservar/continuar con TODA la selección,
+    // y esa pantalla retoma la reserva donde se quedó.
+    if (therapistSlug && scheduledAt) {
+      const resume = new URLSearchParams({
+        slug: therapistSlug,
+        scheduled_at: scheduledAt,
+        modality,
+        payment_method: paymentMethod,
+        ...(therapistServiceId ? { service_id: therapistServiceId } : {}),
+      });
+      redirect(`/login?next=${encodeURIComponent(`/reservar/continuar?${resume.toString()}`)}&flujo=reserva`);
+    }
     redirect(`/login?next=/${therapistSlug}&flujo=reserva`);
   }
 
