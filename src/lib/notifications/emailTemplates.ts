@@ -642,12 +642,65 @@ export function verificationApproved(params: { name: string }) {
   };
 }
 
+// La suscripción se canceló porque no se logró cobrar tras los reintentos.
+// Tono tranquilo: sin culpas, dice qué pasó con el perfil y con las consultas
+// ya agendadas, y cómo volver en un paso.
+export function subscriptionEndedPaymentFailed(params: { name: string }) {
+  const { name } = params;
+  return {
+    subject: "Tu suscripción a Lemy se canceló",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>No logramos procesar el cobro de tu suscripción después de varios intentos, así que la cancelamos. Tu perfil ya no aparece en el buscador.</p>
+      <p>Tus consultas ya agendadas siguen en pie y tu información está a salvo. Cuando quieras volver, elige un plan y tu perfil se publica de nuevo.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Reactivar mi suscripción →</a></p>
+    `),
+  };
+}
+
+// La suscripción terminó en la fecha de corte que la persona pidió.
+export function subscriptionEnded(params: { name: string }) {
+  const { name } = params;
+  return {
+    subject: "Tu suscripción a Lemy terminó",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Tu suscripción a Lemy terminó hoy, como lo pediste. Tu perfil ya no aparece en el buscador.</p>
+      <p>Tu cuenta y tu información siguen aquí, y tus consultas ya agendadas siguen en pie. Gracias por haber sido parte de Lemy; cuando quieras volver, tu perfil se publica de nuevo al elegir un plan.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Volver a suscribirme →</a></p>
+    `),
+  };
+}
+
 // Cuando un cobro de la suscripción falla (invoice.payment_failed, webhook
 // de Stripe) — antes solo se actualizaba subscription_status en la base de
 // datos, sin avisarle a nadie. nextAttemptLabel es opcional porque Stripe no
 // siempre trae una fecha de reintento (puede ser el último intento).
-export function subscriptionPaymentFailed(params: { name: string; nextAttemptLabel: string | null }) {
-  const { name, nextAttemptLabel } = params;
+export function subscriptionPaymentFailed(params: {
+  name: string;
+  nextAttemptLabel: string | null;
+  // Días de gracia (lib/subscription-grace.ts). Si viene, el correo dice cuánto
+  // tiempo hay para resolverlo y qué pasa después, para que nadie pueda decir
+  // que no se le avisó.
+  graceDays?: number;
+}) {
+  const { name, nextAttemptLabel, graceDays } = params;
+  if (graceDays) {
+    return {
+      subject: "Tu pago en Lemy no se procesó",
+      html: wrap(`
+        <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+        <p>Tu pago no se procesó adecuadamente. Puede ser una tarjeta vencida, fondos insuficientes o un rechazo del banco.</p>
+        <p>Tienes <strong>${graceDays} días</strong> para resolverlo; pasado ese plazo, tu perfil dejará de aparecer en el buscador y tu suscripción se suspenderá. Tus consultas ya agendadas no se ven afectadas.</p>
+        <p>${
+          nextAttemptLabel
+            ? `Volveremos a intentar el cobro automáticamente (próximo intento: ${nextAttemptLabel}), pero lo más rápido es actualizar tu método de pago ahora.`
+            : "Lo más rápido es actualizar tu método de pago ahora."
+        }</p>
+        <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Actualizar mi método de pago →</a></p>
+      `),
+    };
+  }
   return {
     subject: "No pudimos cobrar tu suscripción a Lemy",
     html: wrap(`

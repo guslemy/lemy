@@ -40,7 +40,19 @@ export function PaymentGraceDialog({ daysLeft }: { daysLeft: number }) {
 
   if (!open) return null;
 
-  const dias = `${daysLeft} día${daysLeft === 1 ? "" : "s"}`;
+  // El plazo cambia con los días: "Tienes N días" mientras sobran varios, y
+  // "Hoy es tu último día" cuando queda uno, para no repetir un número que ya
+  // no es cierto.
+  const plazo =
+    daysLeft === 1 ? (
+      <>
+        <strong>Hoy es tu último día</strong> para actualizar tu método de pago.
+      </>
+    ) : (
+      <>
+        Tienes <strong>{daysLeft} días</strong> para actualizar tu método de pago.
+      </>
+    );
 
   return (
     <div
@@ -59,12 +71,9 @@ export function PaymentGraceDialog({ daysLeft }: { daysLeft: number }) {
         </h2>
         {daysLeft > 0 ? (
           <>
-            <p className="mt-3 text-[0.95rem] text-[#3E4B44]">
-              No pudimos procesar el cobro de tu suscripción. Pasa a veces: una tarjeta vencida o un rechazo del banco.
-            </p>
+            <p className="mt-3 text-[0.95rem] text-[#3E4B44]">No pudimos procesar el cobro de tu suscripción.</p>
             <p className="mt-2 text-[0.95rem] text-[#3E4B44]">
-              No te preocupes, tu perfil sigue visible y tus consultas no se ven afectadas. Tienes{" "}
-              <strong>{dias}</strong> para actualizar tu método de pago.
+              Tu perfil sigue visible y tus consultas no se ven afectadas. {plazo}
             </p>
           </>
         ) : (

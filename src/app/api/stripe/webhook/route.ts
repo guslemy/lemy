@@ -6,8 +6,12 @@ import { dispatch, emailOf } from "@/lib/notifications/engine";
 import {
   subscriptionWelcome,
   subscriptionPaymentFailed,
+  subscriptionEnded,
+  subscriptionEndedPaymentFailed,
   referralBonusGranted,
 } from "@/lib/notifications/emailTemplates";
+import { uuidFromString } from "@/lib/notifications/ids";
+import { GRACE_DAYS } from "@/lib/subscription-grace";
 
 // Fuente de verdad para el estado real de la suscripción: nunca confiamos
 // solo en lo que devuelve el Checkout — Stripe puede fallar un cobro, un
@@ -118,6 +122,44 @@ export async function POST(req: Request) {
           } else {
             await supabase.from("therapists").update({ subscription_past_due_since: null }).eq("id", userId);
           }
+
+          // La suscripción terminó: se avisa con calidez qué pasó con el perfil.
+          // - motivo "payment_failed": se agotaron los reintentos de cobro.
+          // - cualquier otro: terminó en la fecha de corte que la persona pidió.
+          // Si la cuenta fue desactivada por el admin, ese flujo ya mandó su propio
+          // aviso, así que aquí no se duplica.
+          if (event.type === "customer.subscription.deleted") {
+            try {
+              const { data: prof } = await supabase
+                .from("profiles")
+                .select("deactivated_at")
+                .eq("id", userId)
+                .maybeSingle();
+              if (!prof?.deactivated_at) {
+                const { data: th } = await supabase
+                  .from("therapists")
+                  .select("display_name")
+                  .eq("id", userId)
+                  .maybeSingle();
+                const failed = subscription.cancellation_details?.reason === "payment_failed";
+                const name = (th?.display_name as string | undefined) || "ahí";
+                const { subject, html } = failed ? subscriptionEndedPaymentFailed({ name }) : subscriptionEnded({ name });
+                await dispatch({
+                  supabase,
+                  type: failed ? "subscription_ended_payment_failed" : "subscription_ended",
+                  relatedId: uuidFromString(event.id),
+                  recipientId: userId,
+                  email: await emailOf(supabase, userId),
+                  phone: null,
+                  subject,
+                  html,
+                  emailOnly: true,
+                });
+              }
+            } catch (err) {
+              console.error("Error mandando el aviso de suscripción terminada:", err);
+            }
+          }
         }
         break;
       }
@@ -149,6 +191,7 @@ export async function POST(req: Request) {
             const email = await emailOf(supabase, userId);
             const { subject, html } = subscriptionPaymentFailed({
               name: therapist?.display_name || "ahí",
+              graceDays: GRACE_DAYS,
               nextAttemptLabel: invoice.next_payment_attempt
                 ? new Date(invoice.next_payment_attempt * 1000).toLocaleDateString("es-MX", {
                     day: "numeric",
@@ -159,7 +202,10 @@ export async function POST(req: Request) {
             await dispatch({
               supabase,
               type: "subscription_payment_failed",
-              relatedId: invoice.id,
+              // uuid estable derivado del id de la factura (related_id es uuid;
+              // con "in_…" crudo el registro de envíos fallaba y se mandaba un
+              // correo por cada reintento).
+              relatedId: uuidFromString(invoice.id as string),
               recipientId: userId,
               email,
               phone: null,
