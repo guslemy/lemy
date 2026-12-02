@@ -252,6 +252,12 @@ export default async function PatientDetailPage({
               Ese horario ya no está disponible, elige otro.
             </p>
           )}
+          {agendar_error === "suscripcion" && (
+            <p className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
+              Para agendar consultas nuevas necesitas una suscripción vigente. Tus consultas ya agendadas no se ven afectadas.
+              Renueva desde la pestaña Suscripción.
+            </p>
+          )}
           {agendar_error === "1" && (
             <p className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
               Algo no salió bien, intenta de nuevo.

@@ -65,6 +65,7 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "account_closed_patient",
   "account_deactivated",
   "subscription_cancel_scheduled",
+  "appointment_cancelled_therapist_archived",
   // No-show: igual que una cancelación, el paciente necesita enterarse de
   // que su cita quedó marcada así sí o sí (2026-09-27).
   "appointment_no_show",

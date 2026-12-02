@@ -185,7 +185,44 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
   const { slug } = await params;
   const { solicitado, ocupado, error, propio } = await searchParams;
   const therapist = await getTherapist(slug);
-  if (!therapist) notFound();
+  if (!therapist) {
+    // Perfil publicado y verificado pero fuera de vigencia (suscripción
+    // vencida o pago atrasado más de 7 días): la RLS lo oculta, pero en vez de
+    // un 404 seco mostramos un aviso amable para quien ya lo conocía. Las
+    // citas que ya existen NO se tocan; solo se pausan las reservas nuevas.
+    // Cuentas archivadas (is_published = false) siguen dando 404.
+    const { data: paused } = await createServiceClient()
+      .from("therapists")
+      .select("display_name, whatsapp_public")
+      .eq("slug", slug)
+      .eq("is_published", true)
+      .eq("verification_status", "verified")
+      .maybeSingle();
+    if (!paused) notFound();
+    return (
+      <>
+        <SiteHeader />
+        <main className="mx-auto max-w-[640px] px-6 py-24 text-center">
+          <h1 className="font-display text-[1.9rem] text-forest">{paused.display_name as string}</h1>
+          <p className="mt-5 text-[1rem] leading-relaxed text-[#3E4B44]">
+            Este terapeuta ha pausado temporalmente las nuevas reservaciones. Vuelve en unos días. Si tienes una emergencia,
+            contáctalo directamente.
+          </p>
+          <div className="mt-8 flex flex-wrap items-center justify-center gap-3">
+            {paused.whatsapp_public ? (
+              <Button href={whatsappLink(paused.whatsapp_public as string)} variant="ghost">
+                Escribirle por WhatsApp
+              </Button>
+            ) : null}
+            <Button href="/buscar" variant="primary">
+              Ver otros terapeutas
+            </Button>
+          </div>
+        </main>
+        <SiteFooter />
+      </>
+    );
+  }
 
   const supabase = await createClient();
 

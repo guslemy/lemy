@@ -7,6 +7,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/stripe";
 import { scheduleCancelAtPeriodEnd } from "@/lib/subscription-control";
+import { cancelFutureAppointmentsForArchivedTherapist } from "@/lib/archive-therapist";
 import { dispatch, emailOf } from "@/lib/notifications/engine";
 import { verificationRejected, verificationApproved, accountDeactivated } from "@/lib/notifications/emailTemplates";
 
@@ -102,9 +103,17 @@ export async function deactivateUser(formData: FormData) {
     console.error(`Error mandando el aviso de desactivación a ${targetId}:`, err);
   }
 
+  // Si es terapeuta: se cancelan sus citas futuras, se reembolsa lo pagado con
+  // tarjeta y se avisa a cada paciente (ver lib/archive-therapist.ts).
+  let citasParam = "";
+  if (therapist) {
+    const r = await cancelFutureAppointmentsForArchivedTherapist(targetId);
+    citasParam = `&citas=${r.cancelled}&reembolsos=${r.refunded}&reembolsos_fallidos=${r.refundFailed}`;
+  }
+
   revalidatePath("/dashboard/admin");
-  if (stripeResult === "failed") redirect("/dashboard/admin?tab=usuarios&error=stripe");
-  redirect(`/dashboard/admin?tab=usuarios&desactivado=${stripeResult === "canceled" ? "2" : "1"}`);
+  if (stripeResult === "failed") redirect(`/dashboard/admin?tab=usuarios&error=stripe${citasParam}`);
+  redirect(`/dashboard/admin?tab=usuarios&desactivado=${stripeResult === "canceled" ? "2" : "1"}${citasParam}`);
 }
 
 // Cancela SOLO la suscripción de un terapeuta, al final del periodo ya pagado.

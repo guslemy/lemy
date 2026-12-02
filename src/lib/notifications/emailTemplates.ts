@@ -362,6 +362,35 @@ export function subscriptionCancelScheduled(params: { name: string; endLabel: st
   };
 }
 
+// Al paciente, cuando su terapeuta es archivado y su cita se cancela. Tono
+// cálido y sin culpas: no se explica el motivo, se ofrece apoyo y, como
+// opción discreta, ayuda para encontrar a otra persona.
+export function appointmentCancelledTherapistArchived(params: {
+  patientName: string;
+  therapistName: string;
+  whenLabel: string;
+  refunded: boolean;
+  paidByCard: boolean;
+}) {
+  const { patientName, therapistName, whenLabel, refunded, paidByCard } = params;
+  const refundLine = refunded
+    ? "<p>Como pagaste con tarjeta, te devolvemos el monto completo de esta sesión. Puede tardar unos días hábiles en reflejarse en tu cuenta.</p>"
+    : paidByCard
+      ? "<p>Como pagaste con tarjeta, el monto de esta sesión te será reembolsado. Si en unos días no lo ves reflejado, escríbenos y lo resolvemos contigo.</p>"
+      : "";
+  return {
+    subject: "Tuvimos que cancelar tu sesión",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola${patientName ? `, ${patientName}` : ""}</h1>
+      <p>Lamentamos mucho avisarte que <strong>${therapistName}</strong> ha sido dado de baja temporalmente de Lemy, por lo que, desafortunadamente, tuvimos que cancelar tu sesión del <strong>${whenLabel}</strong>.</p>
+      <p>Sabemos que esto puede ser un contratiempo, y queremos que sigas bien acompañado. Puedes contactar directamente a ${therapistName} para buscar una solución.</p>
+      ${refundLine}
+      <p>Si lo necesitas, con gusto te ayudamos a encontrar a otro profesional en Lemy:</p>
+      <p style="margin: 20px 0 0;"><a href="https://lemy.mx/buscar" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver otros terapeutas →</a></p>
+    `),
+  };
+}
+
 // Aviso cuando el equipo de Lemy desactiva una cuenta desde el panel de admin.
 export function accountDeactivated(params: { name: string; isTherapist: boolean }) {
   const { name, isTherapist } = params;

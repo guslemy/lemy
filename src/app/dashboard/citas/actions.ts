@@ -176,6 +176,30 @@ export async function createAppointmentForPatient(formData: FormData) {
 
   if (!patientId || !scheduledAt) redirect(`/dashboard/pacientes/${patientId}?agendar_error=1`);
 
+  // Sin suscripción vigente (ni prueba/gracia) no se agendan consultas NUEVAS;
+  // las que ya existen no se tocan. Mismos criterios que la visibilidad del
+  // perfil (migración 0054: pago atrasado con 7 días de gracia).
+  {
+    const { data: me } = await supabase
+      .from("therapists")
+      .select("subscription_status, subscription_past_due_since, trial_ends_at, visible_until")
+      .eq("id", user.id)
+      .maybeSingle();
+    const nowMs = Date.now();
+    const status = (me?.subscription_status as string | null) ?? "inactive";
+    const pastDueSince = me?.subscription_past_due_since ? new Date(me.subscription_past_due_since as string).getTime() : nowMs;
+    const trialOrGraceUntil = Math.max(
+      me?.trial_ends_at ? new Date(me.trial_ends_at as string).getTime() : 0,
+      me?.visible_until ? new Date(me.visible_until as string).getTime() : 0
+    );
+    const canBook =
+      status === "active" ||
+      status === "trialing" ||
+      (status === "past_due" && pastDueSince + 7 * 24 * 60 * 60 * 1000 > nowMs) ||
+      trialOrGraceUntil > nowMs;
+    if (!canBook) redirect(`/dashboard/pacientes/${patientId}?agendar_error=suscripcion`);
+  }
+
   // Cliente de servicio para las dos operaciones que la RLS de por sí no
   // deja hacer al cliente normal del terapeuta: leer el perfil de OTRO
   // usuario (profiles_select_own exige auth.uid() = id — mismo bug que ya

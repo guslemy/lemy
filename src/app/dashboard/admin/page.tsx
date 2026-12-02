@@ -70,6 +70,9 @@ export default async function AdminPage({
     qc?: string;
     uid?: string;
     desactivado?: string;
+    citas?: string;
+    reembolsos?: string;
+    reembolsos_fallidos?: string;
     reactivado?: string;
     verificacion_actualizada?: string;
     guardado?: string;
@@ -86,6 +89,9 @@ export default async function AdminPage({
     qc,
     uid,
     desactivado,
+    citas,
+    reembolsos,
+    reembolsos_fallidos,
     reactivado,
     verificacion_actualizada,
     guardado,
@@ -371,6 +377,7 @@ export default async function AdminPage({
           q={q}
           detail={userDetail}
           desactivado={desactivado}
+          citasInfo={citas !== undefined ? { citas: Number(citas) || 0, reembolsos: Number(reembolsos) || 0, fallidos: Number(reembolsos_fallidos) || 0 } : null}
           reactivado={reactivado}
           error={error}
         />
@@ -651,6 +658,7 @@ function UsuariosTab({
   q,
   detail,
   desactivado,
+  citasInfo,
   reactivado,
   error,
 }: {
@@ -672,6 +680,7 @@ function UsuariosTab({
   q?: string;
   detail: UserDetail | null;
   desactivado?: string;
+  citasInfo?: { citas: number; reembolsos: number; fallidos: number } | null;
   reactivado?: string;
   error?: string;
 }) {
@@ -694,6 +703,18 @@ function UsuariosTab({
         <Banner>
           Cuenta archivada y suscripción cancelada en Stripe (sin más cobros). Sus datos y expedientes se conservan; si la
           reactivas, tendrá que contratar el plan de nuevo.
+        </Banner>
+      )}
+      {citasInfo && citasInfo.citas > 0 && (
+        <Banner>
+          Se cancelaron {citasInfo.citas} cita{citasInfo.citas === 1 ? "" : "s"} futura{citasInfo.citas === 1 ? "" : "s"} y se avisó a
+          sus pacientes. Reembolsos con tarjeta: {citasInfo.reembolsos}.
+        </Banner>
+      )}
+      {citasInfo && citasInfo.fallidos > 0 && (
+        <Banner tone="error">
+          {citasInfo.fallidos} reembolso{citasInfo.fallidos === 1 ? "" : "s"} no se pudo{citasInfo.fallidos === 1 ? "" : "ieron"} hacer solo.
+          Revísalo{citasInfo.fallidos === 1 ? "" : "s"} en el panel de Stripe del terapeuta o reembolsa a mano.
         </Banner>
       )}
       {desactivado === "3" && (
@@ -842,7 +863,7 @@ function UsuariosTab({
                       <form action={deactivateUser}>
                         <input type="hidden" name="user_id" value={r.id} />
                         <ConfirmSubmitButton
-                          confirmMessage={`¿Archivar la cuenta de ${r.full_name || r.email}? No podrá iniciar sesión, su perfil se oculta y si tiene una suscripción se cancela de inmediato. Sus datos y expedientes se conservan y tú puedes reactivarla cuando quieras.`}
+                          confirmMessage={`¿Archivar la cuenta de ${r.full_name || r.email}? No podrá iniciar sesión y su perfil se oculta. Si tiene suscripción, se cancela de inmediato (sin reembolso). Sus citas futuras se cancelan, se reembolsa lo pagado con tarjeta y se avisa a sus pacientes. Sus datos y expedientes se conservan y tú puedes reactivarla cuando quieras.`}
                           className="rounded-full border border-rose-deep/30 px-4 py-1.5 text-[0.8rem] font-medium text-rose-deep hover:bg-rose/10"
                         >
                           Desactivar (archivar)

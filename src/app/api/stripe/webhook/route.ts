@@ -106,6 +106,18 @@ export async function POST(req: Request) {
               ...(plan ? { subscription_plan: plan } : {}),
             })
             .eq("id", userId);
+          // Desde cuándo está en pago atrasado (para la gracia de 7 días en la
+          // visibilidad del perfil, ver migración 0054). Solo se fija la primera
+          // vez; se limpia al salir de past_due.
+          if (mapStripeStatus(subscription.status) === "past_due") {
+            await supabase
+              .from("therapists")
+              .update({ subscription_past_due_since: new Date().toISOString() })
+              .eq("id", userId)
+              .is("subscription_past_due_since", null);
+          } else {
+            await supabase.from("therapists").update({ subscription_past_due_since: null }).eq("id", userId);
+          }
         }
         break;
       }
