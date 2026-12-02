@@ -74,9 +74,8 @@ export default async function ContinuarReservaPage({
         <div className="mx-auto max-w-[520px]">
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rose-deep">Ya casi</p>
           <h1 className="mt-2.5 font-display text-[1.9rem] font-medium text-forest sm:text-[2.3rem]">
-            Confirma tu solicitud
+            Termina de agendar tu consulta
           </h1>
-          <p className="mt-3 text-[0.95rem] text-[#3E4B44]">Guardamos lo que elegiste para que no tengas que empezar de nuevo.</p>
 
           <div className="signature-corner mt-8 space-y-3 rounded-[28px] border border-line bg-card p-7 text-[0.95rem] text-[#3E4B44]">
             <p>

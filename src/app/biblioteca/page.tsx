@@ -3,6 +3,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { BibliotecaExplorer, type ExplorerPost, type ExplorerVideo } from "@/components/biblioteca-explorer";
 import { getCachedVideoRows } from "@/lib/catalogo-publico";
+import { SHOW_EDUCATIONAL_VIDEOS } from "@/lib/feature-flags";
 import { BLOG_POSTS } from "@/content/blog-posts";
 import { detectVideoOrientation, resolveVideoThumbnail } from "@/lib/video-utils";
 
@@ -48,7 +49,8 @@ export default async function BibliotecaPage() {
       tags: post.tags,
     }));
 
-  const videos = await getVideos();
+  // Videos apagados mientras solo haya contenido de prueba (ver feature-flags.ts).
+  const videos = SHOW_EDUCATIONAL_VIDEOS ? await getVideos() : [];
 
   return (
     <>
@@ -62,7 +64,8 @@ export default async function BibliotecaPage() {
             Para entender mejor, antes de dar el paso
           </h1>
           <p className="mt-3.5 max-w-[560px] text-[1.02rem] text-[#3E4B44]">
-            Artículos y videos sobre terapia y salud mental, en lenguaje claro y sin jerga clínica.
+            {SHOW_EDUCATIONAL_VIDEOS ? "Artículos y videos" : "Artículos"} sobre terapia y salud mental, en lenguaje claro y
+            sin jerga clínica.
           </p>
 
           <BibliotecaExplorer posts={posts} videos={videos} />

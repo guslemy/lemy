@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { TherapistCard, type TherapistCardData } from "@/components/therapist-card";
 import { QuizFloatingTab } from "@/components/quiz-floating-tab";
+import { SHOW_EDUCATIONAL_VIDEOS } from "@/lib/feature-flags";
 import {
   getCachedPublishedTherapists,
   getCachedRatings,
@@ -227,7 +228,7 @@ export default async function BuscarPage({
 
         <section className="py-12 md:py-16">
           <div className="mx-auto max-w-[1180px] px-6 sm:px-8">
-            {activeSpecialties.length > 0 && videos && videos.length > 0 && (
+            {SHOW_EDUCATIONAL_VIDEOS && activeSpecialties.length > 0 && videos && videos.length > 0 && (
               <div className="mb-11">
                 <p className="mb-3 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rose-deep">
                   Antes de agendar

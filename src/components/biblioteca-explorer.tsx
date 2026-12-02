@@ -206,7 +206,10 @@ export function BibliotecaExplorer({
               ["videos", "Videos"],
               ["articulos", "Artículos"],
             ] as [Filter, string][]
-          ).map(([value, label]) => (
+          )
+            // Sin videos (apagados, ver lib/feature-flags.ts) los filtros no tienen caso.
+            .filter(() => videos.length > 0)
+            .map(([value, label]) => (
             <button
               key={value}
               type="button"
