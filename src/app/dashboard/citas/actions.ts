@@ -8,6 +8,7 @@ import { getAccessToken, updateCalendarEvent } from "@/lib/google-calendar";
 import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
 import { cancelAppointmentAsParticipant } from "@/lib/appointments";
 import { maybeAutoRefundOnCancel } from "@/lib/auto-refund";
+import { GRACE_DAYS } from "@/lib/subscription-grace";
 import {
   notifyAppointmentCancelled,
   notifyAppointmentRescheduled,
@@ -178,7 +179,7 @@ export async function createAppointmentForPatient(formData: FormData) {
 
   // Sin suscripción vigente (ni prueba/gracia) no se agendan consultas NUEVAS;
   // las que ya existen no se tocan. Mismos criterios que la visibilidad del
-  // perfil (migración 0054: pago atrasado con 7 días de gracia).
+  // perfil (pago atrasado con GRACE_DAYS de gracia, ver lib/subscription-grace.ts).
   {
     const { data: me } = await supabase
       .from("therapists")
@@ -195,7 +196,7 @@ export async function createAppointmentForPatient(formData: FormData) {
     const canBook =
       status === "active" ||
       status === "trialing" ||
-      (status === "past_due" && pastDueSince + 7 * 24 * 60 * 60 * 1000 > nowMs) ||
+      (status === "past_due" && pastDueSince + GRACE_DAYS * 24 * 60 * 60 * 1000 > nowMs) ||
       trialOrGraceUntil > nowMs;
     if (!canBook) redirect(`/dashboard/pacientes/${patientId}?agendar_error=suscripcion`);
   }

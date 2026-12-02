@@ -16,6 +16,8 @@ import { PatientMisCitasTab } from "@/components/dashboard-tabs/patient-mis-cita
 import { NotificationsToggles } from "@/components/notifications-toggle";
 import { InstallAppButton } from "@/components/install-app-button";
 import { ProfileHiddenDialog } from "@/components/profile-hidden-dialog";
+import { PaymentGraceDialog } from "@/components/payment-grace-dialog";
+import { graceDaysLeft } from "@/lib/subscription-grace";
 import { becomeTherapist } from "./actions";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 
@@ -91,7 +93,9 @@ export default async function DashboardPage({
   const { data: therapist } = isTherapist
     ? await supabase
         .from("therapists")
-        .select("slug, display_name, is_published, subscription_status, trial_ends_at, verification_status")
+        .select(
+          "slug, display_name, is_published, subscription_status, subscription_past_due_since, trial_ends_at, verification_status"
+        )
         .eq("id", user.id)
         .maybeSingle()
     : { data: null };
@@ -111,6 +115,12 @@ export default async function DashboardPage({
   // 0050_verificacion_obligatoria).
   const perfilOcultoPorVerificacion = isTherapist && therapist?.verification_status !== "verified";
   const mostrarAvisoPerfilOculto = perfilOcultoPorPlan || perfilOcultoPorVerificacion;
+  // Pago atrasado: aviso amable con los días de gracia que quedan (ver
+  // lib/subscription-grace.ts). Se muestra al abrir Lemy mientras siga atrasado.
+  const pagoAtrasado = isTherapist && therapist?.subscription_status === "past_due";
+  const diasDeGracia = pagoAtrasado
+    ? graceDaysLeft(therapist?.subscription_past_due_since as string | null | undefined, nowMs)
+    : 0;
   // El link "Ver mi perfil público" solo sirve si la página realmente existe.
   const perfilVisible = Boolean(therapist?.is_published) && !perfilOcultoPorPlan && !perfilOcultoPorVerificacion;
 
@@ -196,8 +206,12 @@ export default async function DashboardPage({
     <>
       <SiteHeader />
 
-      {mostrarAvisoPerfilOculto && (
-        <ProfileHiddenDialog needsPlan={perfilOcultoPorPlan} needsVerification={perfilOcultoPorVerificacion} />
+      {pagoAtrasado ? (
+        <PaymentGraceDialog daysLeft={diasDeGracia} />
+      ) : (
+        mostrarAvisoPerfilOculto && (
+          <ProfileHiddenDialog needsPlan={perfilOcultoPorPlan} needsVerification={perfilOcultoPorVerificacion} />
+        )
       )}
 
       <main className="px-6 py-16 sm:px-8 md:py-20">

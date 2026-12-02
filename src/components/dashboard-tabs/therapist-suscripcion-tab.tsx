@@ -146,6 +146,11 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
               </form>
             )}
           </>
+        ) : therapist?.subscription_status === "past_due" ? (
+          <p className="text-[0.95rem] text-rose-deep">
+            No pudimos procesar el cobro de tu suscripción. Actualiza tu método de pago con el botón &quot;Gestionar mi
+            suscripción&quot; y todo seguirá igual. Tus consultas ya agendadas no se ven afectadas.
+          </p>
         ) : trialActive ? (
           <p className="text-[0.95rem] text-[#3E4B44]">
             Estás en tu prueba gratis: te quedan <strong>{trialDaysLeft} días</strong>. Tu perfil

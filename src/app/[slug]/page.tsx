@@ -187,7 +187,7 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
   const therapist = await getTherapist(slug);
   if (!therapist) {
     // Perfil publicado y verificado pero fuera de vigencia (suscripción
-    // vencida o pago atrasado más de 7 días): la RLS lo oculta, pero en vez de
+    // vencida o pago atrasado más allá de la gracia, ver lib/subscription-grace.ts): la RLS lo oculta, pero en vez de
     // un 404 seco mostramos un aviso amable para quien ya lo conocía. Las
     // citas que ya existen NO se tocan; solo se pausan las reservas nuevas.
     // Cuentas archivadas (is_published = false) siguen dando 404.
