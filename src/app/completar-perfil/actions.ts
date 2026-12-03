@@ -4,10 +4,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePatientShell } from "@/lib/supabase/ensure-patient";
-import { requestAppointmentForUser } from "@/lib/appointments";
-import { startAppointmentCheckout } from "@/lib/appointment-checkout";
 import { isValidName, isValidPhone } from "@/lib/supabase/profile-completeness";
-import { notifyAppointmentRequested } from "@/lib/notifications/instant";
 
 // Guarda nombre + teléfono del paciente y, si venía de intentar reservar una
 // cita (next_slug/next_scheduled_at en el formulario), retoma esa reserva
@@ -54,42 +51,18 @@ export async function saveProfileAndContinue(formData: FormData) {
 
   await ensurePatientShell(supabase, user.id);
 
+  // (2026-12-03) Antes aquí la cita se creaba sola al guardar nombre y teléfono,
+  // sin que la persona confirmara nada. Ahora se le lleva a la pantalla de
+  // confirmación (/reservar/continuar), que además pasa antes por el onboarding.
   if (nextSlug && nextScheduledAt) {
-    const result = await requestAppointmentForUser(
-      supabase,
-      user.id,
-      nextSlug,
-      nextScheduledAt,
-      nextModality,
-      nextPaymentMethod,
-      nextServiceId
-    );
-    revalidatePath(`/${nextSlug}`);
-    revalidatePath("/dashboard");
-
-    if (!result.ok) {
-      const param =
-        result.reason === "taken" ? "ocupado=1" : result.reason === "self" ? "propio=1" : "error=1";
-      redirect(`/${nextSlug}?${param}`);
-    }
-
-    // Igual que en [slug]/actions.ts: si la cita no requiere pago (efectivo),
-    // no hay Checkout al cual mandar — antes esto se pasaba por alto y
-    // terminaba en un falso "error=1" porque startAppointmentCheckout
-    // regresa null cuando el terapeuta no tiene Stripe Connect activo.
-    if (!result.needsPayment) {
-      await notifyAppointmentRequested({
-        appointmentId: result.appointmentId,
-        therapistId: result.therapistId,
-        patientId: user.id,
-        scheduledAtIso: nextScheduledAt,
-      });
-      redirect(`/${nextSlug}?solicitado=1#agenda`);
-    }
-
-    const checkoutUrl = await startAppointmentCheckout(result.appointmentId);
-    if (!checkoutUrl) redirect(`/${nextSlug}?error=1`);
-    redirect(checkoutUrl);
+    const params = new URLSearchParams({
+      slug: nextSlug,
+      scheduled_at: nextScheduledAt,
+      modality: nextModality,
+      payment_method: nextPaymentMethod,
+      ...(nextServiceId ? { service_id: nextServiceId } : {}),
+    });
+    redirect(`/reservar/continuar?${params.toString()}`);
   }
 
   revalidatePath("/dashboard");

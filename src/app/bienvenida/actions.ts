@@ -51,7 +51,9 @@ export async function saveOrigin(formData: FormData) {
   if (!isTherapist) {
     await supabase.from("profiles").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", user.id);
     revalidatePath("/dashboard");
-    redirect("/dashboard");
+    // Si venía de una reserva a medias, regresa a confirmarla (solo rutas internas).
+    const next = String(formData.get("next") || "");
+    redirect(next.startsWith("/reservar/continuar") ? next : "/dashboard");
   }
   redirect("/bienvenida");
 }

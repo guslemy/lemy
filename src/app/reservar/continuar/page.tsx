@@ -6,6 +6,7 @@ import { SubmitButton } from "@/components/ui/submit-button";
 import { hasCompleteProfile } from "@/lib/supabase/profile-completeness";
 import { whenLabelFor } from "@/lib/notifications/instant";
 import { requestAppointment } from "../../[slug]/actions";
+import { getOnboardingState } from "@/lib/onboarding";
 
 // Retoma una reserva que la persona dejó a medias para iniciar sesión o crear
 // su cuenta: llega aquí con el horario, la modalidad, el método de pago y el
@@ -59,6 +60,11 @@ export default async function ContinuarReservaPage({
     });
     redirect(`/completar-perfil?${params.toString()}`);
   }
+
+  // Onboarding primero: un paciente nuevo responde sus 2 preguntas antes de
+  // confirmar la cita, y de ahí regresa aquí.
+  const onboarding = await getOnboardingState(supabase, user.id);
+  if (onboarding?.blocking) redirect(`/bienvenida?next=${encodeURIComponent(resumePath)}`);
 
   const { data: therapist } = await supabase
     .from("therapists")

@@ -90,9 +90,11 @@ function Select({ name, label, options }: { name: string; label: string; options
 export default async function BienvenidaPage({
   searchParams,
 }: {
-  searchParams: Promise<{ rol?: string; error?: string }>;
+  searchParams: Promise<{ rol?: string; error?: string; next?: string }>;
 }) {
-  const { rol, error } = await searchParams;
+  const { rol, error, next: nextParam } = await searchParams;
+  // Reserva a medias: quien viene de agendar es paciente, no se le pregunta el rol.
+  const resumeBooking = nextParam?.startsWith("/reservar/continuar") ? nextParam : null;
   const supabase = await createClient();
   const {
     data: { user },
@@ -111,6 +113,7 @@ export default async function BienvenidaPage({
     // queda como paciente al responder sus 2 preguntas.
     body = (
       <>
+        {!resumeBooking && (
         <Card>
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Primero lo primero</p>
           <h2 className="mt-2 text-[1.3rem] text-forest">¿Eres terapeuta o buscas terapia?</h2>
@@ -143,6 +146,7 @@ export default async function BienvenidaPage({
             </div>
           )}
         </Card>
+        )}
 
         {rol !== "terapeuta" && (
           <Card>
@@ -155,6 +159,7 @@ export default async function BienvenidaPage({
             </p>
             <form action={saveOrigin} className="mt-5 flex flex-col gap-4">
               <input type="hidden" name="role" value="patient" />
+              {resumeBooking && <input type="hidden" name="next" value={resumeBooking} />}
               <Select name="reason" label="¿Qué te trajo a Lemy?" options={PATIENT_REASONS} />
               <Select name="heard" label="¿Cómo te enteraste de Lemy?" options={HEARD} />
               <Button type="submit" variant="primary" className="self-start">
