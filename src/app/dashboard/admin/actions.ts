@@ -10,7 +10,8 @@ import { scheduleCancelAtPeriodEnd } from "@/lib/subscription-control";
 import { cancelFutureAppointmentsForArchivedTherapist } from "@/lib/archive-therapist";
 import { logAdminAction } from "@/lib/admin-audit";
 import { dispatch, emailOf } from "@/lib/notifications/engine";
-import { verificationRejected, verificationApproved, accountDeactivated, accountReactivated } from "@/lib/notifications/emailTemplates";
+import { getResendClient, isResendConfigured, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO } from "@/lib/resend";
+import { verificationRejected, verificationApproved, accountDeactivated, accountReactivated, passwordResetByAdmin } from "@/lib/notifications/emailTemplates";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -302,4 +303,42 @@ export async function rejectVerification(formData: FormData) {
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard");
   redirect("/dashboard/admin?tab=usuarios&verificacion_actualizada=1");
+}
+
+// Manda al usuario un enlace para elegir una contraseña nueva (cuando pide
+// ayuda para entrar). Se genera el enlace de recuperación de Supabase y se
+// manda por correo en el momento; el admin nunca ve el enlace ni la contraseña.
+export async function sendPasswordResetForUser(formData: FormData) {
+  const { user } = await requireAdmin();
+  const targetId = String(formData.get("user_id") || "");
+  const back = (flag: string) => `/dashboard/admin?tab=usuarios&ficha=${targetId}&${flag}`;
+  if (!targetId) redirect("/dashboard/admin?tab=usuarios&error=1");
+
+  const serviceClient = createServiceClient();
+  const email = await emailOf(serviceClient, targetId);
+  if (!email || !isResendConfigured()) redirect(back("resetpw=error"));
+
+  const { data: link, error } = await serviceClient.auth.admin.generateLink({ type: "recovery", email });
+  const hashed = link?.properties?.hashed_token;
+  if (error || !hashed) redirect(back("resetpw=error"));
+
+  const origin = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx";
+  const url = `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=recovery&next=${encodeURIComponent("/restablecer-contrasena")}`;
+
+  const { data: profile } = await serviceClient.from("profiles").select("full_name").eq("id", targetId).maybeSingle();
+  const { data: t } = await serviceClient.from("therapists").select("display_name").eq("id", targetId).maybeSingle();
+  const { subject, html } = passwordResetByAdmin({
+    name: ((t?.display_name as string | undefined) ?? (profile?.full_name as string | undefined) ?? "").split(" ")[0] ?? "",
+    link: url,
+  });
+
+  try {
+    await getResendClient().emails.send({ from: NOTIFICATIONS_FROM_EMAIL, replyTo: NOTIFICATIONS_REPLY_TO, to: email, subject, html });
+  } catch (err) {
+    console.error(`Error mandando el enlace de contraseña a ${targetId}:`, err);
+    redirect(back("resetpw=error"));
+  }
+
+  await logAdminAction({ actorId: user.id, action: "send_password_reset", targetId });
+  redirect(back("resetpw=ok"));
 }

@@ -2,6 +2,7 @@ import type { ReactNode } from "react";
 import Link from "next/link";
 import type { UserDetail } from "@/lib/admin-user-detail";
 import { WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
+import { sendPasswordResetForUser } from "@/app/dashboard/admin/actions";
 import { cardPaymentStatusLabelAdmin } from "@/lib/card-payment-status";
 
 // Ficha de un usuario en el panel de admin. Solo lectura. No muestra nada
@@ -57,7 +58,7 @@ function Item({ label, children }: { label: string; children: ReactNode }) {
   );
 }
 
-export function AdminUserDetail({ data, backHref }: { data: UserDetail; backHref: string }) {
+export function AdminUserDetail({ data, backHref, resetpw }: { data: UserDetail; backHref: string; resetpw?: string }) {
   const t = data.therapist;
   const pt = data.patient;
   const a = data.appointments;
@@ -85,6 +86,21 @@ export function AdminUserDetail({ data, backHref }: { data: UserDetail; backHref
       </div>
 
       <Card title="Cuenta">
+        <div className="col-span-full flex flex-wrap items-center gap-3">
+          <form action={sendPasswordResetForUser}>
+            <input type="hidden" name="user_id" value={data.id} />
+            <button
+              type="submit"
+              className="cursor-pointer rounded-full border border-forest/30 px-4 py-1.5 text-[0.8rem] font-medium text-forest hover:bg-forest/[0.06]"
+            >
+              Enviar enlace para restablecer contraseña
+            </button>
+          </form>
+          {resetpw === "ok" && <span className="text-[0.8rem] text-forest">Enlace enviado a {data.email}.</span>}
+          {resetpw === "error" && (
+            <span className="text-[0.8rem] text-rose-deep">No se pudo enviar el enlace. Intenta de nuevo.</span>
+          )}
+        </div>
         <Item label="Correo">{data.email || "—"}</Item>
         <Item label="Ingresa con">{data.loginMethod}</Item>
         <Item label="Teléfono">{data.phone || "—"}</Item>

@@ -49,7 +49,9 @@ export async function getNotificationFeed(
     .order("sent_at", { ascending: false })
     .limit(200);
 
-  const rows = (rawRows ?? []) as RawLogRow[];
+  // Registros internos (candados del cron): no son avisos para nadie.
+  const INTERNAL_TYPES = new Set(["daily_health_run", "reconciliation_run"]);
+  const rows = ((rawRows ?? []) as RawLogRow[]).filter((r) => !INTERNAL_TYPES.has(r.notification_type));
 
   // Un mismo evento (mismo tipo + mismo related_id) pudo mandarse por dos
   // canales — nos quedamos con la primera fila que veamos de cada grupo.
@@ -126,8 +128,79 @@ export async function getNotificationFeed(
         return `Cancelaste tu consulta${when ? ` del ${when}` : ""}.`;
       case "appointment_rescheduled":
         return `Tu cita con ${therapistName} cambió de horario${when ? ` — ahora es ${when}` : ""}.`;
+      case "appointment_accepted_therapist":
+        return `${patientName} aceptó la cita${when ? ` del ${when}` : ""}.`;
+      case "appointment_proposed_patient":
+        return `${therapistName} te propone una cita${when ? ` para el ${when}` : ""}. Acéptala o recházala en “Tus citas”.`;
+      case "appointment_proposal_expired_therapist":
+        return `Tu propuesta de cita con ${patientName} venció sin respuesta y el horario quedó libre.`;
+      case "appointment_confirmation_expired_therapist":
+        return `Una solicitud de cita con ${patientName} venció sin que la confirmaras.`;
+      case "appointment_confirmation_expired_patient":
+        return `Tu solicitud con ${therapistName} venció sin respuesta. Puedes elegir otro horario o terapeuta.`;
+      case "appointment_payment_reminder_patient":
+        return `Tu cita con ${therapistName} sigue sin pagarse. Completa el pago para conservar el horario.`;
+      case "appointment_payment_abandoned_patient":
+        return `Liberamos el horario con ${therapistName} porque no se completó el pago.`;
+      case "appointment_no_show":
+        return `Se registró una inasistencia${when ? ` en la cita del ${when}` : ""}.`;
+      case "appointment_cancelled_therapist_archived":
+        return "Tu terapeuta fue dado de baja temporalmente y se canceló tu sesión.";
+      case "patient_welcome":
+        return "Te damos la bienvenida a Lemy.";
+      case "patient_dormancy_notice":
+        return "Hace tiempo que no entras a Lemy. Tu cuenta sigue aquí cuando la necesites.";
+      case "patient_invitation":
+        return "Tu terapeuta te invitó a Lemy.";
+      case "therapist_onboarding_checklist":
+        return "Te dejamos los pasos para terminar de configurar tu perfil.";
+      case "onboarding_nudge_1":
+      case "onboarding_nudge_2":
+      case "onboarding_nudge_3":
+        return "Te falta poco para terminar de configurar tu cuenta.";
+      case "trial_ended":
+        return "Tu prueba gratis terminó. Elige un plan para seguir recibiendo pacientes.";
+      case "subscription_welcome":
+        return "Tu suscripción está activa. ¡Gracias por confiar en Lemy!";
+      case "subscription_cancel_scheduled":
+        return "Tu suscripción se cancelará al final del periodo.";
+      case "subscription_cancel_reminder":
+        return "Recordatorio: tu suscripción termina pronto.";
+      case "monthly_summary":
+        return "Tu resumen del mes está listo.";
+      case "referral_invite":
+        return "Tu invitación a otro terapeuta fue enviada.";
+      case "profile_hiding_soon":
+        return "Tu perfil dejará de aparecer en el buscador pronto porque aún falta verificarlo.";
+      case "profile_hidden_unverified":
+        return "Tu perfil se ocultó del buscador porque aún falta verificarlo.";
+      case "verification_approved":
+        return "¡Tu perfil fue verificado!";
+      case "verification_rejected":
+        return "Revisamos tus documentos y necesitamos que los corrijas.";
+      case "google_calendar_reconnect_needed":
+        return "Vuelve a conectar tu Google Calendar para que tus citas se sincronicen.";
+      case "card_payment_receipt_patient":
+        return "Recibimos tu pago con tarjeta.";
+      case "card_payment_received_therapist":
+        return "Recibiste un pago con tarjeta.";
+      case "card_refund_patient":
+        return "Te reembolsamos un pago con tarjeta.";
+      case "card_refund_therapist":
+        return "Se reembolsó un pago con tarjeta a un paciente.";
+      case "card_payout_failed_therapist":
+        return "Falló un depósito a tu cuenta. Revisa tu pestaña de cobros.";
+      case "account_closed_therapist":
+      case "account_closed_patient":
+        return "Confirmamos el cierre de tu cuenta.";
+      case "account_deactivated":
+        return "Tu cuenta fue desactivada.";
+      case "account_reactivated":
+        return "Tu cuenta fue reactivada.";
+      case "daily_health_report":
+        return "Salud del entorno de Lemy: ya está el reporte del día.";
       default:
-        return "Tienes una notificación nueva.";
+        return "Tienes un aviso nuevo de Lemy.";
     }
   }
 

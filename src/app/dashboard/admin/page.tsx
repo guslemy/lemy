@@ -83,6 +83,7 @@ export default async function AdminPage({
     dias?: string;
     pruebas?: string;
     ficha?: string;
+    resetpw?: string;
     rol?: string;
     estado?: string;
     sus?: string;
@@ -108,6 +109,7 @@ export default async function AdminPage({
     dias,
     pruebas,
     ficha,
+    resetpw,
     rol,
     estado,
     sus,
@@ -425,6 +427,7 @@ export default async function AdminPage({
           desactivado={desactivado}
           citasInfo={citas !== undefined ? { citas: Number(citas) || 0, reembolsos: Number(reembolsos) || 0, fallidos: Number(reembolsos_fallidos) || 0 } : null}
           reactivado={reactivado}
+          resetpw={resetpw}
           error={error}
           pendingTherapists={therapistsForReview.filter((t) => awaitingReviewIds.has(t.id))}
           withoutDocsCount={(therapistRows ?? []).filter((t) => t.verification_status === "pending" && !awaitingReviewIds.has(t.id)).length}
@@ -746,6 +749,7 @@ function UsuariosTab({
   desactivado,
   citasInfo,
   reactivado,
+  resetpw,
   error,
   pendingTherapists,
   withoutDocsCount,
@@ -791,6 +795,7 @@ function UsuariosTab({
   desactivado?: string;
   citasInfo?: { citas: number; reembolsos: number; fallidos: number } | null;
   reactivado?: string;
+  resetpw?: string;
   error?: string;
 }) {
   const query = (q ?? "").trim();
@@ -798,7 +803,7 @@ function UsuariosTab({
 
   return (
     <div>
-      {detail && <AdminUserDetail data={detail} backHref={backHref} />}
+      {detail && <AdminUserDetail data={detail} backHref={backHref} resetpw={resetpw} />}
 
       <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Verificaciones pendientes</h2>
       <div className="mt-3">

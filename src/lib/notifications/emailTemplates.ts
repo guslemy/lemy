@@ -460,6 +460,20 @@ export function accountReactivated(params: { name: string; isTherapist: boolean 
   };
 }
 
+export function passwordResetByAdmin(params: { name: string; link: string }) {
+  const { name, link } = params;
+  return {
+    subject: "Restablece tu contraseña de Lemy",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola${name ? `, ${name}` : ""}</h1>
+      <p>Nuestro equipo te mandó este enlace porque pediste ayuda para entrar a tu cuenta de Lemy. Con él puedes elegir una contraseña nueva:</p>
+      <p style="margin: 22px 0;"><a href="${link}" style="background: #21382b; color: #ffffff; padding: 12px 22px; border-radius: 999px; text-decoration: none; font-weight: 600;">Elegir mi contraseña</a></p>
+      <p style="font-size: 13px; color: #5A665F;">El enlace funciona una sola vez y caduca pronto. Si no lo pediste, ignora este correo: tu contraseña actual no cambia.</p>
+      <p>Si tienes dudas, escríbenos a <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a>.</p>
+    `),
+  };
+}
+
 export function patientAccountClosed(params: { name: string }) {
   const { name } = params;
   return {
