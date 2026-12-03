@@ -1,7 +1,7 @@
 "use client";
 
 import { useState } from "react";
-import { CIUDADES_POR_ESTADO, ESTADOS, OTRA_CIUDAD } from "@/lib/ciudades";
+import { CIUDADES_POR_ESTADO, ESTADOS, OTRA_CIUDAD, normalizeCity } from "@/lib/ciudades";
 
 // Selector estandarizado de estado + ciudad (dos menús desplegables). Si la
 // ciudad no está en la lista se elige "Otra ciudad" y se escribe. Manda los
@@ -19,11 +19,24 @@ export function CityPicker({
   stateLabel?: string;
   cityLabel?: string;
 }) {
-  const initialState = ESTADOS.includes(defaultState) ? defaultState : "";
-  const knownCity = initialState && CIUDADES_POR_ESTADO[initialState]?.includes(defaultCity);
+  // Si no hay estado válido, se intenta deducirlo de la ciudad guardada; si no se
+  // puede (valor viejo o genérico), se ignora para no mostrar la caja "Otra ciudad".
+  let initialState = ESTADOS.includes(defaultState) ? defaultState : "";
+  let cityIn = defaultCity;
+  if (!initialState && defaultCity) {
+    const n = normalizeCity(defaultCity);
+    const hit = ESTADOS.find((e) => CIUDADES_POR_ESTADO[e].some((c) => normalizeCity(c) === n));
+    if (hit) {
+      initialState = hit;
+      cityIn = CIUDADES_POR_ESTADO[hit].find((c) => normalizeCity(c) === n) ?? defaultCity;
+    } else {
+      cityIn = "";
+    }
+  }
+  const knownCity = initialState && CIUDADES_POR_ESTADO[initialState]?.includes(cityIn);
   const [state, setState] = useState(initialState);
-  const [citySel, setCitySel] = useState<string>(knownCity ? defaultCity : defaultCity ? OTRA_CIUDAD : "");
-  const [other, setOther] = useState(knownCity ? "" : defaultCity);
+  const [citySel, setCitySel] = useState<string>(knownCity ? cityIn : cityIn ? OTRA_CIUDAD : "");
+  const [other, setOther] = useState(knownCity ? "" : cityIn);
 
   const cities = state ? CIUDADES_POR_ESTADO[state] ?? [] : [];
   const isOther = citySel === OTRA_CIUDAD;

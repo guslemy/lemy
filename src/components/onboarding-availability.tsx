@@ -183,6 +183,7 @@ export function OnboardingAvailability({
           Descanso entre citas
           <select name="buffer_min" defaultValue={buffer} className="input-lemy mt-1.5 w-full">
             <option value={0}>Sin descanso (citas continuas)</option>
+            <option value={10}>10 minutos</option>
             <option value={15}>15 minutos</option>
             <option value={30}>30 minutos</option>
             <option value={60}>60 minutos</option>
@@ -200,9 +201,9 @@ export function OnboardingAvailability({
               min={0}
               max={30}
               defaultValue={leadAmount}
-              className="input-lemy w-20"
+              className="input-lemy !w-20 shrink-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            <select name="booking_lead_unit" defaultValue={leadUnit} className="input-lemy flex-1">
+            <select name="booking_lead_unit" defaultValue={leadUnit} className="input-lemy !w-auto min-w-0 flex-1">
               <option value="horas">horas</option>
               <option value="dias">días</option>
               <option value="semanas">semanas</option>
@@ -220,9 +221,9 @@ export function OnboardingAvailability({
               min={1}
               max={90}
               defaultValue={maxAmount}
-              className="input-lemy w-20"
+              className="input-lemy !w-20 shrink-0 [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
             />
-            <select name="booking_max_unit" defaultValue={maxUnit} className="input-lemy flex-1">
+            <select name="booking_max_unit" defaultValue={maxUnit} className="input-lemy !w-auto min-w-0 flex-1">
               <option value="dias">días</option>
               <option value="semanas">semanas</option>
               <option value="meses">meses</option>
@@ -234,7 +235,7 @@ export function OnboardingAvailability({
 
       <p className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.8rem] text-[#42504A]">
         Si conectas Google Calendar, Lemy no ofrecerá horarios en los que ya tengas algo en tu calendario: puedes
-        bloquear tiempo directo desde Google. Las vacaciones y días libres puntuales los agregas después desde tu panel.
+        bloquear tiempo directo desde Google. Tus vacaciones o días libres puedes bloquearlos también desde tu panel de Lemy.
       </p>
     </div>
   );

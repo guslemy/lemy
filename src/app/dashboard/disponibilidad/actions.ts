@@ -169,7 +169,7 @@ export async function updateBookingLead(formData: FormData) {
 }
 
 const SESSION_DURATIONS = [30, 45, 50, 60, 75, 90];
-const BUFFER_OPTIONS = [0, 15, 30, 60];
+const BUFFER_OPTIONS = [0, 10, 15, 30, 60];
 
 // Duración de cada sesión y descanso entre citas consecutivas. Afecta
 // directamente cómo se parten los bloques semanales en horarios reservables

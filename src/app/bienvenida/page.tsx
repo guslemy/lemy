@@ -253,7 +253,13 @@ export default async function BienvenidaPage({
     const requestedIdx = paso ? steps.findIndex((x) => x.key === paso) : -1;
     const currentIdx = requestedIdx >= 0 && requestedIdx <= nextIdx ? requestedIdx : nextIdx;
     const next = currentIdx < steps.length ? steps[currentIdx] : null;
-    const prevKey = currentIdx > 0 ? steps[currentIdx - 1].key : null;
+    const prevKey = (() => {
+      for (let i = currentIdx - 1; i >= 0; i--) {
+        if (steps[i].key === "google" && steps[i].done) continue;
+        return steps[i].key;
+      }
+      return null;
+    })();
     const revisiting = Boolean(next && state.nextStep && next.key !== state.nextStep.key);
     const backLink = (key: TherapistStepKey | null) =>
       key ? (
@@ -278,7 +284,7 @@ export default async function BienvenidaPage({
       supabase
         .from("therapists")
         .select(
-          "display_name, profession, state, city, tagline, bio, photo_url, professional_license_number, university, graduation_year, gender, is_online_available, is_in_person_available, address, price_min, is_published, instagram_url, facebook_url, tiktok_url, whatsapp_public, booking_policy_url, therapy_types, languages, client_niches, session_duration_min, buffer_min, booking_lead_amount, booking_lead_unit, booking_max_amount, booking_max_unit"
+          "display_name, profession, state, city, tagline, bio, photo_url, professional_license_number, university, graduation_year, gender, is_online_available, is_in_person_available, address, price_min, is_published, instagram_url, facebook_url, tiktok_url, whatsapp_public, booking_policy_url, therapy_types, languages, client_niches, session_duration_min, buffer_min, booking_lead_amount, booking_lead_unit, booking_max_amount, booking_max_unit, google_calendar_connected"
         )
         .eq("id", user.id)
         .maybeSingle(),
@@ -595,7 +601,7 @@ export default async function BienvenidaPage({
               initialPrice={(T?.price_min as number | null) ?? null}
             />
             <label className="flex items-start gap-2 text-[0.85rem] text-[#3E4B44]">
-              <input type="checkbox" name="is_published" defaultChecked={(T?.is_published as boolean | null | undefined) ?? true} className="mt-0.5 h-4 w-4 accent-forest" />
+              <input type="checkbox" name="is_published" defaultChecked={steps.find((x) => x.key === "modalidad")?.done ? Boolean(T?.is_published) : true} className="mt-0.5 h-4 w-4 accent-forest" />
               <span>Publicar mi perfil en el buscador en cuanto el equipo lo verifique.</span>
             </label>
             <Button type="submit" variant="primary" className="self-start">
@@ -617,7 +623,7 @@ export default async function BienvenidaPage({
             <details className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
               <summary className="cursor-pointer font-medium text-forest">¿Tienes tu propia política de cancelación?</summary>
               <p className="mt-2 text-[0.8rem] text-[#5A665F]">
-                No necesitas una. Si no pones nada, Lemy aplica la suya y se encarga de los reembolsos de pagos con tarjeta: si el paciente cancela con 24 horas o más, se le devuelve el pago; con menos tiempo, no; y si tú cancelas, el reembolso es completo. Si prefieres tus propias reglas, pega aquí el enlace; en ese caso los reembolsos los haces tú.
+                En pagos con tarjeta, el paciente tiene hasta 24 horas antes de la consulta para cancelar. De ser así, Lemy se encarga de realizar por ti el reembolso correspondiente. Si tú cancelas, el reembolso es completo. Si prefieres tus propias reglas, pega aquí el enlace a tu política de cancelación personal, y en ese caso, los reembolsos serán gestionados por ti.
               </p>
               <input name="booking_policy_url" defaultValue={(T?.booking_policy_url as string) ?? ""} placeholder="Enlace a tu política (opcional)" className="input-lemy mt-2 w-full" />
             </details>

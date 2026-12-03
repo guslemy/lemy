@@ -299,7 +299,7 @@ export async function saveOnboardingAvailability(formData: FormData) {
   const maxDays = maxAmount * (maxUnit === "semanas" ? 7 : maxUnit === "meses" ? 30 : 1);
   if (
     ![30, 45, 50, 60, 75, 90].includes(duration) ||
-    ![0, 15, 30, 60].includes(buffer) ||
+    ![0, 10, 15, 30, 60].includes(buffer) ||
     !(leadAmount >= 0 && leadAmount <= 30) ||
     !["horas", "dias", "semanas", "meses"].includes(leadUnit) ||
     leadDays > 365 ||

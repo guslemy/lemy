@@ -46,6 +46,7 @@ const MAX_WINDOW_UNITS = [
 const SESSION_DURATIONS = [30, 45, 50, 60, 75, 90];
 const BUFFER_OPTIONS = [
   { value: 0, label: "Sin descanso, citas seguidas" },
+  { value: 10, label: "10 minutos" },
   { value: 15, label: "15 minutos" },
   { value: 30, label: "30 minutos" },
   { value: 60, label: "60 minutos" },

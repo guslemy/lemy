@@ -83,7 +83,9 @@ export async function createSubscriptionCheckout(formData: FormData) {
   // tarjeta ahora, pero Stripe no cobra hasta que termine la prueba. Stripe exige
   // que trial_end quede al menos 48 h en el futuro; con menos tiempo se cobra ya.
   const trialEndMs = therapist?.trial_ends_at ? new Date(therapist.trial_ends_at as string).getTime() : 0;
-  const trialEnd = trialEndMs > Date.now() + 49 * 3600 * 1000 ? Math.floor(trialEndMs / 1000) : null;
+  // Stripe exige que trial_end quede al menos 48 h adelante. Si la prueba sigue activa pero
+  // le quedan menos de ~49 h, se extiende hasta ahora+49 h (nunca se cobra antes de tiempo).
+  const trialEnd = trialEndMs > Date.now() ? Math.floor(Math.max(trialEndMs, Date.now() + 49 * 3600 * 1000) / 1000) : null;
 
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
