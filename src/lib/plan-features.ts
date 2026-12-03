@@ -41,14 +41,14 @@ export const PLAN_FEATURES_BASE: PlanFeature[] = [
       "Cuando alguien agenda contigo desde tu perfil público, te llega la notificación al instante para que la confirmes desde tu panel.",
   },
   {
-    label: "Tu propia página pública tipo \"link en bio\", lista para compartir en redes",
+    label: "Tu propia página personal, lista para compartir en redes",
     detail:
       "lemy.mx/tu-nombre — un perfil profesional que puedes compartir directo en tus redes o WhatsApp, con botón de \"Compartir perfil\" incluido.",
   },
   {
-    label: "Conexión con Google Calendar (el evento se crea solo)",
+    label: "Conexión con Google Calendar: creamos eventos y revisamos tu disponibilidad.",
     detail:
-      "Al confirmar una cita, Lemy crea el evento en tu Google Calendar con el link de Google Meet listo, sin que tengas que hacerlo a mano.",
+      "Al confirmar una cita, Lemy crea el evento en tu Google Calendar con el link de Google Meet listo. Además revisa tu calendario (solo si estás ocupado, sin ver detalles) para no ofrecer horarios en los que ya tienes algo.",
   },
   {
     label: "Apareces como recomendación en el test de afinidad",
@@ -89,14 +89,14 @@ export const PLAN_FEATURES_PLUS: PlanFeature[] = [
       "Un expediente estructurado por paciente — notas de evolución sesión por sesión, consentimientos informados firmables, y espacio para subir documentos clínicos.",
   },
   {
-    label: "Edita tus citas directo desde Google Calendar",
+    label: "Google Calendar completo: Edita tus citas desde Google",
     detail:
       "Los cambios que hagas en el evento desde tu Google Calendar (hora, notas) se reflejan de vuelta en Lemy, no solo al revés.",
   },
   {
-    label: "Cobra tus consultas en línea, directo a tu cuenta",
+    label: "Cobra tus consultas al momento de agendar, y recibe el depósito en tu banco en 3 días",
     detail:
-      "Conecta tu cuenta de Stripe y tus pacientes pueden pagar la consulta con tarjeta al agendar — el dinero llega directo a ti, Lemy solo cobra una comisión pequeña por transacción.",
+      "Conecta tu cuenta de Stripe y tus pacientes pagan con tarjeta al agendar. Stripe te deposita en tu banco: los primeros pagos tardan alrededor de 7 días y después normalmente 3 días hábiles. Lemy solo cobra una comisión pequeña por transacción.",
   },
   {
     label: "Recordatorios de citas por WhatsApp (próximamente)",

@@ -138,7 +138,20 @@ export default async function DashboardPage({
   // (2026-11-22) Un perfil sin verificar tampoco es público (ver migración
   // 0050_verificacion_obligatoria).
   const perfilOcultoPorVerificacion = isTherapist && therapist?.verification_status !== "verified";
-  const mostrarAvisoPerfilOculto = perfilOcultoPorPlan || perfilOcultoPorVerificacion;
+  // El aviso emergente de "falta verificar" solo aparece si todavía no subió sus
+  // documentos: si ya los subió y están en revisión, no hay nada que pedirle.
+  let docsEnRevision = false;
+  if (perfilOcultoPorVerificacion) {
+    const { data: docRows } = await supabase
+      .from("therapist_credentials")
+      .select("tipo")
+      .eq("therapist_id", user.id)
+      .in("tipo", ["cedula", "identificacion"]);
+    const tipos = new Set((docRows ?? []).map((d) => d.tipo as string));
+    docsEnRevision = tipos.has("cedula") && tipos.has("identificacion");
+  }
+  const avisoPorVerificacion = perfilOcultoPorVerificacion && !docsEnRevision;
+  const mostrarAvisoPerfilOculto = perfilOcultoPorPlan || avisoPorVerificacion;
   // Pago atrasado: aviso amable con los días de gracia que quedan (ver
   // lib/subscription-grace.ts). Se muestra al abrir Lemy mientras siga atrasado.
   const pagoAtrasado = isTherapist && therapist?.subscription_status === "past_due";
@@ -234,7 +247,7 @@ export default async function DashboardPage({
         <PaymentGraceDialog daysLeft={diasDeGracia} />
       ) : (
         mostrarAvisoPerfilOculto && (
-          <ProfileHiddenDialog needsPlan={perfilOcultoPorPlan} needsVerification={perfilOcultoPorVerificacion} />
+          <ProfileHiddenDialog needsPlan={perfilOcultoPorPlan} needsVerification={avisoPorVerificacion} />
         )
       )}
 

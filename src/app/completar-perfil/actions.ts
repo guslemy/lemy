@@ -24,6 +24,8 @@ export async function saveProfileAndContinue(formData: FormData) {
   const nextModality = formData.get("next_modality") === "presencial" ? "presencial" : "online";
   const nextPaymentMethod = formData.get("next_payment_method") === "card" ? "card" : "cash";
   const nextServiceId = String(formData.get("next_service_id") || "") || null;
+  const wizardNextRaw = String(formData.get("next") || "");
+  const wizardNext = wizardNextRaw.startsWith("/bienvenida") ? wizardNextRaw : "";
 
   if (!isValidName(fullName) || !isValidPhone(phone)) {
     const params = new URLSearchParams({
@@ -32,6 +34,7 @@ export async function saveProfileAndContinue(formData: FormData) {
       ...(nextScheduledAt ? { next_scheduled_at: nextScheduledAt } : {}),
       ...(nextSlug ? { next_modality: nextModality } : {}),
       ...(nextServiceId ? { next_service_id: nextServiceId } : {}),
+      ...(wizardNext ? { next: wizardNext } : {}),
     });
     redirect(`/completar-perfil?${params.toString()}`);
   }
@@ -66,5 +69,6 @@ export async function saveProfileAndContinue(formData: FormData) {
   }
 
   revalidatePath("/dashboard");
+  if (wizardNext) redirect(wizardNext);
   redirect("/dashboard?perfil_completo=1");
 }

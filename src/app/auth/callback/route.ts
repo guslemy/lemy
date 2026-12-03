@@ -93,7 +93,10 @@ export async function GET(request: NextRequest) {
         !resumingBooking &&
         !(await hasCompleteProfile(supabase, data.user.id))
       ) {
-        return NextResponse.redirect(`${origin}/completar-perfil`);
+        // Quien viene del onboarding (/bienvenida?rol=…) conserva su camino: al
+        // guardar sus datos regresa ahí y no se le vuelve a preguntar el rol.
+        const toWizard = next.startsWith("/bienvenida") ? `?next=${encodeURIComponent(next)}` : "";
+        return NextResponse.redirect(`${origin}/completar-perfil${toWizard}`);
       }
 
       return NextResponse.redirect(`${origin}${next}`);

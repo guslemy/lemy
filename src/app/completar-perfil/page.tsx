@@ -18,11 +18,15 @@ export default async function CompletarPerfilPage({
     next_modality?: string;
     next_payment_method?: string;
     next_service_id?: string;
+    next?: string;
     error?: string;
   }>;
 }) {
-  const { next_slug, next_scheduled_at, next_modality, next_payment_method, next_service_id, error } =
+  const { next_slug, next_scheduled_at, next_modality, next_payment_method, next_service_id, next, error } =
     await searchParams;
+  // Viene del onboarding (/bienvenida?rol=…): se le regresa ahí al guardar.
+  const wizardNext = next && next.startsWith("/bienvenida") ? next : "";
+  const forTherapist = wizardNext.includes("rol=terapeuta");
 
   const supabase = await createClient();
   const {
@@ -50,11 +54,14 @@ export default async function CompletarPerfilPage({
             Un último paso
           </p>
           <h1 className="mt-2.5 font-display text-[1.9rem] font-medium text-forest sm:text-[2.3rem]">
-            Completa tus datos para reservar
+            {wizardNext ? "Tus datos de contacto" : "Completa tus datos para reservar"}
           </h1>
           <p className="mt-3 text-[0.95rem] text-[#3E4B44]">
-            Con esto tu terapeuta puede contactarte sobre tu cita, y lo usamos más adelante para
-            ligar tu método de pago.
+            {forTherapist
+              ? "Con esto tus pacientes y el equipo de Lemy pueden contactarte. Enseguida creamos tu perfil profesional."
+              : wizardNext
+                ? "Con esto tu terapeuta podrá contactarte sobre tus citas. Enseguida te hacemos dos preguntas rápidas."
+                : "Con esto tu terapeuta puede contactarte sobre tu cita, y lo usamos más adelante para ligar tu método de pago."}
           </p>
 
           {error === "1" && (
@@ -72,6 +79,7 @@ export default async function CompletarPerfilPage({
             <input type="hidden" name="next_modality" value={next_modality ?? "online"} />
             <input type="hidden" name="next_payment_method" value={next_payment_method ?? "cash"} />
             <input type="hidden" name="next_service_id" value={next_service_id ?? ""} />
+            <input type="hidden" name="next" value={wizardNext} />
 
             <label className="block">
               <span className="mb-1.5 block text-[0.85rem] font-medium text-forest">Correo</span>
@@ -119,7 +127,7 @@ export default async function CompletarPerfilPage({
             </label>
 
             <SubmitButton pendingText="Guardando…" className="w-full">
-              {next_slug ? "Guardar y continuar con mi reserva" : "Guardar"}
+              {next_slug ? "Guardar y continuar con mi reserva" : wizardNext ? "Guardar y continuar" : "Guardar"}
             </SubmitButton>
           </form>
         </div>

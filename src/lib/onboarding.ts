@@ -20,7 +20,7 @@ export type TherapistStepKey =
   | "verificacion";
 
 // Pasos que se pueden omitir dentro del asistente.
-export const SKIPPABLE_STEPS: TherapistStepKey[] = ["google", "redes", "plan", "cobros"];
+export const SKIPPABLE_STEPS: TherapistStepKey[] = ["google", "plan", "cobros"];
 
 export type OnboardingStep = {
   key: TherapistStepKey;
@@ -84,7 +84,6 @@ export async function getOnboardingState(supabase: SupabaseClient, userId: strin
   const docTypes = new Set((creds ?? []).map((c) => c.tipo as string));
   const hasPlan = ["active", "trialing", "past_due"].includes((t?.subscription_status as string) ?? "");
   const gestiona = hasGestionaPlan(t?.subscription_plan as string | null, t?.subscription_status as string | null);
-  const hasSocial = Boolean(t?.instagram_url || t?.facebook_url || t?.tiktok_url || t?.whatsapp_public);
   const niches = (t?.client_niches as string[] | null) ?? [];
 
   const steps: OnboardingStep[] = [
@@ -100,7 +99,7 @@ export async function getOnboardingState(supabase: SupabaseClient, userId: strin
       optional: false,
       done: Boolean(t?.is_online_available || t?.is_in_person_available) && Boolean(t?.price_min),
     },
-    { key: "redes", label: "Redes y contacto", optional: true, done: hasSocial || skipped.has("redes") },
+    { key: "redes", label: "Redes y contacto", optional: false, done: Boolean(t?.whatsapp_public) },
     { key: "disponibilidad", label: "Tu disponibilidad", optional: false, done: (slots ?? 0) > 0 },
     { key: "plan", label: "Elegir un plan", optional: true, done: hasPlan || skipped.has("plan") },
     // Solo aplica con el plan Gestiona (cobro con tarjeta).

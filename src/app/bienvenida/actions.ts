@@ -191,9 +191,7 @@ export async function saveOnboardingSection(formData: FormData) {
     const inPerson = formData.get("is_in_person_available") === "on";
     const address = inPerson ? String(formData.get("address") || "").trim() || null : null;
     const priceMin = Number(formData.get("price_min"));
-    const priceMaxRaw = formData.get("price_max");
-    const priceMax = priceMaxRaw ? Number(priceMaxRaw) : null;
-    if ((!online && !inPerson) || !(priceMin > 0) || (priceMax !== null && priceMax < priceMin)) fail();
+    if ((!online && !inPerson) || !(priceMin > 0)) fail();
     if (inPerson && !address) fail();
     await supabase
       .from("therapists")
@@ -202,13 +200,33 @@ export async function saveOnboardingSection(formData: FormData) {
         is_in_person_available: inPerson,
         address,
         price_min: priceMin,
-        price_max: priceMax,
+        price_max: null,
         // Se publica sola en cuanto el equipo verifique el perfil (la verificación
         // y la prueba/plan siguen siendo requisito, ver políticas de visibilidad).
         is_published: formData.get("is_published") === "on",
       })
       .eq("id", user.id);
+
+    // Servicios adicionales con su propio precio y duración (misma regla que el
+    // panel: precio > 0 y duración 30/45/60). Solo se tocan si la tabla se abrió.
+    if (formData.get("has_services") === "1") {
+      const serviceRows = formData
+        .getAll("service_ids")
+        .map(String)
+        .map((service_id) => ({
+          therapist_id: user.id,
+          service_id,
+          price: Number(formData.get(`price_${service_id}`)),
+          duration_min: Number(formData.get(`duration_${service_id}`)),
+        }))
+        .filter((r) => r.price > 0 && [30, 45, 60].includes(r.duration_min));
+      await supabase.from("therapist_services").delete().eq("therapist_id", user.id);
+      if (serviceRows.length) await supabase.from("therapist_services").insert(serviceRows);
+    }
   } else if (section === "redes") {
+    // El WhatsApp es obligatorio (con al menos 10 dígitos).
+    const wa = String(formData.get("whatsapp_public") || "").replace(/\D/g, "");
+    if (wa.length < 10) redirect("/bienvenida?error=redes");
     await supabase
       .from("therapists")
       .update({
@@ -219,16 +237,94 @@ export async function saveOnboardingSection(formData: FormData) {
         booking_policy_url: normalizeUrl(String(formData.get("booking_policy_url") || "")),
       })
       .eq("id", user.id);
-    // Si no puso nada, no cuenta como "hecho": que use Omitir.
-    const filled = ["instagram_url", "facebook_url", "tiktok_url", "whatsapp_public"].some((k) =>
-      String(formData.get(k) || "").trim()
-    );
-    if (!filled) redirect("/bienvenida?error=redes");
   } else {
     redirect("/bienvenida");
   }
 
   revalidatePath("/dashboard");
   revalidatePath("/buscar");
+  redirect("/bienvenida");
+}
+
+// Disponibilidad completa desde el asistente: reemplaza TODOS los bloques
+// semanales por los que llegan del editor (uno o varios por día) y guarda la
+// duración de sesión, el descanso y la ventana de reserva. Primero inserta lo
+// nuevo y solo después borra lo anterior, para no perder nada si algo falla.
+export async function saveOnboardingAvailability(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const bad = () => redirect("/bienvenida?error=horario");
+
+  let parsed: Record<string, { start: string; end: string }[]>;
+  try {
+    parsed = JSON.parse(String(formData.get("schedule") || "{}"));
+  } catch {
+    return bad();
+  }
+
+  const rows: { therapist_id: string; day_of_week: number; start_time: string; end_time: string; is_recurring: boolean }[] = [];
+  for (const [dayKey, blocks] of Object.entries(parsed)) {
+    const day = Number(dayKey);
+    if (!Number.isInteger(day) || day < 0 || day > 6 || !Array.isArray(blocks)) return bad();
+    const clean = blocks
+      .map((b) => ({ start: String(b.start || "").slice(0, 5), end: String(b.end || "").slice(0, 5) }))
+      .filter((b) => /^\d{2}:\d{2}$/.test(b.start) && /^\d{2}:\d{2}$/.test(b.end));
+    if (clean.length !== blocks.length) return bad();
+    clean.sort((a, b) => a.start.localeCompare(b.start));
+    for (let i = 0; i < clean.length; i++) {
+      if (clean[i].start >= clean[i].end) return bad();
+      if (i > 0 && clean[i].start < clean[i - 1].end) return bad(); // se encimarían
+      rows.push({ therapist_id: user.id, day_of_week: day, start_time: clean[i].start, end_time: clean[i].end, is_recurring: true });
+    }
+  }
+  if (rows.length === 0) return bad();
+
+  const duration = Number(formData.get("session_duration_min"));
+  const buffer = Number(formData.get("buffer_min"));
+  const leadAmount = Number(formData.get("booking_lead_amount"));
+  const leadUnit = String(formData.get("booking_lead_unit") || "dias");
+  const maxAmount = Number(formData.get("booking_max_amount"));
+  const maxUnit = String(formData.get("booking_max_unit") || "meses");
+  const leadDays = leadAmount * (leadUnit === "horas" ? 1 / 24 : leadUnit === "semanas" ? 7 : leadUnit === "meses" ? 30 : 1);
+  const maxDays = maxAmount * (maxUnit === "semanas" ? 7 : maxUnit === "meses" ? 30 : 1);
+  if (
+    ![30, 45, 50, 60, 75, 90].includes(duration) ||
+    ![0, 15, 30, 60].includes(buffer) ||
+    !(leadAmount >= 0 && leadAmount <= 30) ||
+    !["horas", "dias", "semanas", "meses"].includes(leadUnit) ||
+    leadDays > 365 ||
+    !(maxAmount >= 1 && maxAmount <= 90) ||
+    !["dias", "semanas", "meses"].includes(maxUnit) ||
+    maxDays > 365
+  ) {
+    return bad();
+  }
+
+  const { data: old } = await supabase
+    .from("availability_slots")
+    .select("id")
+    .eq("therapist_id", user.id)
+    .eq("is_recurring", true);
+
+  const { error: insertError } = await supabase.from("availability_slots").insert(rows);
+  if (insertError) {
+    console.error("saveOnboardingAvailability: no se pudo guardar", { userId: user.id, error: insertError.message });
+    return bad();
+  }
+  const oldIds = (old ?? []).map((r) => r.id as string);
+  if (oldIds.length) await supabase.from("availability_slots").delete().in("id", oldIds).eq("therapist_id", user.id);
+
+  await supabase
+    .from("therapists")
+    .update({
+      session_duration_min: duration,
+      buffer_min: buffer,
+      booking_lead_amount: leadAmount,
+      booking_lead_unit: leadUnit,
+      booking_max_amount: maxAmount,
+      booking_max_unit: maxUnit,
+    })
+    .eq("id", user.id);
+
+  revalidatePath("/dashboard");
   redirect("/bienvenida");
 }
