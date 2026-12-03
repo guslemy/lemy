@@ -35,9 +35,12 @@ function expectedStatus(stripeStatus: string): string {
 
 type Section = { title: string; ok: boolean; lines: string[] };
 
-export async function recordCronRun() {
+export async function recordCronRun(source?: string) {
   try {
-    await createServiceClient().from("cron_runs").insert({});
+    const sb = createServiceClient();
+    const { error } = await sb.from("cron_runs").insert({ source: source ?? null });
+    // Si la migración 0062 aún no está corrida, registra sin el origen.
+    if (error) await sb.from("cron_runs").insert({});
   } catch {
     /* mejor esfuerzo */
   }
@@ -134,7 +137,7 @@ export async function collectHealthSections(supabase: ReturnType<typeof createSe
       try {
         const { data: runs } = await supabase
           .from("cron_runs")
-          .select("ran_at")
+          .select("ran_at, source")
           .gte("ran_at", since24)
           .order("ran_at", { ascending: true })
           .limit(2000);
@@ -153,6 +156,20 @@ export async function collectHealthSections(supabase: ReturnType<typeof createSe
             ok = false;
             lines.push("Hubo un hueco de más de 1 hora: revisa GitHub Actions o cron-job.org.");
           }
+        }
+        // ¿Hay dos programadores? Dos orígenes distintos en 24 h, o corridas
+        // pegadas (menos de 5 min entre sí) de forma repetida.
+        const sources = new Set((runs ?? []).map((r) => (r as { source?: string | null }).source).filter(Boolean));
+        let close = 0;
+        for (let i = 1; i < times.length; i++) if (times[i] - times[i - 1] < 5 * 60000) close++;
+        if (sources.size > 1) {
+          ok = false;
+          lines.push(`Hay ${sources.size} programadores distintos disparando el cron (${[...sources].join(" · ")}). Deja solo uno activo.`);
+        } else if (close >= 3) {
+          ok = false;
+          lines.push(`${close} corridas llegaron con menos de 5 min de diferencia: podría haber dos programadores activos.`);
+        } else if (sources.size === 1) {
+          lines.push(`Origen: ${[...sources][0]} (un solo programador).`);
         }
         // Limpieza: se guardan solo 3 días.
         if (opts?.pruneCronRuns) await supabase.from("cron_runs").delete().lt("ran_at", new Date(now - 3 * 24 * 3600 * 1000).toISOString());

@@ -118,6 +118,15 @@ export type InsightsData = {
         subscribed: number; // terapeutas de ese origen con suscripción activa hoy
       }[];
 
+  // Respuestas del onboarding (cómo nos conocieron / qué los trajo) de las
+  // cuentas creadas en el periodo, separadas por rol. null = columnas ausentes.
+  onboardingAnswers:
+    | null
+    | {
+        patient: { heard: { label: string; n: number }[]; reason: { label: string; n: number }[]; answered: number; total: number };
+        therapist: { heard: { label: string; n: number }[]; reason: { label: string; n: number }[]; answered: number; total: number };
+      };
+
   // Comisiones de Lemy cobradas en pagos con tarjeta del periodo (tabla
   // card_payments) contra lo que debieron ser según la fórmula ($5 + 3%).
   // null = tabla aún no existe (migración 0047 sin correr).
@@ -385,6 +394,33 @@ export async function getInsights(params: {
     origins = Array.from(groups.values()).sort((a, b) => b.registrations - a.registrations);
   }
 
+  // ── Respuestas del onboarding ────────────────────────────────────────
+  let onboardingAnswers: InsightsData["onboardingAnswers"] = null;
+  const obProbe = await service.from("profiles").select("how_heard_about_lemy").limit(1);
+  if (!obProbe.error) {
+    const obRows = await fetchAll((a, b) =>
+      service.from("profiles").select("id, role, created_at, how_heard_about_lemy, visit_reason").range(a, b)
+    );
+    const mk = () => ({ heard: new Map<string, number>(), reason: new Map<string, number>(), answered: 0, total: 0 });
+    const acc = { patient: mk(), therapist: mk() };
+    for (const r of obRows) {
+      if (!keep(String(r.id)) || !inCur(ts(r.created_at))) continue;
+      if (r.role !== "patient" && r.role !== "therapist") continue;
+      const g = acc[r.role as "patient" | "therapist"];
+      g.total += 1;
+      if (r.how_heard_about_lemy || r.visit_reason) g.answered += 1;
+      if (r.how_heard_about_lemy) g.heard.set(String(r.how_heard_about_lemy), (g.heard.get(String(r.how_heard_about_lemy)) ?? 0) + 1);
+      if (r.visit_reason) g.reason.set(String(r.visit_reason), (g.reason.get(String(r.visit_reason)) ?? 0) + 1);
+    }
+    const fin = (g: ReturnType<typeof mk>) => ({
+      heard: [...g.heard].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
+      reason: [...g.reason].map(([label, n]) => ({ label, n })).sort((a, b) => b.n - a.n),
+      answered: g.answered,
+      total: g.total,
+    });
+    onboardingAnswers = { patient: fin(acc.patient), therapist: fin(acc.therapist) };
+  }
+
   // ── Comisiones de Lemy en pagos con tarjeta ──────────────────────────
   let cardCommissions: InsightsData["cardCommissions"] = null;
   const cpProbe = await service.from("card_payments").select("appointment_id").limit(1);
@@ -518,6 +554,7 @@ export async function getInsights(params: {
     series: { labels, signups, appointments: apptSeries },
 
     origins,
+    onboardingAnswers,
     cardCommissions,
   };
 }

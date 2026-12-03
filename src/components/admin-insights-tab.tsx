@@ -75,6 +75,36 @@ function Section({ title, note, children }: { title: string; note?: string; chil
   );
 }
 
+
+function BarList({ title, rows }: { title: string; rows: { label: string; n: number }[] }) {
+  const max = Math.max(1, ...rows.map((r) => r.n));
+  const total = rows.reduce((a, r) => a + r.n, 0);
+  return (
+    <div className="rounded-2xl border border-line bg-card px-5 py-4">
+      <p className="text-[0.72rem] uppercase tracking-[0.06em] text-[#7C877F]">{title}</p>
+      {rows.length === 0 ? (
+        <p className="mt-3 text-[0.82rem] text-[#9AA59D]">Sin respuestas todavía.</p>
+      ) : (
+        <ul className="mt-3 flex flex-col gap-2.5">
+          {rows.map((r) => (
+            <li key={r.label}>
+              <div className="flex justify-between gap-3 text-[0.82rem] text-[#3E4B44]">
+                <span>{r.label}</span>
+                <span className="font-medium text-forest">
+                  {r.n} <span className="font-normal text-[#9AA59D]">({Math.round((r.n / total) * 100)}%)</span>
+                </span>
+              </div>
+              <div className="mt-1 h-2 rounded-full bg-sage-white">
+                <div className="h-2 rounded-full bg-forest" style={{ width: `${(r.n / max) * 100}%` }} />
+              </div>
+            </li>
+          ))}
+        </ul>
+      )}
+    </div>
+  );
+}
+
 function Grid({ children }: { children: ReactNode }) {
   return <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">{children}</div>;
 }
@@ -251,6 +281,36 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
               </tbody>
             </table>
           </div>
+        )}
+      </Section>
+
+      {/* Respuestas del onboarding */}
+      <Section
+        title="Cómo nos encuentran y qué los trae"
+        note="Respuestas obligatorias del onboarding de las cuentas creadas en el periodo. Las cuentas anteriores al formulario no aparecen."
+      >
+        {data.onboardingAnswers === null ? (
+          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-[0.85rem] text-[#7C877F]">
+            Faltan las columnas del formulario de onboarding en la base de datos.
+          </p>
+        ) : (
+          (["patient", "therapist"] as const).map((role) => {
+            const g = data.onboardingAnswers![role];
+            return (
+              <div key={role} className="mb-6 last:mb-0">
+                <p className="mb-2 text-[0.85rem] font-medium text-forest">
+                  {role === "patient" ? "Pacientes" : "Terapeutas"}{" "}
+                  <span className="font-normal text-[#9AA59D]">
+                    — {g.answered} de {g.total} cuentas nuevas respondieron
+                  </span>
+                </p>
+                <div className="grid gap-3 lg:grid-cols-2">
+                  <BarList title="¿Cómo nos conociste?" rows={g.heard} />
+                  <BarList title={role === "patient" ? "¿Qué te trajo a Lemy?" : "¿Qué buscas en Lemy?"} rows={g.reason} />
+                </div>
+              </div>
+            );
+          })
         )}
       </Section>
 

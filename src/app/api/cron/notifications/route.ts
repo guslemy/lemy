@@ -34,8 +34,9 @@ export async function GET(req: Request) {
   // procesa lo acumulado), aunque el barrido sí terminaba en Vercel. Así el
   // cron recibe un 200 al instante y el trabajo sigue hasta maxDuration.
   // Los errores y tiempos quedan en los logs de Vercel.
+  const cronSource = (req.headers.get("user-agent") ?? "desconocido").slice(0, 80);
   after(async () => {
-    await recordCronRun();
+    await recordCronRun(cronSource);
     // Latido hacia un monitor EXTERNO (Healthchecks.io o similar): si deja de
     // llegar el ping, el monitor te avisa por su cuenta, sin depender de que
     // nadie se dé cuenta. Se configura con HEALTHCHECK_PING_URL en Vercel.
