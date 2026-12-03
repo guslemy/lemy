@@ -1,5 +1,7 @@
 import { NextResponse, after } from "next/server";
 import { runNotificationSweep } from "@/lib/notifications/engine";
+import { runDailyReconciliation } from "@/lib/reconciliation";
+import { sendCancelReminders } from "@/lib/cancel-reminders";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -38,6 +40,10 @@ export async function GET(req: Request) {
     } catch (err) {
       console.error("Error en el barrido de notificaciones:", err);
     }
+    await sendCancelReminders();
+    // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
+    const recon = await runDailyReconciliation();
+    if (recon.ran) console.log("Conciliación diaria:", JSON.stringify(recon));
   });
   return NextResponse.json({ ok: true, started: true }, noStore);
 }

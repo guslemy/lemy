@@ -63,7 +63,9 @@ export function EmailAuthForm({ next }: { next?: string }) {
           .maybeSingle();
         if (profileRow?.deactivated_at) {
           await supabase.auth.signOut();
-          setErrorMsg("Esta cuenta está desactivada. Contacta a soporte si crees que es un error.");
+          setErrorMsg(
+            "Esta cuenta está archivada y tu información está a salvo. Si quieres recuperarla o crees que es un error, escríbenos a hola@lemy.mx."
+          );
           setStatus("idle");
           return;
         }

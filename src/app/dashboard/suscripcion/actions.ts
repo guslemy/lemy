@@ -3,6 +3,7 @@
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { createServiceClient } from "@/lib/supabase/service";
 import {
   getStripe,
   STRIPE_PRICE_BASE,
@@ -95,9 +96,22 @@ export async function createSubscriptionCheckout(formData: FormData) {
 // El terapeuta cancela su propia suscripción desde Lemy: queda activa hasta el
 // final del periodo ya pagado y no se le vuelve a cobrar. No pierde el acceso a
 // su cuenta ni a sus datos. (2026-11-26)
-export async function cancelMySubscription() {
+export async function cancelMySubscription(formData: FormData) {
   const { user } = await requireTherapist();
+  const reason = String(formData.get("reason") || "").trim().slice(0, 60);
+  const comment = String(formData.get("comment") || "").trim().slice(0, 1000);
+  if (!reason) redirect("/dashboard?tab=suscripcion&sus_error=motivo");
   const res = await scheduleCancelAtPeriodEnd(user.id);
+  if (res.ok) {
+    // Mejor esfuerzo: guardar el motivo nunca debe impedir la baja.
+    try {
+      await createServiceClient()
+        .from("subscription_cancel_feedback")
+        .insert({ therapist_id: user.id, reason, comment: comment || null });
+    } catch (err) {
+      console.error("Error guardando el motivo de cancelación:", err);
+    }
+  }
   if (!res.ok) redirect(`/dashboard?tab=suscripcion&sus_error=${res.error === "sin_suscripcion" ? "sin_suscripcion" : "1"}`);
   redirect("/dashboard?tab=suscripcion&sus_ok=baja");
 }

@@ -8,6 +8,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/stripe";
 import { scheduleCancelAtPeriodEnd } from "@/lib/subscription-control";
 import { cancelFutureAppointmentsForArchivedTherapist } from "@/lib/archive-therapist";
+import { logAdminAction } from "@/lib/admin-audit";
 import { dispatch, emailOf } from "@/lib/notifications/engine";
 import { verificationRejected, verificationApproved, accountDeactivated } from "@/lib/notifications/emailTemplates";
 
@@ -111,6 +112,13 @@ export async function deactivateUser(formData: FormData) {
     citasParam = `&citas=${r.cancelled}&reembolsos=${r.refunded}&reembolsos_fallidos=${r.refundFailed}`;
   }
 
+  await logAdminAction({
+    actorId: user.id,
+    action: "deactivate_user",
+    targetId,
+    details: { stripe: stripeResult, params: citasParam.replace(/^&/, "") },
+  });
+
   revalidatePath("/dashboard/admin");
   if (stripeResult === "failed") redirect(`/dashboard/admin?tab=usuarios&error=stripe${citasParam}`);
   redirect(`/dashboard/admin?tab=usuarios&desactivado=${stripeResult === "canceled" ? "2" : "1"}${citasParam}`);
@@ -119,23 +127,25 @@ export async function deactivateUser(formData: FormData) {
 // Cancela SOLO la suscripción de un terapeuta, al final del periodo ya pagado.
 // Conserva el acceso a su cuenta (puede volver a suscribirse). Le avisa por correo.
 export async function cancelUserSubscription(formData: FormData) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const targetId = String(formData.get("user_id") || "");
   if (!targetId) redirect("/dashboard/admin?tab=usuarios&error=1");
 
   const res = await scheduleCancelAtPeriodEnd(targetId);
   revalidatePath("/dashboard/admin");
   if (!res.ok) redirect(`/dashboard/admin?tab=usuarios&error=${res.error === "stripe" ? "stripecancel" : "sinsub"}`);
+  await logAdminAction({ actorId: user.id, action: "cancel_subscription", targetId, details: { endLabel: res.endLabel } });
   redirect("/dashboard/admin?tab=usuarios&desactivado=3");
 }
 
 export async function reactivateUser(formData: FormData) {
-  await requireAdmin();
+  const { user } = await requireAdmin();
   const targetId = String(formData.get("user_id") || "");
   if (!targetId) redirect("/dashboard/admin?tab=usuarios&error=1");
 
   const serviceClient = createServiceClient();
   await serviceClient.from("profiles").update({ deactivated_at: null }).eq("id", targetId);
+  await logAdminAction({ actorId: user.id, action: "reactivate_user", targetId });
 
   revalidatePath("/dashboard/admin");
   redirect("/dashboard/admin?tab=usuarios&reactivado=1");
@@ -171,6 +181,11 @@ export async function setVerificationStatus(formData: FormData) {
       verified_by: status === "verified" ? user.id : null,
     })
     .eq("id", targetId);
+  await logAdminAction({
+    actorId: user.id,
+    action: status === "verified" ? "verification_approved" : status === "rejected" ? "verification_rejected" : "verification_reset",
+    targetId,
+  });
 
   // A petición de Gustavo (2026-09-27): antes solo existía el correo de
   // rechazo, así que un terapeuta aprobado no se enteraba salvo que
@@ -218,7 +233,7 @@ export async function setVerificationStatus(formData: FormData) {
 // terapeuta puede ser rechazado más de una vez (sube de nuevo, se vuelve a
 // rechazar) — si usáramos su id fijo, el segundo correo nunca saldría.
 export async function rejectVerification(formData: FormData) {
-  await requireAdmin();
+  const { user: adminUser } = await requireAdmin();
   const targetId = String(formData.get("therapist_id") || "");
   const reason = String(formData.get("reason") || "").trim();
   // Sin motivo no se rechaza (la UI ya lo exige; esto cubre un formulario
@@ -230,6 +245,7 @@ export async function rejectVerification(formData: FormData) {
     .from("therapists")
     .update({ verification_status: "rejected", verified_at: null, verified_by: null })
     .eq("id", targetId);
+  await logAdminAction({ actorId: adminUser.id, action: "verification_rejected", targetId, details: { reason } });
 
   try {
     const { data: therapistRow } = await serviceClient

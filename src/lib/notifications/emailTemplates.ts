@@ -362,6 +362,20 @@ export function subscriptionCancelScheduled(params: { name: string; endLabel: st
   };
 }
 
+// Recordatorio unos días antes de que termine el plan ya cancelado, con la
+// opción de reanudarlo en un clic desde la pestaña Suscripción.
+export function subscriptionCancelReminder(params: { name: string; endLabel: string }) {
+  const { name, endLabel } = params;
+  return {
+    subject: "Tu plan en Lemy termina pronto",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Te recordamos que tu suscripción a Lemy termina el <strong>${endLabel}</strong>. A partir de ahí tu perfil dejará de aparecer en el buscador; tus citas ya agendadas, tu cuenta y tus datos se quedan como están.</p>
+      <p>Si cambiaste de opinión, puedes reanudarla cuando quieras desde la pestaña Suscripción, sin perder nada. Y si algo no te convenció, nos encantaría saberlo en <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a>.</p>
+    `),
+  };
+}
+
 // Al paciente, cuando su terapeuta es archivado y su cita se cancela. Tono
 // cálido y sin culpas: no se explica el motivo, se ofrece apoyo y, como
 // opción discreta, ayuda para encontrar a otra persona.

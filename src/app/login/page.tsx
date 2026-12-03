@@ -79,7 +79,8 @@ export default async function LoginPage({
           )}
           {desactivada === "1" && (
             <p className="mt-6 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-left text-[0.9rem] text-rose-deep">
-              Esta cuenta está desactivada. Si crees que es un error, escríbenos a{" "}
+              Esta cuenta está archivada y tu información está a salvo. Si quieres recuperarla o crees que es un error,
+              escríbenos a{" "}
               <a href="mailto:hola@lemy.mx" className="underline">
                 hola@lemy.mx
               </a>

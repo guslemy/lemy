@@ -15,6 +15,7 @@ import { AdminUserDetail } from "@/components/admin-user-detail";
 import { AdminWhatsappTool } from "@/components/admin-whatsapp-tool";
 import { getUserDetail, type UserDetail } from "@/lib/admin-user-detail";
 import { deactivateUser, reactivateUser, cancelUserSubscription } from "./actions";
+import { ADMIN_ACTION_LABEL } from "@/lib/admin-audit";
 import { computeRetention, formatRetentionDate, type RetentionInfo } from "@/lib/account-retention";
 import { addEducationalContent, deleteEducationalContent } from "../contenido/actions";
 
@@ -332,6 +333,18 @@ export default async function AdminPage({
         })
       : null;
 
+  // Pestaña Bitácora: solo se consulta al abrirla (?tab=bitacora).
+  const auditRows =
+    tab === "bitacora"
+      ? ((
+          await serviceClient
+            .from("admin_audit_log")
+            .select("id, created_at, actor_email, action, target_email, details")
+            .order("created_at", { ascending: false })
+            .limit(200)
+        ).data ?? [])
+      : null;
+
   const tabs: PanelTab[] = [
     {
       key: "insights",
@@ -413,9 +426,18 @@ export default async function AdminPage({
         />
       ),
     },
+    {
+      key: "bitacora",
+      label: "Bitácora",
+      content: auditRows ? (
+        <BitacoraTab rows={auditRows} />
+      ) : (
+        <p className="text-[0.9rem] text-[#7C877F]">Cargando bitácora…</p>
+      ),
+    },
   ];
 
-  const initialTabKey = tabs.some((t) => t.key === tab) ? (tab as string) : "contenido";
+  const initialTabKey =tabs.some((t) => t.key === tab) ? (tab as string) : "contenido";
 
   return (
     <>
@@ -886,6 +908,52 @@ function UsuariosTab({
 // habla haciendo referencia a "el correo que me llegó tal día". Solo trae
 // correos mandados DESPUÉS de que se agregó email_log (migración
 // 0043) — no hay forma de recuperar contenido de correos anteriores.
+function BitacoraTab({
+  rows,
+}: {
+  rows: { id: string; created_at: string; actor_email: string | null; action: string; target_email: string | null; details: unknown }[];
+}) {
+  return (
+    <div>
+      <p className="text-[0.85rem] text-[#5A665F]">
+        Últimas {rows.length} acciones del equipo sobre cuentas (archivar, reactivar, cancelar suscripción, verificaciones). Horas en CDMX.
+      </p>
+      <div className="mt-4 space-y-2">
+        {rows.map((r) => {
+          const details = (r.details && typeof r.details === "object" ? r.details : {}) as Record<string, unknown>;
+          const extra = Object.entries(details)
+            .filter(([, v]) => v !== null && v !== "" && v !== undefined)
+            .map(([k, v]) => `${k}: ${String(v)}`)
+            .join(" · ");
+          return (
+            <div key={r.id} className="rounded-2xl border border-line bg-card px-5 py-3">
+              <p className="text-[0.9rem] font-medium text-forest">
+                {ADMIN_ACTION_LABEL[r.action] ?? r.action}
+                {r.target_email ? ` — ${r.target_email}` : ""}
+              </p>
+              <p className="mt-0.5 text-[0.78rem] text-[#8B978F]">
+                {new Date(r.created_at).toLocaleString("es-MX", {
+                  dateStyle: "medium",
+                  timeStyle: "short",
+                  timeZone: "America/Mexico_City",
+                })}
+                {" · por "}
+                {r.actor_email ?? "—"}
+              </p>
+              {extra && <p className="mt-1 break-words text-[0.76rem] text-[#7C877F]">{extra}</p>}
+            </div>
+          );
+        })}
+        {rows.length === 0 && (
+          <p className="rounded-2xl border border-line px-5 py-6 text-center text-[0.85rem] text-[#8B978F]">
+            Todavía no hay acciones registradas.
+          </p>
+        )}
+      </div>
+    </div>
+  );
+}
+
 function ComunicacionesTab({
   qc,
   matches,

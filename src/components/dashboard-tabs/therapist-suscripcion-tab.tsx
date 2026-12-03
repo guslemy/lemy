@@ -92,6 +92,11 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
           Algo no salió bien con Stripe, intenta de nuevo.
         </p>
       )}
+      {error === "motivo" && (
+        <p className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
+          Elige un motivo para poder cancelar — nos ayuda a mejorar.
+        </p>
+      )}
       {sinSuscripcion && (
         <p className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
           Todavía no tienes una suscripción que gestionar — elige un plan primero.
@@ -136,14 +141,42 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
                 </form>
               </>
             ) : (
-              <form action={cancelMySubscription} className="mt-3">
-                <ConfirmSubmitButton
-                  confirmMessage="¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste y no se te volverá a cobrar. Tu cuenta y tus datos se quedan; podrás volver a suscribirte cuando quieras."
-                  className="rounded-full border border-rose-deep/40 px-5 py-2 text-[0.85rem] font-medium text-rose-deep hover:bg-rose/10"
-                >
-                  Cancelar mi suscripción
-                </ConfirmSubmitButton>
-              </form>
+              <details className="mt-3 rounded-2xl border border-line p-4">
+                <summary className="cursor-pointer text-[0.85rem] font-medium text-rose-deep">
+                  Quiero cancelar mi suscripción
+                </summary>
+                <p className="mt-3 text-[0.85rem] text-[#3E4B44]">
+                  Antes de irte: si el problema es el costo, puedes cambiar al plan Empieza desde &quot;Gestionar mi
+                  suscripción&quot;. Si solo necesitas una pausa, escríbenos a hola@lemy.mx y lo vemos juntos.
+                </p>
+                <form action={cancelMySubscription} className="mt-3 flex flex-col gap-3">
+                  <select name="reason" required defaultValue="" className="input-lemy text-[#5A665F]">
+                    <option value="" disabled>
+                      ¿Por qué quieres cancelar?
+                    </option>
+                    <option value="precio">Es muy caro para mí</option>
+                    <option value="pocos_pacientes">No me llegan suficientes pacientes</option>
+                    <option value="no_lo_uso">No lo estoy usando</option>
+                    <option value="falta_funcion">Me falta una función</option>
+                    <option value="otra_plataforma">Me cambio a otra plataforma</option>
+                    <option value="pausa">Hago una pausa en mi práctica</option>
+                    <option value="otro">Otro motivo</option>
+                  </select>
+                  <textarea
+                    name="comment"
+                    rows={3}
+                    maxLength={1000}
+                    placeholder="Cuéntanos más (opcional) — nos ayuda a mejorar"
+                    className="input-lemy"
+                  />
+                  <ConfirmSubmitButton
+                    confirmMessage="¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste y no se te volverá a cobrar. Tu cuenta y tus datos se quedan; podrás volver a suscribirte cuando quieras."
+                    className="self-start rounded-full border border-rose-deep/40 px-5 py-2 text-[0.85rem] font-medium text-rose-deep hover:bg-rose/10"
+                  >
+                    Confirmar cancelación
+                  </ConfirmSubmitButton>
+                </form>
+              </details>
             )}
           </>
         ) : therapist?.subscription_status === "past_due" ? (
