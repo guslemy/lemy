@@ -7,6 +7,7 @@ import { Button } from "@/components/ui/button";
 import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
 import { becomeTherapist } from "@/app/dashboard/actions";
 import { saveOrigin, saveBasicProfile, skipStep, finishOnboarding, saveOnboardingSection } from "./actions";
+import { PLAN_FEATURES_BASE, PLAN_FEATURES_PLUS } from "@/lib/plan-features";
 import { connectStripeAccount } from "@/app/dashboard/pagos/actions";
 import { POBLACION_ATENDIDA, TIPOS_DE_TERAPIA, IDIOMAS_FIJOS, GENEROS } from "@/lib/perfil-catalogos";
 import { addAvailabilitySlot } from "@/app/dashboard/disponibilidad/actions";
@@ -340,22 +341,62 @@ export default async function BienvenidaPage({
           </form>
         );
       } else if (next.key === "plan") {
+        const plusOnly = PLAN_FEATURES_PLUS.slice(1); // sin el renglón "Todo lo del plan Empieza"
         stepBody = (
-          <div className="flex flex-wrap gap-3">
-            <form action={createSubscriptionCheckout}>
-              <input type="hidden" name="return_to" value="bienvenida" />
-              <input type="hidden" name="plan" value="base" />
-              <Button type="submit" variant="primary">
-                Plan Empieza
-              </Button>
-            </form>
-            <form action={createSubscriptionCheckout}>
-              <input type="hidden" name="return_to" value="bienvenida" />
-              <input type="hidden" name="plan" value="plus" />
-              <Button type="submit" variant="ghost">
-                Plan Gestiona
-              </Button>
-            </form>
+          <div>
+            <div className="overflow-x-auto rounded-2xl border border-line bg-white/60">
+              <table className="w-full min-w-[420px] text-left text-[0.82rem] text-[#3E4B44]">
+                <thead>
+                  <tr className="border-b border-line">
+                    <th className="px-4 py-3 font-medium text-[#7C877F]">Qué incluye</th>
+                    <th className="px-3 py-3 text-center">
+                      <span className="block font-display text-[1rem] text-forest">Empieza</span>
+                      <span className="block text-[0.78rem] text-[#7C877F]">$249 MXN/mes</span>
+                    </th>
+                    <th className="px-3 py-3 text-center">
+                      <span className="block font-display text-[1rem] text-forest">Gestiona</span>
+                      <span className="block text-[0.78rem] text-[#7C877F]">$399 MXN/mes</span>
+                    </th>
+                  </tr>
+                </thead>
+                <tbody>
+                  {PLAN_FEATURES_BASE.map((f) => (
+                    <tr key={f.label} className="border-b border-line/60 align-top">
+                      <td className="px-4 py-2.5">{f.label}</td>
+                      <td className="px-3 py-2.5 text-center text-forest">✓</td>
+                      <td className="px-3 py-2.5 text-center text-forest">✓</td>
+                    </tr>
+                  ))}
+                  {plusOnly.map((f) => (
+                    <tr key={f.label} className="border-b border-line/60 align-top bg-forest/[0.03]">
+                      <td className="px-4 py-2.5">{f.label}</td>
+                      <td className="px-3 py-2.5 text-center text-[#B7C0BA]">—</td>
+                      <td className="px-3 py-2.5 text-center text-forest">✓</td>
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+            <div className="mt-5 grid gap-3 sm:grid-cols-2">
+              <form action={createSubscriptionCheckout}>
+                <input type="hidden" name="return_to" value="bienvenida" />
+                <input type="hidden" name="plan" value="base" />
+                <Button type="submit" variant="ghost" className="w-full">
+                  Elegir Empieza
+                </Button>
+              </form>
+              <form action={createSubscriptionCheckout}>
+                <input type="hidden" name="return_to" value="bienvenida" />
+                <input type="hidden" name="plan" value="plus" />
+                <Button type="submit" variant="primary" className="w-full">
+                  Elegir Gestiona
+                </Button>
+              </form>
+            </div>
+            <p className="mt-3 text-[0.8rem] text-[#8B978F]">
+              Al elegir un plan pasas a la pantalla de pago segura de Stripe. Si prefieres decidir después, usa
+              &quot;Omitir por ahora&quot;: tienes 15 días de prueba gratis y puedes cambiar de plan cuando quieras.
+            </p>
           </div>
         );
       } else if (next.key === "presentacion") {

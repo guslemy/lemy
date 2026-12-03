@@ -535,6 +535,7 @@ export function therapistWelcome(params: { name: string }) {
       <p>Cuando quieras dar el siguiente paso, así se comparan los dos planes:</p>
       ${planComparisonTable()}
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard/suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Elegir mi plan →</a></p>
+      <p style="font-size: 13px; color: #7C877F;">Para no perderte ningún aviso, agrega <strong>notificaciones@lemy.mx</strong> a tus contactos. Si algún correo nuestro llega a la carpeta de spam, márcalo como "No es spam".</p>
     `),
   };
 }
@@ -863,6 +864,7 @@ export function patientWelcome(params: { name: string }) {
       <p>Gracias por registrarte en Lemy. Aquí puedes buscar terapeutas verificados y filtrar por lo que necesitas trabajar — o, si todavía no sabes con quién empezar, nuestro test de afinidad te puede orientar.</p>
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/test" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Hacer el test de afinidad →</a></p>
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/buscar" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Buscar terapeuta →</a></p>
+      <p style="font-size: 13px; color: #7C877F;">Para no perderte ningún aviso, agrega <strong>notificaciones@lemy.mx</strong> a tus contactos. Si algún correo nuestro llega a la carpeta de spam, márcalo como "No es spam".</p>
     `),
   };
 }
@@ -968,6 +970,42 @@ export function monthlySummary(params: {
         </tr>
       </table>
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mi panel →</a></p>
+    `),
+  };
+}
+
+// Recordatorio de onboarding sin terminar (24 h y 4 días después del registro).
+export function onboardingNudge(params: {
+  name: string;
+  isTherapist: boolean;
+  doneCount?: number;
+  totalCount?: number;
+  nextLabel?: string;
+  second: boolean;
+}) {
+  const { name, isTherapist, doneCount, totalCount, nextLabel, second } = params;
+  const first = name.split(" ")[0] || "";
+  const progress =
+    isTherapist && totalCount
+      ? `<p>Llevas <strong>${doneCount} de ${totalCount} pasos</strong>${nextLabel ? `; el siguiente es: <em>${nextLabel}</em>` : ""}. Te toma unos minutos.</p>`
+      : "";
+  return {
+    subject: isTherapist
+      ? second
+        ? "Tu perfil en Lemy sigue esperándote"
+        : "Te falta poco para terminar de configurar tu perfil"
+      : second
+        ? "Tu cuenta de Lemy está casi lista"
+        : "Termina de configurar tu cuenta de Lemy",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola${first ? `, ${first}` : ""}</h1>
+      ${
+        isTherapist
+          ? `<p>Empezaste a crear tu perfil de terapeuta en Lemy y quedó a medias. Mientras no lo termines, tu perfil no puede aparecer en el buscador ni recibir pacientes.</p>${progress}`
+          : `<p>Creaste tu cuenta en Lemy pero falta un último paso para poder agendar tu primera sesión. Son solo dos preguntas rápidas.</p>`
+      }
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/bienvenida" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Continuar donde me quedé →</a></p>
+      <p style="font-size: 13px; color: #7C877F;">Si necesitas ayuda, responde a este correo.</p>
     `),
   };
 }

@@ -1,8 +1,8 @@
 import { NextResponse, after } from "next/server";
 import { runNotificationSweep } from "@/lib/notifications/engine";
-import { runDailyReconciliation } from "@/lib/reconciliation";
+import { runDailyHealthReport, recordCronRun } from "@/lib/daily-health";
 import { sendCancelReminders } from "@/lib/cancel-reminders";
-import { nudgePendingVerifications } from "@/lib/verification-nudges";
+import { sendOnboardingNudges } from "@/lib/onboarding-nudges";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -35,6 +35,7 @@ export async function GET(req: Request) {
   // cron recibe un 200 al instante y el trabajo sigue hasta maxDuration.
   // Los errores y tiempos quedan en los logs de Vercel.
   after(async () => {
+    await recordCronRun();
     try {
       const result = await runNotificationSweep();
       console.log("Barrido de notificaciones terminado:", JSON.stringify(result));
@@ -42,10 +43,10 @@ export async function GET(req: Request) {
       console.error("Error en el barrido de notificaciones:", err);
     }
     await sendCancelReminders();
-    await nudgePendingVerifications();
+    await sendOnboardingNudges();
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
-    const recon = await runDailyReconciliation();
-    if (recon.ran) console.log("Conciliación diaria:", JSON.stringify(recon));
+    const health = await runDailyHealthReport();
+    if (health.ran) console.log("Reporte diario de salud:", JSON.stringify(health));
   });
   return NextResponse.json({ ok: true, started: true }, noStore);
 }
