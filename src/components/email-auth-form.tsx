@@ -178,8 +178,7 @@ export function EmailAuthForm({ next, startInSignup = false }: { next?: string; 
               className="mt-0.5 h-4 w-4 shrink-0 accent-forest"
             />
             <span>
-              Acepto recibir avisos de mis citas por WhatsApp en ese número cuando este servicio esté disponible
-              (próximamente). Puedo darme de baja cuando quiera.
+              Acepto recibir avisos de mis citas por WhatsApp. Puedo darme de baja cuando quiera.
             </span>
           </label>
           {/* "¿Cómo te enteraste?" ahora es una pregunta obligatoria del asistente de

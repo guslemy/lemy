@@ -3,7 +3,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
-import { StarRatingInput } from "@/components/star-rating-input";
+import { ReviewForm } from "@/components/review-form";
 import { submitReview, signOutAndRetry } from "./actions";
 
 // Página a la que llega el paciente desde el correo "¿Cómo te fue con
@@ -127,27 +127,17 @@ export default async function ResenaPage({
                 </p>
               )}
 
-              <form action={submitReview.bind(null, appointment.id)} className="mt-8">
-                <StarRatingInput name="rating" />
-                <textarea
-                  name="comment"
-                  rows={4}
-                  maxLength={800}
-                  placeholder={`¿Qué destacarías de tu experiencia con ${therapistFirstName}?`}
-                  className="mt-5 w-full rounded-2xl border border-line bg-card p-4 text-[0.9rem] text-forest placeholder:text-[#8B978F] focus:outline-none focus:ring-2 focus:ring-forest/30"
-                />
-                <Button type="submit" variant="primary" className="mt-5">
-                  Enviar mi reseña
-                </Button>
-              </form>
+              <ReviewForm action={submitReview.bind(null, appointment.id)} therapistFirstName={therapistFirstName} />
             </>
           )}
 
-          <div className="mt-9">
-            <Button href="/dashboard" variant="ghost">
-              Ir a mi panel
-            </Button>
-          </div>
+          {(cancelled || alreadyReviewed) && (
+            <div className="mt-9">
+              <Button href="/dashboard" variant="ghost">
+                Ir a mi panel
+              </Button>
+            </div>
+          )}
         </div>
       </main>
       <SiteFooter />

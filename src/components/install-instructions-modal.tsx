@@ -32,8 +32,9 @@ export function InstallInstructionsModal({ onDismiss }: { onDismiss: () => void 
               1
             </span>
             <span>
-              En tu navegador, selecciona los <strong>•••</strong> en la esquina inferior derecha de
-              tu navegador, y da clic en la opción <strong>⬆ Compartir</strong>.
+              En Safari, toca el botón de menú <strong>≡</strong> (o <strong>•••</strong>, según tu
+              versión de iOS) que está junto a la barra donde dice lemy.mx, y elige{" "}
+              <strong>⬆ Compartir</strong>.
             </span>
           </li>
           <li className="flex gap-3">
@@ -41,8 +42,8 @@ export function InstallInstructionsModal({ onDismiss }: { onDismiss: () => void 
               2
             </span>
             <span>
-              Desplázate hacia abajo, selecciona la opción <strong>+ Agregar a inicio</strong>, y da
-              clic en <strong>Agregar</strong>, en la parte superior derecha.
+              Desplázate hacia abajo y elige <strong>+ Agregar a inicio</strong>. Deja activada la opción{" "}
+              <strong>Abrir como app web</strong> y toca <strong>Agregar</strong>.
             </span>
           </li>
           <li className="flex gap-3">

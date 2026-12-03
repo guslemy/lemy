@@ -98,8 +98,7 @@ export default async function LoginPage({
             {wantsTherapist && (
               <div className="max-w-sm space-y-2 text-center">
                 <p className="text-[0.78rem] text-[#7C877F]">
-                  Google te va a pedir marcar una casilla para dar acceso a tu Calendar — sin eso no
-                  vamos a poder crear tus citas automáticamente ahí.
+                  Necesitamos tu autorización para conectarnos con tu Calendario de Google.
                 </p>
                 <GoogleCalendarDisclosure />
               </div>

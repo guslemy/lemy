@@ -8,10 +8,8 @@ import Link from "next/link";
 export function GoogleCalendarDisclosure({ className = "" }: { className?: string }) {
   return (
     <p className={`text-[0.78rem] leading-relaxed text-[#5A665F] ${className}`}>
-      Lemy usa tu Google Calendar solo para (1) saber en qué horarios ya estás ocupado, sin ver
-      títulos ni detalles de tus eventos, y (2) crear, mover o cancelar las citas que se agendan
-      en Lemy. No leemos el resto de tus eventos ni compartimos esta información con nadie. Puedes
-      revocar el acceso cuando quieras. Más detalles en el{" "}
+      Lemy usa tu Calendario solo para saber qué horarios ya están ocupados, y crear, mover o
+      cancelar las citas de tus pacientes de Lemy. Más detalles en el{" "}
       <Link href="/privacidad#google" className="underline">
         Aviso de Privacidad
       </Link>
