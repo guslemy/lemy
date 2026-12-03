@@ -21,6 +21,7 @@ import {
   TIPOS_DE_TERAPIA,
   IDIOMAS_FIJOS,
 } from "@/lib/perfil-catalogos";
+import { CityPicker } from "@/components/city-picker";
 import { VerificationDocsForm } from "@/components/verification-docs-form";
 import { saveTherapistProfile } from "@/app/dashboard/actions";
 
@@ -531,12 +532,9 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             <Field label="País">
               <input name="country" defaultValue={therapist?.country ?? "México"} className="input-lemy" />
             </Field>
-            <Field label="Estado">
-              <input name="state" defaultValue={therapist?.state ?? ""} className="input-lemy" />
-            </Field>
-            <Field label="Ciudad">
-              <input name="city" defaultValue={therapist?.city ?? "Oaxaca"} className="input-lemy" />
-            </Field>
+            <div className="sm:col-span-2">
+              <CityPicker defaultState={therapist?.state ?? ""} defaultCity={therapist?.city ?? ""} />
+            </div>
             <Field label="Zona (opcional)">
               <input name="zona" defaultValue={therapist?.zona ?? ""} className="input-lemy" />
             </Field>

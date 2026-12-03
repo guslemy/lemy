@@ -3,6 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { cleanCityInput, ESTADOS, CIUDADES_POR_ESTADO } from "@/lib/ciudades";
 import { getOnboardingState, SKIPPABLE_STEPS, type TherapistStepKey } from "@/lib/onboarding";
 
 async function requireUser() {
@@ -49,6 +50,13 @@ export async function saveOrigin(formData: FormData) {
   }
   await supabase.from("profiles").update({ how_heard_about_lemy: heard, visit_reason: reason }).eq("id", user.id);
   if (!isTherapist) {
+    // Ciudad del paciente (para mostrar terapeutas cercanos y avisar al reservar
+    // presencial en otra ciudad).
+    const pState = String(formData.get("state") || "");
+    const rawCity = String(formData.get("city") || "").trim();
+    const pCity = (CIUDADES_POR_ESTADO[pState] ?? []).includes(rawCity) ? rawCity : cleanCityInput(rawCity);
+    if (!ESTADOS.includes(pState) || pCity.length < 2) redirect("/bienvenida?error=ciudad");
+    await supabase.from("profiles").update({ state: pState, city: pCity }).eq("id", user.id);
     await supabase.from("profiles").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", user.id);
     revalidatePath("/dashboard");
     // Si venía de una reserva a medias, regresa a confirmarla (solo rutas internas).
@@ -63,9 +71,13 @@ export async function saveBasicProfile(formData: FormData) {
   const { supabase, user } = await requireUser();
   const displayName = String(formData.get("display_name") || "").trim();
   const profession = String(formData.get("profession") || "").trim();
-  const city = String(formData.get("city") || "").trim();
-  if (displayName.length < 2 || profession.length < 2 || city.length < 2) redirect("/bienvenida?error=perfil");
-  await supabase.from("therapists").update({ display_name: displayName, profession, city }).eq("id", user.id);
+  const state = String(formData.get("state") || "");
+  const rawCity = String(formData.get("city") || "").trim();
+  const city = (CIUDADES_POR_ESTADO[state] ?? []).includes(rawCity) ? rawCity : cleanCityInput(rawCity);
+  if (displayName.length < 2 || profession.length < 2 || city.length < 2 || !ESTADOS.includes(state)) {
+    redirect("/bienvenida?error=perfil");
+  }
+  await supabase.from("therapists").update({ display_name: displayName, profession, city, state }).eq("id", user.id);
   redirect("/bienvenida");
 }
 

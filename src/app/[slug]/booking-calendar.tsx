@@ -36,6 +36,21 @@ export type BookingService = {
 };
 
 type Modality = "online" | "presencial";
+
+// Misma normalización que lib/ciudades.ts (sin acentos ni mayúsculas); se repite
+// aquí porque este es un componente de cliente y no debe arrastrar el catálogo.
+function normCity(raw: string | null | undefined) {
+  const t = (raw ?? "")
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[\u0300-\u036f]/g, "")
+    .replace(/[^a-z0-9 ]/g, " ")
+    .replace(/\s+/g, " ")
+    .trim();
+  if (["cdmx", "ciudad de mexico", "mexico df", "df", "distrito federal"].includes(t)) return "ciudad de mexico";
+  if (t === "oaxaca") return "oaxaca de juarez";
+  return t;
+}
 type PaymentMethod = "card" | "cash";
 
 export function BookingCalendar({
@@ -52,6 +67,8 @@ export function BookingCalendar({
   requestAppointment,
   policyUrl,
   lemyPolicyText,
+  therapistCity,
+  patientCity,
 }: {
   daysByDuration: Record<number, DaySlots[]>;
   legacyDurationMin: number;
@@ -68,6 +85,11 @@ export function BookingCalendar({
   // (solo cuando hay cobro con tarjeta). Se muestra en el popup de confirmación.
   policyUrl?: string | null;
   lemyPolicyText?: string | null;
+  // Ciudad donde atiende presencial el terapeuta y ciudad del paciente (si inició
+  // sesión y la tiene guardada): sirve para avisar antes de reservar presencial
+  // en otra ciudad.
+  therapistCity?: string | null;
+  patientCity?: string | null;
 }) {
   const hasServices = services.length > 0;
   const [selectedServiceId, setSelectedServiceId] = useState<string | null>(
@@ -229,6 +251,25 @@ export function BookingCalendar({
             {modalityOption("online", "En línea", onlineAvailable)}
             {modalityOption("presencial", "Presencial", inPersonAvailable)}
           </div>
+
+          {modality === "presencial" && therapistCity && (
+            <p
+              className={`-mt-3 mb-6 rounded-2xl border px-4 py-3 text-[0.85rem] ${
+                patientCity && normCity(patientCity) !== normCity(therapistCity)
+                  ? "border-rose-deep/40 bg-rose/10 text-rose-deep"
+                  : "border-line bg-white/60 text-[#42504A]"
+              }`}
+            >
+              {patientCity && normCity(patientCity) !== normCity(therapistCity) ? (
+                <>
+                  Este terapeuta atiende presencial en <strong>{therapistCity}</strong>, que no es tu ciudad ({patientCity}).
+                  {onlineAvailable ? " Si prefieres, elige “En línea”." : " Confirma que podrás asistir antes de reservar."}
+                </>
+              ) : (
+                <>📍 La sesión presencial es en {therapistCity}.</>
+              )}
+            </p>
+          )}
 
           {days.length === 0 ? (
             <p className="text-[0.9rem] text-[#8B978F]">

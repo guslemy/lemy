@@ -43,25 +43,11 @@ export async function recordCronRun() {
   }
 }
 
-export async function runDailyHealthReport(): Promise<{ ran: boolean; issues: number }> {
-  try {
-    const { date, hour } = cdmxNow();
-    if (hour < 7) return { ran: false, issues: 0 };
+export type HealthSection = Section;
 
-    const supabase = createServiceClient();
-    const { data: admins } = await supabase.from("profiles").select("id").eq("role", "admin");
-    const adminIds = (admins ?? []).map((a) => a.id as string);
-    if (!adminIds.length) return { ran: false, issues: 0 };
-
-    const { error: claimErr } = await supabase.from("notification_log").insert({
-      notification_type: RUN_TYPE,
-      related_id: uuidFromString(`${RUN_TYPE}-${date}`),
-      channel: "in_app",
-      recipient_id: adminIds[0],
-      read_at: new Date().toISOString(),
-    });
-    if (claimErr) return { ran: false, issues: 0 }; // ya corrió hoy
-
+// Junta todas las revisiones. La usan tanto el correo diario como la pestaña
+// "Salud" del admin (que la calcula al abrirla).
+export async function collectHealthSections(supabase: ReturnType<typeof createServiceClient>, opts?: { pruneCronRuns?: boolean }): Promise<Section[]> {
     const now = Date.now();
     const since24 = new Date(now - 24 * 3600 * 1000).toISOString();
     const sections: Section[] = [];
@@ -169,7 +155,7 @@ export async function runDailyHealthReport(): Promise<{ ran: boolean; issues: nu
           }
         }
         // Limpieza: se guardan solo 3 días.
-        await supabase.from("cron_runs").delete().lt("ran_at", new Date(now - 3 * 24 * 3600 * 1000).toISOString());
+        if (opts?.pruneCronRuns) await supabase.from("cron_runs").delete().lt("ran_at", new Date(now - 3 * 24 * 3600 * 1000).toISOString());
       } catch {
         lines.push("No pude leer el registro del cron.");
       }
@@ -248,6 +234,31 @@ export async function runDailyHealthReport(): Promise<{ ran: boolean; issues: nu
       }
       sections.push({ title: "Actividad de las últimas 24 h", ok: true, lines });
     }
+
+    return sections;
+}
+
+export async function runDailyHealthReport(): Promise<{ ran: boolean; issues: number }> {
+  try {
+    const { date, hour } = cdmxNow();
+    if (hour < 7) return { ran: false, issues: 0 };
+
+    const supabase = createServiceClient();
+    const { data: admins } = await supabase.from("profiles").select("id").eq("role", "admin");
+    const adminIds = (admins ?? []).map((a) => a.id as string);
+    if (!adminIds.length) return { ran: false, issues: 0 };
+
+    const { error: claimErr } = await supabase.from("notification_log").insert({
+      notification_type: RUN_TYPE,
+      related_id: uuidFromString(`${RUN_TYPE}-${date}`),
+      channel: "in_app",
+      recipient_id: adminIds[0],
+      read_at: new Date().toISOString(),
+    });
+    if (claimErr) return { ran: false, issues: 0 }; // ya corrió hoy
+
+    const sections = await collectHealthSections(supabase, { pruneCronRuns: true });
+    const now = Date.now();
 
     const issues = sections.filter((s) => !s.ok).length;
     const subject = issues

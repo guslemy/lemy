@@ -36,6 +36,16 @@ export async function GET(req: Request) {
   // Los errores y tiempos quedan en los logs de Vercel.
   after(async () => {
     await recordCronRun();
+    // Latido hacia un monitor EXTERNO (Healthchecks.io o similar): si deja de
+    // llegar el ping, el monitor te avisa por su cuenta, sin depender de que
+    // nadie se dé cuenta. Se configura con HEALTHCHECK_PING_URL en Vercel.
+    if (process.env.HEALTHCHECK_PING_URL) {
+      try {
+        await fetch(process.env.HEALTHCHECK_PING_URL, { signal: AbortSignal.timeout(8000) });
+      } catch {
+        /* nunca debe tumbar el cron */
+      }
+    }
     try {
       const result = await runNotificationSweep();
       console.log("Barrido de notificaciones terminado:", JSON.stringify(result));

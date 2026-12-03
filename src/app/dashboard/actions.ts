@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { slugify } from "@/lib/slugify";
+import { cleanCityInput } from "@/lib/ciudades";
 import { ensureTherapistShell, uniqueTherapistSlug } from "@/lib/supabase/ensure-therapist";
 import { RESERVED_SLUGS } from "@/lib/reserved-slugs";
 import { FOUNDING_MEMBER_LIMIT, TRIAL_DAYS } from "@/lib/stripe";
@@ -169,7 +170,7 @@ export async function saveTherapistProfile(formData: FormData) {
   const display_name = String(formData.get("display_name") || "").trim() || "Terapeuta";
   const tagline = String(formData.get("tagline") || "").trim() || null;
   const bio = String(formData.get("bio") || "").trim() || null;
-  const city = String(formData.get("city") || "").trim() || "Oaxaca";
+  const city = cleanCityInput(String(formData.get("city") || "")) || "Oaxaca de Juárez";
   const zona = String(formData.get("zona") || "").trim() || null;
   const country = String(formData.get("country") || "").trim() || "México";
   const state = String(formData.get("state") || "").trim() || null;

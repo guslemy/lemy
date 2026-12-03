@@ -16,6 +16,7 @@ import { AdminWhatsappTool } from "@/components/admin-whatsapp-tool";
 import { getUserDetail, type UserDetail } from "@/lib/admin-user-detail";
 import { deactivateUser, reactivateUser, cancelUserSubscription } from "./actions";
 import { ADMIN_ACTION_LABEL } from "@/lib/admin-audit";
+import { collectHealthSections } from "@/lib/daily-health";
 import { computeRetention, formatRetentionDate, type RetentionInfo } from "@/lib/account-retention";
 import { addEducationalContent, deleteEducationalContent } from "../contenido/actions";
 
@@ -82,6 +83,12 @@ export default async function AdminPage({
     dias?: string;
     pruebas?: string;
     ficha?: string;
+    rol?: string;
+    estado?: string;
+    sus?: string;
+    stripe?: string;
+    verif?: string;
+    arch?: string;
   }>;
 }) {
   const {
@@ -101,6 +108,12 @@ export default async function AdminPage({
     dias,
     pruebas,
     ficha,
+    rol,
+    estado,
+    sus,
+    stripe: stripeFilter,
+    verif,
+    arch,
   } = await searchParams;
 
   const supabase = await createClient();
@@ -276,6 +289,36 @@ export default async function AdminPage({
         r.email.toLowerCase().includes(query) ||
         (r.phone ?? "").replace(/\D/g, "").includes(query.replace(/\D/g, "") || "\u0000")
       );
+     })
+    .filter((r) => {
+      // Filtros por característica (selects de la sección "Usuarios").
+      if (rol && r.role !== rol) return false;
+      if (estado === "activa" && r.deactivated_at) return false;
+      if (estado === "archivada" && !r.deactivated_at) return false;
+      if (arch === "retencion" && !(r.deactivated_at && !r.retention?.readyForReview)) return false;
+      if (arch === "lista" && !(r.deactivated_at && r.retention?.readyForReview)) return false;
+      if (sus) {
+        const st = r.therapist?.subscription_status ?? null;
+        if (sus === "cancelacion") {
+          if (!(r.therapist?.subscription_cancel_at && st === "active")) return false;
+        } else if (sus === "ninguna") {
+          if (!r.therapist || (st && st !== "inactive")) return false;
+        } else if (st !== sus) return false;
+      }
+      if (stripeFilter) {
+        if (!r.therapist) return false;
+        if (stripeFilter === "si" && !r.therapist.stripe_connect_charges_enabled) return false;
+        if (stripeFilter === "no" && r.therapist.stripe_connect_charges_enabled) return false;
+      }
+      if (verif) {
+        if (!r.therapist) return false;
+        const v = r.therapist.verification_status;
+        if (verif === "verificado" && v !== "verified") return false;
+        if (verif === "rechazado" && v !== "rejected") return false;
+        if (verif === "docs" && !awaitingReviewIds.has(r.id)) return false;
+        if (verif === "sin_docs" && !(v === "pending" && !awaitingReviewIds.has(r.id))) return false;
+      }
+      return true;
     });
 
   // Ficha de un usuario (?ficha=<id>): solo se calcula cuando se pide, para no
@@ -345,6 +388,9 @@ export default async function AdminPage({
         ).data ?? [])
       : null;
 
+  // Pestaña Salud: se calcula al abrirla (?tab=salud), igual que el correo diario.
+  const healthSections = tab === "salud" ? await collectHealthSections(serviceClient) : null;
+
   const tabs: PanelTab[] = [
     {
       key: "insights",
@@ -369,21 +415,8 @@ export default async function AdminPage({
       ),
     },
     {
-      key: "verificaciones",
-      label: "Verificaciones",
-      content: (
-        <VerificacionesTab
-          therapists={therapistsForReview}
-          emailById={emailById}
-          documentsByTherapist={documentsByTherapist}
-          awaitingReviewIds={awaitingReviewIds}
-          verificacionActualizada={verificacion_actualizada}
-        />
-      ),
-    },
-    {
       key: "usuarios",
-      label: "Gestión de usuarios",
+      label: "Usuarios",
       content: (
         <UsuariosTab
           rows={userRows}
@@ -393,6 +426,13 @@ export default async function AdminPage({
           citasInfo={citas !== undefined ? { citas: Number(citas) || 0, reembolsos: Number(reembolsos) || 0, fallidos: Number(reembolsos_fallidos) || 0 } : null}
           reactivado={reactivado}
           error={error}
+          pendingTherapists={therapistsForReview.filter((t) => awaitingReviewIds.has(t.id))}
+          withoutDocsCount={(therapistRows ?? []).filter((t) => t.verification_status === "pending" && !awaitingReviewIds.has(t.id)).length}
+          emailById={emailById}
+          documentsByTherapist={documentsByTherapist}
+          awaitingReviewIds={awaitingReviewIds}
+          verificacionActualizada={verificacion_actualizada}
+          filters={{ rol, estado, sus, stripe: stripeFilter, verif, arch }}
         />
       ),
     },
@@ -424,6 +464,33 @@ export default async function AdminPage({
           selectedUser={selectedComsUser}
           emails={emailLogRows ?? []}
         />
+      ),
+    },
+    {
+      key: "salud",
+      label: "Salud",
+      content: healthSections ? (
+        <div>
+          <p className="text-[0.85rem] text-[#5A665F]">
+            Lo mismo que recibes en el correo diario &quot;Salud del entorno de Lemy&quot;, calculado ahora mismo.
+          </p>
+          <div className="mt-4 space-y-3">
+            {healthSections.map((sec) => (
+              <div key={sec.title} className={`rounded-2xl border px-5 py-4 ${sec.ok ? "border-line bg-card" : "border-rose-deep/40 bg-rose/10"}`}>
+                <p className="text-[0.92rem] font-medium text-forest">
+                  {sec.ok ? "✅" : "⚠️"} {sec.title}
+                </p>
+                <ul className="mt-2 space-y-1 text-[0.85rem] text-[#3E4B44]">
+                  {sec.lines.map((l, i) => (
+                    <li key={i} dangerouslySetInnerHTML={{ __html: l }} />
+                  ))}
+                </ul>
+              </div>
+            ))}
+          </div>
+        </div>
+      ) : (
+        <p className="text-[0.9rem] text-[#7C877F]">Cargando salud del entorno…</p>
       ),
     },
     {
@@ -591,6 +658,7 @@ function VerificacionesTab({
   documentsByTherapist,
   awaitingReviewIds,
   verificacionActualizada,
+  withoutDocsCount,
 }: {
   therapists: {
     id: string;
@@ -603,24 +671,20 @@ function VerificacionesTab({
   documentsByTherapist: Map<string, DocLinks>;
   awaitingReviewIds: Set<string>;
   verificacionActualizada?: string;
+  withoutDocsCount?: number;
 }) {
-  const pendingCount = therapists.filter((t) => t.verification_status !== "verified").length;
   const awaitingCount = awaitingReviewIds.size;
 
   return (
     <div>
       <p className="text-[0.95rem] text-[#3E4B44]">
-        {pendingCount === 0
-          ? "No hay terapeutas pendientes de revisar."
-          : `${pendingCount} terapeuta${pendingCount === 1 ? "" : "s"} pendiente${pendingCount === 1 ? "" : "s"} de revisar.`}
+        {awaitingCount === 0
+          ? "No hay verificaciones esperando revisión."
+          : awaitingCount === 1
+            ? "1 terapeuta subió sus documentos y espera revisión."
+            : `${awaitingCount} terapeutas subieron sus documentos y esperan revisión.`}
+        {withoutDocsCount ? ` (${withoutDocsCount} más aún no suben sus documentos.)` : ""}
       </p>
-      {awaitingCount > 0 && (
-        <p className="mt-2 inline-block rounded-full bg-rose-deep px-3.5 py-1 text-[0.82rem] font-semibold text-white">
-          {awaitingCount === 1
-            ? "1 ya subió sus documentos y espera revisión"
-            : `${awaitingCount} ya subieron sus documentos y esperan revisión`}
-        </p>
-      )}
 
       {verificacionActualizada === "1" && <Banner>Verificación actualizada.</Banner>}
 
@@ -664,7 +728,7 @@ function VerificacionesTab({
             {therapists.length === 0 && (
               <tr>
                 <td colSpan={2} className="px-4 py-6 text-center text-[#8B978F]">
-                  Todavía no hay terapeutas registrados.
+                  Nada pendiente por ahora.
                 </td>
               </tr>
             )}
@@ -683,7 +747,27 @@ function UsuariosTab({
   citasInfo,
   reactivado,
   error,
+  pendingTherapists,
+  withoutDocsCount,
+  emailById,
+  documentsByTherapist,
+  awaitingReviewIds,
+  verificacionActualizada,
+  filters,
 }: {
+  pendingTherapists: {
+    id: string;
+    display_name: string;
+    verification_status: string;
+    verified_by: string | null;
+    verified_at: string | null;
+  }[];
+  withoutDocsCount: number;
+  emailById: Map<string, string>;
+  documentsByTherapist: Map<string, DocLinks>;
+  awaitingReviewIds: Set<string>;
+  verificacionActualizada?: string;
+  filters: { rol?: string; estado?: string; sus?: string; stripe?: string; verif?: string; arch?: string };
   rows: {
     id: string;
     role: string;
@@ -697,6 +781,9 @@ function UsuariosTab({
       subscription_cancel_at?: string | null;
       stripe_connect_charges_enabled: boolean;
       verification_status: string;
+      verified_by?: string | null;
+      verified_at?: string | null;
+      display_name?: string;
     } | null;
   }[];
   q?: string;
@@ -713,7 +800,20 @@ function UsuariosTab({
     <div>
       {detail && <AdminUserDetail data={detail} backHref={backHref} />}
 
-      <p className="mt-6 text-[0.9rem] text-[#7C877F]">
+      <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Verificaciones pendientes</h2>
+      <div className="mt-3">
+        <VerificacionesTab
+          therapists={pendingTherapists}
+          emailById={emailById}
+          documentsByTherapist={documentsByTherapist}
+          awaitingReviewIds={awaitingReviewIds}
+          verificacionActualizada={verificacionActualizada}
+          withoutDocsCount={withoutDocsCount}
+        />
+      </div>
+
+      <h2 className="mt-12 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Usuarios</h2>
+      <p className="mt-3 text-[0.9rem] text-[#7C877F]">
         {rows.length} cuenta{rows.length === 1 ? "" : "s"}
         {query && ` que coinciden con "${query}"`}
       </p>
@@ -774,6 +874,69 @@ function UsuariosTab({
         >
           Buscar
         </button>
+      </form>
+
+      <form method="GET" className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+        <input type="hidden" name="tab" value="usuarios" />
+        {q ? <input type="hidden" name="q" value={q} /> : null}
+        {[
+          { name: "rol", label: "Rol", value: filters.rol, opts: [["patient", "Paciente"], ["therapist", "Terapeuta"], ["admin", "Admin"]] },
+          { name: "estado", label: "Estado", value: filters.estado, opts: [["activa", "Activa"], ["archivada", "Archivada"]] },
+          {
+            name: "sus",
+            label: "Suscripción",
+            value: filters.sus,
+            opts: [
+              ["active", "Activa"],
+              ["trialing", "Prueba"],
+              ["past_due", "Pago atrasado"],
+              ["canceled", "Cancelada"],
+              ["cancelacion", "Cancelación programada"],
+              ["ninguna", "Sin suscripción"],
+            ],
+          },
+          { name: "stripe", label: "Stripe Connect", value: filters.stripe, opts: [["si", "Conectado"], ["no", "No conectado"]] },
+          {
+            name: "verif",
+            label: "Verificación",
+            value: filters.verif,
+            opts: [
+              ["verificado", "Verificado"],
+              ["docs", "Docs enviados (por revisar)"],
+              ["sin_docs", "Sin documentos"],
+              ["rechazado", "Rechazado"],
+            ],
+          },
+          {
+            name: "arch",
+            label: "Archivado",
+            value: filters.arch,
+            opts: [["retencion", "En retención"], ["lista", "Lista para revisión de eliminación"]],
+          },
+        ].map((f) => (
+          <label key={f.name} className="text-[0.72rem] uppercase tracking-[0.06em] text-[#7C877F]">
+            {f.label}
+            <select name={f.name} defaultValue={f.value ?? ""} className="input-lemy mt-1 w-full text-[0.82rem] normal-case tracking-normal text-[#3E4B44]">
+              <option value="">Todos</option>
+              {f.opts.map(([v, l]) => (
+                <option key={v} value={v}>
+                  {l}
+                </option>
+              ))}
+            </select>
+          </label>
+        ))}
+        <div className="col-span-2 flex items-end gap-3 sm:col-span-3 lg:col-span-6">
+          <button
+            type="submit"
+            className="rounded-full bg-forest px-5 py-2 text-sm font-semibold text-sage-white hover:bg-forest-deep"
+          >
+            Filtrar
+          </button>
+          <Link href={`/dashboard/admin?tab=usuarios${q ? `&q=${encodeURIComponent(q)}` : ""}`} className="text-[0.82rem] text-[#7C877F] underline">
+            Limpiar filtros
+          </Link>
+        </div>
       </form>
 
       <p className="mt-3 text-[0.8rem] text-[#8B978F]">
@@ -841,11 +1004,15 @@ function UsuariosTab({
                 </td>
                 <td className="px-4 py-3">
                   {r.therapist ? (
-                    r.therapist.verification_status === "verified" ? (
-                      <span className="text-forest">✓ Verificado</span>
-                    ) : (
-                      <span className="text-[#8B978F]">No verificado</span>
-                    )
+                    <VerificationReviewButton
+                      highlight={awaitingReviewIds.has(r.id)}
+                      therapistId={r.id}
+                      name={r.full_name || "—"}
+                      status={r.therapist.verification_status}
+                      verifiedByEmail={r.therapist.verified_by ? emailById.get(r.therapist.verified_by) ?? null : null}
+                      verifiedAt={r.therapist.verified_at ?? null}
+                      documents={documentsByTherapist.get(r.id) ?? { cedula: null, identificacion: null, titulo: null }}
+                    />
                   ) : (
                     <span className="text-[#B7C0BB]">—</span>
                   )}

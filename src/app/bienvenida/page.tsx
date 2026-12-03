@@ -12,6 +12,7 @@ import { connectStripeAccount } from "@/app/dashboard/pagos/actions";
 import { POBLACION_ATENDIDA, TIPOS_DE_TERAPIA, IDIOMAS_FIJOS, GENEROS } from "@/lib/perfil-catalogos";
 import { addAvailabilitySlot } from "@/app/dashboard/disponibilidad/actions";
 import { createSubscriptionCheckout } from "@/app/dashboard/suscripcion/actions";
+import { CityPicker } from "@/components/city-picker";
 import { GoogleCalendarConnectButton } from "@/components/google-calendar-connect-button";
 import { GoogleCalendarDisclosure } from "@/components/google-calendar-disclosure";
 import { VerificationDocsForm } from "@/components/verification-docs-form";
@@ -229,6 +230,10 @@ export default async function BienvenidaPage({
               {resumeBooking && <input type="hidden" name="next" value={resumeBooking} />}
               <Select name="reason" label="¿Qué te trajo a Lemy?" options={PATIENT_REASONS} />
               <Select name="heard" label="¿Cómo te enteraste de Lemy?" options={HEARD} />
+              <div>
+                <p className="mb-1.5 text-[0.88rem] text-[#3E4B44]">¿En qué ciudad estás? (para mostrarte terapeutas cercanos)</p>
+                <CityPicker stateLabel="Estado" cityLabel="Ciudad" />
+              </div>
               <Button type="submit" variant="primary" className="self-start">
                 Continuar
               </Button>
@@ -281,7 +286,7 @@ export default async function BienvenidaPage({
           <form action={saveBasicProfile} className="mt-5 flex flex-col gap-3">
             <input name="display_name" required minLength={2} placeholder="Nombre profesional (como te verán)" className="input-lemy" />
             <input name="profession" required minLength={2} placeholder="Profesión (ej. Psicóloga clínica)" className="input-lemy" />
-            <input name="city" required minLength={2} placeholder="Ciudad donde atiendes" className="input-lemy" />
+            <CityPicker cityLabel="Ciudad donde atiendes" />
             <Button type="submit" variant="primary" className="self-start">
               Continuar
             </Button>
@@ -609,7 +614,9 @@ export default async function BienvenidaPage({
           )}
           {error && (
             <p className="mt-5 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.88rem] text-rose-deep">
-              {error === "horario"
+              {error === "ciudad"
+                ? "Elige tu estado y tu ciudad para continuar."
+                : error === "horario"
                 ? "Elige al menos un día y revisa que la hora de inicio sea antes que la de fin."
                 : error === "foto" || error === "foto_grande" || error === "foto_falta"
                   ? error === "foto_grande"

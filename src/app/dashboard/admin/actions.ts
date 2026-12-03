@@ -193,7 +193,7 @@ export async function setVerificationStatus(formData: FormData) {
   const targetId = String(formData.get("therapist_id") || "");
   const status = String(formData.get("status") || "");
   if (!targetId || !["verified", "pending", "rejected"].includes(status)) {
-    redirect("/dashboard/admin?tab=verificaciones&error=1");
+    redirect("/dashboard/admin?tab=usuarios&error=1");
   }
 
   const serviceClient = createServiceClient();
@@ -247,7 +247,7 @@ export async function setVerificationStatus(formData: FormData) {
 
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard");
-  redirect("/dashboard/admin?tab=verificaciones&verificacion_actualizada=1");
+  redirect("/dashboard/admin?tab=usuarios&verificacion_actualizada=1");
 }
 
 // Rechazo de verificación — a diferencia de "Quitar" (que solo regresa a
@@ -262,7 +262,7 @@ export async function rejectVerification(formData: FormData) {
   const reason = String(formData.get("reason") || "").trim();
   // Sin motivo no se rechaza (la UI ya lo exige; esto cubre un formulario
   // viejo en caché o una llamada directa).
-  if (!targetId || reason.length < 5) redirect("/dashboard/admin?tab=verificaciones&error=1");
+  if (!targetId || reason.length < 5) redirect("/dashboard/admin?tab=usuarios&error=1");
 
   const serviceClient = createServiceClient();
   await serviceClient
@@ -301,5 +301,5 @@ export async function rejectVerification(formData: FormData) {
 
   revalidatePath("/dashboard/admin");
   revalidatePath("/dashboard");
-  redirect("/dashboard/admin?tab=verificaciones&verificacion_actualizada=1");
+  redirect("/dashboard/admin?tab=usuarios&verificacion_actualizada=1");
 }

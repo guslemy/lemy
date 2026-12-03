@@ -901,7 +901,7 @@ export function internalVerificationSubmitted(params: { therapistName: string; t
     subject: `Documentos de verificación nuevos — ${therapistName}`,
     html: wrap(`
       <p>${therapistName} (id ${therapistId}) subió documentos de verificación y están pendientes de revisión.</p>
-      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard/admin?tab=verificaciones" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ir a revisar →</a></p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard/admin?tab=usuarios" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ir a revisar →</a></p>
     `),
   };
 }
@@ -974,36 +974,50 @@ export function monthlySummary(params: {
   };
 }
 
-// Recordatorio de onboarding sin terminar (24 h y 4 días después del registro).
+// Recordatorio de onboarding sin terminar (a la hora, a las 24 h y a las 36 h del
+// registro). El tono sube poco a poco, sin presionar.
 export function onboardingNudge(params: {
   name: string;
   isTherapist: boolean;
   doneCount?: number;
   totalCount?: number;
   nextLabel?: string;
-  second: boolean;
+  stage: 1 | 2 | 3;
 }) {
-  const { name, isTherapist, doneCount, totalCount, nextLabel, second } = params;
+  const { name, isTherapist, doneCount, totalCount, nextLabel, stage } = params;
   const first = name.split(" ")[0] || "";
   const progress =
     isTherapist && totalCount
       ? `<p>Llevas <strong>${doneCount} de ${totalCount} pasos</strong>${nextLabel ? `; el siguiente es: <em>${nextLabel}</em>` : ""}. Te toma unos minutos.</p>`
       : "";
+  const subjects = isTherapist
+    ? [
+        "Tu perfil en Lemy quedó a medias: termínalo en unos minutos",
+        "Tu perfil en Lemy sigue esperándote",
+        "Último recordatorio: termina tu perfil y empieza a recibir pacientes",
+      ]
+    : [
+        "Te falta un último paso para agendar tu sesión",
+        "Tu cuenta de Lemy está casi lista",
+        "Cuando quieras, termina tu cuenta de Lemy y agenda tu sesión",
+      ];
+  const intro = isTherapist
+    ? [
+        "Empezaste a crear tu perfil de terapeuta en Lemy y quedó a medias. Mientras no lo termines, tu perfil no puede aparecer en el buscador ni recibir pacientes.",
+        "Tu perfil de terapeuta en Lemy sigue sin terminar. Cada paso que completas te acerca a aparecer en el buscador y recibir tus primeros pacientes.",
+        "Este es nuestro último recordatorio: tu perfil de Lemy está a pocos pasos de quedar listo. Termínalo cuando te acomode y empieza a recibir pacientes.",
+      ]
+    : [
+        "Creaste tu cuenta en Lemy y falta un último paso para poder agendar tu primera sesión. Son solo unas preguntas rápidas.",
+        "Tu cuenta de Lemy está casi lista: con unas preguntas rápidas puedes agendar tu primera sesión con un terapeuta verificado.",
+        "Cuando estés listo, termina tu cuenta de Lemy y agenda tu primera sesión. Estamos aquí para acompañarte.",
+      ];
   return {
-    subject: isTherapist
-      ? second
-        ? "Tu perfil en Lemy sigue esperándote"
-        : "Te falta poco para terminar de configurar tu perfil"
-      : second
-        ? "Tu cuenta de Lemy está casi lista"
-        : "Termina de configurar tu cuenta de Lemy",
+    subject: subjects[stage - 1],
     html: wrap(`
       <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola${first ? `, ${first}` : ""}</h1>
-      ${
-        isTherapist
-          ? `<p>Empezaste a crear tu perfil de terapeuta en Lemy y quedó a medias. Mientras no lo termines, tu perfil no puede aparecer en el buscador ni recibir pacientes.</p>${progress}`
-          : `<p>Creaste tu cuenta en Lemy pero falta un último paso para poder agendar tu primera sesión. Son solo dos preguntas rápidas.</p>`
-      }
+      <p>${intro[stage - 1]}</p>
+      ${progress}
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/bienvenida" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Continuar donde me quedé →</a></p>
       <p style="font-size: 13px; color: #7C877F;">Si necesitas ayuda, responde a este correo.</p>
     `),

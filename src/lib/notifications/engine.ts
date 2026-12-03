@@ -72,6 +72,9 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "subscription_ended_payment_failed",
   "subscription_payment_failed",
   "daily_health_report", // reporte interno para admins
+  "onboarding_nudge_1", // a la hora de registrarse
+  "onboarding_nudge_2", // a las 24 h
+  "onboarding_nudge_3", // a las 36 h
   "subscription_cancel_reminder", // aviso previo al corte de un plan ya cancelado
   // (2026-12) Criterio: es esencial todo lo transaccional, de estado de la
   // cuenta, de cobros o que afecte si el perfil se ve o no; sin ese aviso la

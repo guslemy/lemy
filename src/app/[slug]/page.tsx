@@ -226,6 +226,18 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
 
   const supabase = await createClient();
 
+  // Ciudad del paciente (si inició sesión) para avisar al reservar presencial en otra ciudad.
+  let patientCity: string | null = null;
+  {
+    const {
+      data: { user: viewer },
+    } = await supabase.auth.getUser();
+    if (viewer) {
+      const { data: me } = await supabase.from("profiles").select("city").eq("id", viewer.id).maybeSingle();
+      patientCity = (me?.city as string | null) ?? null;
+    }
+  }
+
   // Servicios del catálogo que este terapeuta configuró con su propio
   // precio/duración (migración 0031). Sin catálogo configurado, se usa el
   // flujo viejo de una sola duración (session_duration_min).
@@ -824,6 +836,8 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
                       requestAppointment={requestAppointment}
                       policyUrl={therapist.booking_policy_url?.trim() || null}
                       lemyPolicyText={cardAvailable ? LEMY_POLICY_SHORT : null}
+                      therapistCity={therapist.city}
+                      patientCity={patientCity}
                     />
                   </div>
                 )}

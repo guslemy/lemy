@@ -67,7 +67,7 @@ export default async function NotificacionesPage() {
                       <span className="text-[0.78rem] text-[#8B978F]">· {timeAgo(p.submittedAt)}</span>
                     </span>
                     <Link
-                      href="/dashboard/admin?tab=verificaciones"
+                      href="/dashboard/admin?tab=usuarios"
                       className="flex-none rounded-full bg-rose-deep px-3.5 py-1.5 text-[0.78rem] font-semibold text-white hover:bg-[#a86356]"
                     >
                       Revisar

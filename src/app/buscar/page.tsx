@@ -6,6 +6,8 @@ import { Button } from "@/components/ui/button";
 import { Pill } from "@/components/ui/pill";
 import { TherapistCard, type TherapistCardData } from "@/components/therapist-card";
 import { QuizFloatingTab } from "@/components/quiz-floating-tab";
+import { createClient } from "@/lib/supabase/server";
+import { OTRA_CIUDAD, sameCity } from "@/lib/ciudades";
 import { SHOW_EDUCATIONAL_VIDEOS } from "@/lib/feature-flags";
 import {
   getCachedPublishedTherapists,
@@ -106,9 +108,27 @@ export async function generateMetadata({
 export default async function BuscarPage({
   searchParams,
 }: {
-  searchParams: Promise<{ q?: string; especialidad?: string }>;
+  searchParams: Promise<{ q?: string; especialidad?: string; ciudad?: string }>;
 }) {
-  const { q = "", especialidad = "" } = await searchParams;
+  const { q = "", especialidad = "", ciudad: ciudadParam } = await searchParams;
+
+  // Ciudad del visitante: la que eligió en el filtro o, si ya inició sesión, la de
+  // su cuenta. "Todas" (ciudad=todas) desactiva el filtro.
+  let ciudad = ciudadParam && ciudadParam !== "todas" ? ciudadParam : "";
+  if (!ciudadParam) {
+    try {
+      const sb = await createClient();
+      const {
+        data: { user },
+      } = await sb.auth.getUser();
+      if (user) {
+        const { data: me } = await sb.from("profiles").select("city").eq("id", user.id).maybeSingle();
+        ciudad = (me?.city as string | null) ?? "";
+      }
+    } catch {
+      /* sin sesión: sin filtro */
+    }
+  }
   const [specialties, rawList, ratingsById] = await Promise.all([
     getCachedSpecialties(),
     getCachedPublishedTherapists(),
@@ -166,9 +186,23 @@ export default async function BuscarPage({
       (t.tagline ?? "").toLowerCase().includes(term) ||
       (t.city ?? "").toLowerCase().includes(term) ||
       t.specialties.some((s) => s.toLowerCase().includes(term));
-    return matchesEspecialidad && matchesQ;
+    // Ciudad: en línea sale siempre; presencial solo si es de la ciudad elegida.
+    const matchesCiudad =
+      !ciudad ||
+      t.is_online_available ||
+      (ciudad !== OTRA_CIUDAD && t.is_in_person_available && sameCity(t.city, ciudad));
+    return matchesEspecialidad && matchesQ && matchesCiudad;
     })
     .sort((a, b) => matchCount(b) - matchCount(a));
+
+  // Ciudades con terapeutas presenciales (para el menú del filtro).
+  const ciudadesConPresencial = Array.from(
+    new Map(
+      rawList
+        .filter((t: PublicTherapist) => t.is_in_person_available && t.city)
+        .map((t: PublicTherapist) => [t.city as string, t.city as string])
+    ).values()
+  ).sort((a, b) => a.localeCompare(b, "es"));
 
   return (
     <>
@@ -206,6 +240,38 @@ export default async function BuscarPage({
                 Buscar
               </Button>
             </form>
+
+            <form action="/buscar" className="mt-5 flex flex-wrap items-center gap-2.5">
+              {q && <input type="hidden" name="q" value={q} />}
+              {especialidad && <input type="hidden" name="especialidad" value={especialidad} />}
+              <label className="text-[0.85rem] text-[#42504A]" htmlFor="ciudad">
+                ¿Dónde estás?
+              </label>
+              <select
+                id="ciudad"
+                name="ciudad"
+                defaultValue={ciudad || "todas"}
+                className="rounded-full border border-line bg-card px-4 py-2 text-[0.85rem] text-forest"
+              >
+                <option value="todas">Todas (mostrar todos)</option>
+                {ciudadesConPresencial.map((c) => (
+                  <option key={c} value={c}>
+                    {c}
+                  </option>
+                ))}
+                <option value={OTRA_CIUDAD}>Otra ciudad (solo en línea)</option>
+              </select>
+              <Button type="submit" variant="ghost">
+                Aplicar
+              </Button>
+            </form>
+            {ciudad && (
+              <p className="mt-2 text-[0.8rem] text-[#7C877F]">
+                {ciudad === OTRA_CIUDAD
+                  ? "Mostrando terapeutas que atienden en línea."
+                  : `Mostrando terapeutas en línea y terapeutas con consulta presencial en ${ciudad}.`}
+              </p>
+            )}
 
             <div className="mt-5 flex flex-wrap gap-2.5">
               <Pill href={pillHref([], "")} active={selectedSlugs.length === 0}>
