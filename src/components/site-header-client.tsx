@@ -68,9 +68,6 @@ function RightCtas({
         <Button href="/dashboard" variant={secondaryVariant} className={className}>
           Dashboard
         </Button>
-        <Button href="/dashboard/admin" variant={primaryVariant} className={className}>
-          Panel de contenido
-        </Button>
         <SignOutLink className={className} compact={compactSignOut} inverted={inverted} />
       </>
     );

@@ -322,6 +322,30 @@ export default async function DashboardPage({
             </div>
           )}
 
+          {isTherapist && therapist?.slug && perfilVisible && (
+            <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
+                Consigue pacientes
+              </p>
+              <h2 className="mt-2 text-[1.2rem] text-forest">Comparte tu página de reservas</h2>
+              <p className="mt-2 text-[0.92rem] text-[#42504A]">
+                Mándasela a tus pacientes por WhatsApp, o ponla en tu bio de Instagram o TikTok: desde ahí pueden
+                ver tu perfil y reservar contigo directamente.
+              </p>
+              <CopyLinkBox link={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/${therapist.slug}`} />
+              <a
+                href={`https://wa.me/?text=${encodeURIComponent(
+                  `Hola, aquí puedes ver mi perfil y reservar tu consulta conmigo: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/${therapist.slug}`
+                )}`}
+                target="_blank"
+                rel="noreferrer"
+                className="mt-3 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#1fbd59] active:scale-95"
+              >
+                Enviar por WhatsApp
+              </a>
+            </div>
+          )}
+
           {isTherapist && therapist?.slug && (
             <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
               <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">

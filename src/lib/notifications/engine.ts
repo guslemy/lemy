@@ -968,7 +968,9 @@ export async function runNotificationSweep(): Promise<{
   const { data: reviewCandidates } = await supabase
     .from("appointments")
     .select("id, scheduled_at, patient_id, therapist_id")
-    .eq("status", "confirmed")
+    // "completed" también: si el terapeuta marca la sesión como realizada
+    // antes de que pasen las 2 h, igual se debe pedir la reseña.
+    .in("status", ["confirmed", "completed"])
     .gte("scheduled_at", new Date(now - REVIEW_OFFSET_MS - REVIEW_TOLERANCE_MS - HOUR_MS).toISOString())
     .lte("scheduled_at", new Date(now - REVIEW_OFFSET_MS).toISOString());
 
