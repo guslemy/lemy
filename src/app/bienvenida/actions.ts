@@ -3,7 +3,7 @@
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
-import { getOnboardingState } from "@/lib/onboarding";
+import { getOnboardingState, SKIPPABLE_STEPS, type TherapistStepKey } from "@/lib/onboarding";
 
 async function requireUser() {
   const supabase = await createClient();
@@ -72,7 +72,7 @@ export async function saveBasicProfile(formData: FormData) {
 export async function skipStep(formData: FormData) {
   const { supabase, user } = await requireUser();
   const step = String(formData.get("step") || "");
-  if (!["google", "plan"].includes(step)) redirect("/bienvenida");
+  if (!SKIPPABLE_STEPS.includes(step as TherapistStepKey)) redirect("/bienvenida");
   const { data } = await supabase.from("profiles").select("onboarding_skipped").eq("id", user.id).maybeSingle();
   const skipped = new Set((data?.onboarding_skipped as string[] | null) ?? []);
   skipped.add(step);
@@ -88,4 +88,135 @@ export async function finishOnboarding() {
   await supabase.from("profiles").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", user.id);
   revalidatePath("/dashboard");
   redirect("/dashboard");
+}
+
+const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
+
+function normalizeUrl(raw: string): string | null {
+  const t = raw.trim();
+  if (!t) return null;
+  return /^https?:\/\//i.test(t) ? t : `https://${t}`;
+}
+
+// Guarda una sección del perfil del terapeuta dentro del asistente. A diferencia
+// de saveTherapistProfile (que reemplaza el perfil completo), esta solo toca los
+// campos de la sección enviada.
+export async function saveOnboardingSection(formData: FormData) {
+  const { supabase, user } = await requireUser();
+  const section = String(formData.get("section") || "");
+  const fail = () => redirect(`/bienvenida?error=campos`);
+
+  if (section === "presentacion") {
+    const tagline = String(formData.get("tagline") || "").trim();
+    const bio = String(formData.get("bio") || "").trim();
+    if (tagline.length < 5 || bio.length < 30) fail();
+
+    const patch: Record<string, unknown> = { tagline, bio };
+    const photo = formData.get("photo") as File | null;
+    if (photo && photo.size > 0) {
+      if (!photo.type.startsWith("image/")) redirect("/bienvenida?error=foto");
+      if (photo.size > MAX_PHOTO_BYTES) redirect("/bienvenida?error=foto_grande");
+      const ext = photo.name.split(".").pop()?.toLowerCase() || "jpg";
+      const path = `${user.id}/foto.${ext}`;
+      const { error: upErr } = await supabase.storage
+        .from("therapist-photos")
+        .upload(path, photo, { upsert: true, contentType: photo.type });
+      if (upErr) redirect("/bienvenida?error=foto");
+      const { data: pub } = supabase.storage.from("therapist-photos").getPublicUrl(path);
+      patch.photo_url = `${pub.publicUrl}?v=${Date.now()}`;
+    } else {
+      // Sin foto nueva: solo se acepta si ya tenía una.
+      const { data: cur } = await supabase.from("therapists").select("photo_url").eq("id", user.id).maybeSingle();
+      if (!cur?.photo_url) redirect("/bienvenida?error=foto_falta");
+    }
+    await supabase.from("therapists").update(patch).eq("id", user.id);
+  } else if (section === "enfoque") {
+    const specialties = formData.getAll("specialties").map(String);
+    const approaches = formData.getAll("approaches").map(String);
+    const niches = formData.getAll("client_niches").map(String);
+    const therapyTypes = formData.getAll("therapy_types").map(String);
+    const checked = formData.getAll("languages").map(String);
+    const otros = String(formData.get("languages_otro") || "")
+      .split(",")
+      .map((x) => x.trim())
+      .filter(Boolean);
+    const languages = [...checked, ...otros];
+    if (!specialties.length || !approaches.length || !niches.length) fail();
+
+    await supabase
+      .from("therapists")
+      .update({
+        client_niches: niches,
+        therapy_types: therapyTypes,
+        languages: languages.length ? languages : ["Español"],
+      })
+      .eq("id", user.id);
+    await supabase.from("therapist_specialties").delete().eq("therapist_id", user.id);
+    await supabase
+      .from("therapist_specialties")
+      .insert(specialties.map((specialty_id) => ({ therapist_id: user.id, specialty_id })));
+    await supabase.from("therapist_approaches").delete().eq("therapist_id", user.id);
+    await supabase
+      .from("therapist_approaches")
+      .insert(approaches.map((approach_id) => ({ therapist_id: user.id, approach_id })));
+  } else if (section === "formacion") {
+    const license = String(formData.get("professional_license_number") || "").trim();
+    const university = String(formData.get("university") || "").trim();
+    const year = formData.get("graduation_year") ? Number(formData.get("graduation_year")) : null;
+    const gender = String(formData.get("gender") || "").trim() || null;
+    if (license.length < 4 || university.length < 2) fail();
+    await supabase
+      .from("therapists")
+      .update({
+        professional_license_number: license,
+        university,
+        graduation_year: year && year > 1950 && year <= new Date().getFullYear() ? year : null,
+        gender,
+      })
+      .eq("id", user.id);
+  } else if (section === "modalidad") {
+    const online = formData.get("is_online_available") === "on";
+    const inPerson = formData.get("is_in_person_available") === "on";
+    const address = inPerson ? String(formData.get("address") || "").trim() || null : null;
+    const priceMin = Number(formData.get("price_min"));
+    const priceMaxRaw = formData.get("price_max");
+    const priceMax = priceMaxRaw ? Number(priceMaxRaw) : null;
+    if ((!online && !inPerson) || !(priceMin > 0) || (priceMax !== null && priceMax < priceMin)) fail();
+    if (inPerson && !address) fail();
+    await supabase
+      .from("therapists")
+      .update({
+        is_online_available: online,
+        is_in_person_available: inPerson,
+        address,
+        price_min: priceMin,
+        price_max: priceMax,
+        // Se publica sola en cuanto el equipo verifique el perfil (la verificación
+        // y la prueba/plan siguen siendo requisito, ver políticas de visibilidad).
+        is_published: formData.get("is_published") === "on",
+      })
+      .eq("id", user.id);
+  } else if (section === "redes") {
+    await supabase
+      .from("therapists")
+      .update({
+        instagram_url: normalizeUrl(String(formData.get("instagram_url") || "")),
+        facebook_url: normalizeUrl(String(formData.get("facebook_url") || "")),
+        tiktok_url: normalizeUrl(String(formData.get("tiktok_url") || "")),
+        whatsapp_public: String(formData.get("whatsapp_public") || "").trim() || null,
+        booking_policy_url: normalizeUrl(String(formData.get("booking_policy_url") || "")),
+      })
+      .eq("id", user.id);
+    // Si no puso nada, no cuenta como "hecho": que use Omitir.
+    const filled = ["instagram_url", "facebook_url", "tiktok_url", "whatsapp_public"].some((k) =>
+      String(formData.get(k) || "").trim()
+    );
+    if (!filled) redirect("/bienvenida?error=redes");
+  } else {
+    redirect("/bienvenida");
+  }
+
+  revalidatePath("/dashboard");
+  revalidatePath("/buscar");
+  redirect("/bienvenida");
 }

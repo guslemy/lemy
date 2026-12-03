@@ -108,11 +108,21 @@ export default async function DashboardPage({
     ? await supabase
         .from("therapists")
         .select(
-          "slug, display_name, is_published, subscription_status, subscription_past_due_since, trial_ends_at, verification_status"
+          "slug, display_name, is_published, subscription_status, subscription_past_due_since, trial_ends_at, verification_status, google_calendar_connected"
         )
         .eq("id", user.id)
         .maybeSingle()
     : { data: null };
+
+  // Pendiente que quedó al omitir un paso del onboarding: si omitió Google
+  // Calendar y sigue sin conectarlo, se le recuerda arriba de su panel.
+  const { data: skippedRow } = isTherapist
+    ? await supabase.from("profiles").select("onboarding_skipped").eq("id", user.id).maybeSingle()
+    : { data: null };
+  const googlePendiente =
+    isTherapist &&
+    ((skippedRow?.onboarding_skipped as string[] | null) ?? []).includes("google") &&
+    !therapist?.google_calendar_connected;
 
   const sinPlan = isTherapist && therapist?.subscription_status !== "active";
 
@@ -278,6 +288,15 @@ export default async function DashboardPage({
               )}
             </div>
           </div>
+
+          {googlePendiente && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-forest/5 px-5 py-4">
+              <p className="text-[0.9rem] text-forest">
+                Pendiente: conecta tu Google Calendar para que tus citas creen el evento y el Meet automáticamente.
+              </p>
+              <SelectTabButton tabKey="perfil">Conectar ahora</SelectTabButton>
+            </div>
+          )}
 
           {sinPlan && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">

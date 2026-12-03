@@ -1,10 +1,26 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
+import { hasGestionaPlan } from "@/lib/plan-features";
 
 // Estado del onboarding calculado a partir de los datos reales (no de un
 // contador guardado): así funciona igual en cualquier dispositivo y la barra
 // de progreso de la etapa 3 podrá reutilizarlo.
 
-export type TherapistStepKey = "origen" | "perfil" | "google" | "disponibilidad" | "plan" | "verificacion";
+export type TherapistStepKey =
+  | "origen"
+  | "perfil"
+  | "google"
+  | "presentacion"
+  | "enfoque"
+  | "formacion"
+  | "modalidad"
+  | "redes"
+  | "disponibilidad"
+  | "plan"
+  | "cobros"
+  | "verificacion";
+
+// Pasos que se pueden omitir dentro del asistente.
+export const SKIPPABLE_STEPS: TherapistStepKey[] = ["google", "redes", "plan", "cobros"];
 
 export type OnboardingStep = {
   key: TherapistStepKey;
@@ -16,10 +32,8 @@ export type OnboardingStep = {
 export type OnboardingState = {
   completed: boolean;
   role: "patient" | "therapist" | "admin";
-  // Paciente: ¿ya respondió las 2 preguntas?
   patientAnswered: boolean;
   steps: OnboardingStep[]; // solo terapeutas
-  // Falta algo obligatorio ANTES de poder usar el panel (origen + perfil básico).
   blocking: boolean;
   nextStep: OnboardingStep | null;
   doneCount: number;
@@ -53,27 +67,53 @@ export async function getOnboardingState(supabase: SupabaseClient, userId: strin
     };
   }
 
-  const [{ data: t }, { count: slots }, { data: creds }] = await Promise.all([
+  const [{ data: t }, { count: slots }, { data: creds }, { count: specCount }, { count: apprCount }] = await Promise.all([
     supabase
       .from("therapists")
       .select(
-        "display_name, profession, city, google_calendar_connected, subscription_status, trial_ends_at, verification_status"
+        "display_name, profession, city, google_calendar_connected, subscription_status, subscription_plan, verification_status, photo_url, tagline, bio, client_niches, professional_license_number, university, is_online_available, is_in_person_available, price_min, instagram_url, facebook_url, tiktok_url, whatsapp_public, stripe_connect_details_submitted"
       )
       .eq("id", userId)
       .maybeSingle(),
     supabase.from("availability_slots").select("id", { count: "exact", head: true }).eq("therapist_id", userId),
     supabase.from("therapist_credentials").select("tipo").eq("therapist_id", userId).in("tipo", ["cedula", "identificacion"]),
+    supabase.from("therapist_specialties").select("specialty_id", { count: "exact", head: true }).eq("therapist_id", userId),
+    supabase.from("therapist_approaches").select("approach_id", { count: "exact", head: true }).eq("therapist_id", userId),
   ]);
 
   const docTypes = new Set((creds ?? []).map((c) => c.tipo as string));
   const hasPlan = ["active", "trialing", "past_due"].includes((t?.subscription_status as string) ?? "");
+  const gestiona = hasGestionaPlan(t?.subscription_plan as string | null, t?.subscription_status as string | null);
+  const hasSocial = Boolean(t?.instagram_url || t?.facebook_url || t?.tiktok_url || t?.whatsapp_public);
+  const niches = (t?.client_niches as string[] | null) ?? [];
 
   const steps: OnboardingStep[] = [
     { key: "origen", label: "Cuéntanos cómo llegaste", optional: false, done: Boolean(profile.how_heard_about_lemy) && Boolean(profile.visit_reason) },
     { key: "perfil", label: "Tu perfil básico", optional: false, done: Boolean(t?.display_name) && Boolean(t?.profession) && Boolean(t?.city) },
     { key: "google", label: "Conectar Google Calendar", optional: true, done: Boolean(t?.google_calendar_connected) || skipped.has("google") },
+    { key: "presentacion", label: "Tu presentación", optional: false, done: Boolean(t?.photo_url) && Boolean(t?.tagline) && Boolean(t?.bio) },
+    { key: "enfoque", label: "Tu enfoque y a quién atiendes", optional: false, done: (specCount ?? 0) > 0 && (apprCount ?? 0) > 0 && niches.length > 0 },
+    { key: "formacion", label: "Tu formación", optional: false, done: Boolean(t?.professional_license_number) && Boolean(t?.university) },
+    {
+      key: "modalidad",
+      label: "Modalidad y tarifas",
+      optional: false,
+      done: Boolean(t?.is_online_available || t?.is_in_person_available) && Boolean(t?.price_min),
+    },
+    { key: "redes", label: "Redes y contacto", optional: true, done: hasSocial || skipped.has("redes") },
     { key: "disponibilidad", label: "Tu disponibilidad", optional: false, done: (slots ?? 0) > 0 },
     { key: "plan", label: "Elegir un plan", optional: true, done: hasPlan || skipped.has("plan") },
+    // Solo aplica con el plan Gestiona (cobro con tarjeta).
+    ...(gestiona
+      ? [
+          {
+            key: "cobros" as const,
+            label: "Cobros con tarjeta",
+            optional: true,
+            done: Boolean(t?.stripe_connect_details_submitted) || skipped.has("cobros"),
+          },
+        ]
+      : []),
     {
       key: "verificacion",
       label: "Verificar tu identidad profesional",

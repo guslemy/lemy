@@ -6,7 +6,9 @@ import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
 import { becomeTherapist } from "@/app/dashboard/actions";
-import { saveOrigin, saveBasicProfile, skipStep, finishOnboarding } from "./actions";
+import { saveOrigin, saveBasicProfile, skipStep, finishOnboarding, saveOnboardingSection } from "./actions";
+import { connectStripeAccount } from "@/app/dashboard/pagos/actions";
+import { POBLACION_ATENDIDA, TIPOS_DE_TERAPIA, IDIOMAS_FIJOS, GENEROS } from "@/lib/perfil-catalogos";
 import { addAvailabilitySlot } from "@/app/dashboard/disponibilidad/actions";
 import { createSubscriptionCheckout } from "@/app/dashboard/suscripcion/actions";
 import { GoogleCalendarConnectButton } from "@/components/google-calendar-connect-button";
@@ -72,6 +74,42 @@ const STEP_COPY: Record<
     cta: "Ver planes",
     href: "/dashboard?tab=suscripcion",
   },
+  presentacion: {
+    title: "Preséntate a tus pacientes",
+    text: "Tu foto, una frase corta y una breve biografía son lo primero que ve quien te busca.",
+    cta: "",
+    href: "",
+  },
+  enfoque: {
+    title: "Tu enfoque y a quién atiendes",
+    text: "Con esto Lemy te recomienda a las personas indicadas y te muestra en los filtros del buscador.",
+    cta: "",
+    href: "",
+  },
+  formacion: {
+    title: "Tu formación profesional",
+    text: "Tu cédula y universidad generan confianza y son necesarias para verificar tu perfil.",
+    cta: "",
+    href: "",
+  },
+  modalidad: {
+    title: "Modalidad y tarifas",
+    text: "Dinos cómo atiendes y cuánto cobras por sesión.",
+    cta: "",
+    href: "",
+  },
+  redes: {
+    title: "Redes y contacto",
+    text: "Opcional: enlaza tus redes y un WhatsApp público para que tus pacientes te conozcan mejor.",
+    cta: "",
+    href: "",
+  },
+  cobros: {
+    title: "Cobra con tarjeta",
+    text: "Tu plan Gestiona permite que tus pacientes paguen con tarjeta. Stripe te pedirá tus datos fiscales y bancarios (Lemy nunca los ve). Opcional: puedes cobrar en efectivo y activarlo después.",
+    cta: "",
+    href: "",
+  },
   verificacion: {
     title: "Verifica tu identidad profesional",
     text: "Sube tu cédula y una identificación oficial. Con eso activamos tu insignia de perfil verificado y tu perfil puede aparecer en el buscador.",
@@ -128,6 +166,9 @@ export default async function BienvenidaPage({
     .eq("therapist_id", user.id)
     .in("tipo", ["cedula", "identificacion", "titulo"]);
   const docTypes = new Set((credRows ?? []).map((c) => c.tipo as string));
+
+  const hasGoogle =
+    (user.app_metadata?.providers as string[] | undefined)?.includes("google") || user.app_metadata?.provider === "google";
 
   let body: ReactNode;
   let progress: { done: number; total: number } | null = null;
@@ -251,11 +292,16 @@ export default async function BienvenidaPage({
       let stepBody: ReactNode = null;
 
       if (next.key === "google") {
-        stepBody = (
+        stepBody = hasGoogle ? (
           <>
             <GoogleCalendarConnectButton label="Conectar Google Calendar" next="/bienvenida" />
             <GoogleCalendarDisclosure className="mt-3" />
           </>
+        ) : (
+          <p className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
+            Entraste con correo y contraseña, así que este paso no aplica por ahora. Tus citas se confirman igual con una
+            sala de videollamada de respaldo. Cuando quieras, podrás conectar Google Calendar desde tu panel.
+          </p>
         );
       } else if (next.key === "disponibilidad") {
         stepBody = (
@@ -312,6 +358,159 @@ export default async function BienvenidaPage({
             </form>
           </div>
         );
+      } else if (next.key === "presentacion") {
+        stepBody = (
+          <form action={saveOnboardingSection} className="flex flex-col gap-3">
+            <input type="hidden" name="section" value="presentacion" />
+            <label className="text-[0.85rem] font-medium text-forest">
+              Tu foto (JPG o PNG, máx. 5 MB)
+              <input type="file" name="photo" accept="image/*" className="input-lemy mt-1.5 block w-full" />
+            </label>
+            <input name="tagline" required minLength={5} maxLength={140} placeholder="Frase corta (ej. Terapia cálida para la ansiedad)" className="input-lemy" />
+            <textarea name="bio" required minLength={30} rows={5} placeholder="Cuéntales quién eres y cómo trabajas (mínimo 30 caracteres)" className="input-lemy" />
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar y continuar
+            </Button>
+          </form>
+        );
+      } else if (next.key === "enfoque") {
+        const [{ data: specs }, { data: apprs }] = await Promise.all([
+          supabase.from("specialties").select("id, nombre_coloquial").order("nombre_coloquial"),
+          supabase.from("therapeutic_approaches").select("id, nombre_tecnico").order("nombre_tecnico"),
+        ]);
+        const chip =
+          "cursor-pointer rounded-full border border-line px-3.5 py-1.5 text-[0.82rem] text-[#3E4B44] has-[:checked]:border-forest has-[:checked]:bg-forest has-[:checked]:text-sage-white";
+        stepBody = (
+          <form action={saveOnboardingSection} className="flex flex-col gap-5">
+            <input type="hidden" name="section" value="enfoque" />
+            <fieldset>
+              <legend className="mb-2 text-[0.85rem] font-medium text-forest">Especialidades (elige al menos una)</legend>
+              <div className="flex flex-wrap gap-2">
+                {(specs ?? []).map((x) => (
+                  <label key={x.id as string} className={chip}>
+                    <input type="checkbox" name="specialties" value={x.id as string} className="sr-only" />
+                    {x.nombre_coloquial as string}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[0.85rem] font-medium text-forest">Enfoques terapéuticos (al menos uno)</legend>
+              <div className="flex flex-wrap gap-2">
+                {(apprs ?? []).map((x) => (
+                  <label key={x.id as string} className={chip}>
+                    <input type="checkbox" name="approaches" value={x.id as string} className="sr-only" />
+                    {x.nombre_tecnico as string}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[0.85rem] font-medium text-forest">¿A quién atiendes? (al menos una)</legend>
+              <div className="flex flex-wrap gap-2">
+                {POBLACION_ATENDIDA.map((x) => (
+                  <label key={x} className={chip}>
+                    <input type="checkbox" name="client_niches" value={x} className="sr-only" />
+                    {x}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[0.85rem] font-medium text-forest">Tipo de terapia</legend>
+              <div className="flex flex-wrap gap-2">
+                {TIPOS_DE_TERAPIA.map((x) => (
+                  <label key={x} className={chip}>
+                    <input type="checkbox" name="therapy_types" value={x} className="sr-only" />
+                    {x}
+                  </label>
+                ))}
+              </div>
+            </fieldset>
+            <fieldset>
+              <legend className="mb-2 text-[0.85rem] font-medium text-forest">Idiomas</legend>
+              <div className="flex flex-wrap gap-2">
+                {IDIOMAS_FIJOS.map((x) => (
+                  <label key={x} className={chip}>
+                    <input type="checkbox" name="languages" value={x} defaultChecked={x === "Español"} className="sr-only" />
+                    {x}
+                  </label>
+                ))}
+              </div>
+              <input name="languages_otro" placeholder="Otros idiomas (separados por coma)" className="input-lemy mt-2" />
+            </fieldset>
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar y continuar
+            </Button>
+          </form>
+        );
+      } else if (next.key === "formacion") {
+        stepBody = (
+          <form action={saveOnboardingSection} className="flex flex-col gap-3">
+            <input type="hidden" name="section" value="formacion" />
+            <input name="professional_license_number" required minLength={4} placeholder="Número de cédula profesional" className="input-lemy" />
+            <input name="university" required minLength={2} placeholder="Universidad donde estudiaste" className="input-lemy" />
+            <input name="graduation_year" type="number" min={1950} max={new Date().getFullYear()} placeholder="Año de egreso (opcional)" className="input-lemy" />
+            <select name="gender" defaultValue="" className="input-lemy text-[#5A665F]">
+              <option value="">Género (opcional)</option>
+              {GENEROS.map((g) => (
+                <option key={g} value={g}>
+                  {g}
+                </option>
+              ))}
+            </select>
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar y continuar
+            </Button>
+          </form>
+        );
+      } else if (next.key === "modalidad") {
+        stepBody = (
+          <form action={saveOnboardingSection} className="flex flex-col gap-3">
+            <input type="hidden" name="section" value="modalidad" />
+            <label className="flex items-center gap-2 text-[0.9rem] text-[#3E4B44]">
+              <input type="checkbox" name="is_online_available" defaultChecked className="h-4 w-4 accent-forest" /> Atiendo en línea
+            </label>
+            <label className="flex items-center gap-2 text-[0.9rem] text-[#3E4B44]">
+              <input type="checkbox" name="is_in_person_available" className="h-4 w-4 accent-forest" /> Atiendo presencial
+            </label>
+            <input name="address" placeholder="Dirección del consultorio (si atiendes presencial)" className="input-lemy" />
+            <div className="flex flex-wrap gap-3">
+              <input name="price_min" type="number" min={1} required placeholder="Precio por sesión (MXN)" className="input-lemy flex-1" />
+              <input name="price_max" type="number" min={1} placeholder="Precio máximo (opcional)" className="input-lemy flex-1" />
+            </div>
+            <label className="flex items-start gap-2 text-[0.85rem] text-[#3E4B44]">
+              <input type="checkbox" name="is_published" defaultChecked className="mt-0.5 h-4 w-4 accent-forest" />
+              <span>Publicar mi perfil en el buscador en cuanto el equipo lo verifique.</span>
+            </label>
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar y continuar
+            </Button>
+          </form>
+        );
+      } else if (next.key === "redes") {
+        stepBody = (
+          <form action={saveOnboardingSection} className="flex flex-col gap-3">
+            <input type="hidden" name="section" value="redes" />
+            <input name="instagram_url" placeholder="Instagram (usuario o enlace)" className="input-lemy" />
+            <input name="facebook_url" placeholder="Facebook" className="input-lemy" />
+            <input name="tiktok_url" placeholder="TikTok" className="input-lemy" />
+            <input name="whatsapp_public" placeholder="WhatsApp público (con lada)" className="input-lemy" />
+            <input name="booking_policy_url" placeholder="Enlace a tu política de cancelación (opcional)" className="input-lemy" />
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar y continuar
+            </Button>
+          </form>
+        );
+      } else if (next.key === "cobros") {
+        stepBody = (
+          <form action={connectStripeAccount}>
+            <input type="hidden" name="return_to" value="bienvenida" />
+            <Button type="submit" variant="primary">
+              Conectar cobros con tarjeta
+            </Button>
+          </form>
+        );
       } else if (next.key === "verificacion") {
         stepBody = (
           <VerificationDocsForm
@@ -336,7 +535,7 @@ export default async function BienvenidaPage({
             <form action={skipStep} className="mt-4">
               <input type="hidden" name="step" value={next.key} />
               <button type="submit" className="text-[0.85rem] text-[#7C877F] underline">
-                Omitir por ahora
+                {next.key === "google" && !hasGoogle ? "Continuar" : "Omitir por ahora"}
               </button>
             </form>
           )}
@@ -371,7 +570,15 @@ export default async function BienvenidaPage({
             <p className="mt-5 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.88rem] text-rose-deep">
               {error === "horario"
                 ? "Elige al menos un día y revisa que la hora de inicio sea antes que la de fin."
-                : error === "documentos"
+                : error === "foto" || error === "foto_grande" || error === "foto_falta"
+                  ? error === "foto_grande"
+                    ? "La foto pesa demasiado (máximo 5 MB)."
+                    : error === "foto_falta"
+                      ? "Sube una foto para continuar."
+                      : "No pudimos subir tu foto. Usa una imagen JPG o PNG."
+                  : error === "redes"
+                    ? "Escribe al menos una red o tu WhatsApp, o usa Omitir por ahora."
+                    : error === "documentos"
                   ? "No pudimos registrar tus documentos. Revisa que sean PDF o imagen (máx. 8 MB) y vuelve a intentar."
                   : "Completa todos los campos para continuar."}
             </p>

@@ -76,7 +76,8 @@ export async function updatePaymentMethods(formData: FormData) {
 // bancaria, identidad). Es Stripe quien recolecta todo eso — nosotros nunca
 // vemos ni tocamos esos datos. Se puede volver a llamar para reanudar un
 // onboarding a medias (el mismo account id, un Account Link nuevo).
-export async function connectStripeAccount() {
+export async function connectStripeAccount(formData?: FormData) {
+  const fromWizard = formData?.get("return_to") === "bienvenida";
   const stripe = getStripe();
   const { supabase, user } = await requireTherapist();
 
@@ -114,8 +115,8 @@ export async function connectStripeAccount() {
   const base = await siteUrl();
   const accountLink = await stripe.accountLinks.create({
     account: accountId,
-    refresh_url: `${base}/dashboard?tab=pagos`,
-    return_url: `${base}/dashboard?tab=pagos&pagos_return=1`,
+    refresh_url: fromWizard ? `${base}/bienvenida` : `${base}/dashboard?tab=pagos`,
+    return_url: fromWizard ? `${base}/bienvenida?cobros=1` : `${base}/dashboard?tab=pagos&pagos_return=1`,
     type: "account_onboarding",
   });
 
