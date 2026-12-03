@@ -83,7 +83,7 @@ async function getDirectoryPreviewTherapists(): Promise<DirectoryTherapist[]> {
   });
 }
 
-const HERO_PILLS = ["Ansiedad", "Pareja", "Duelo", "Autoestima", "Adolescentes", "Trauma"];
+const HERO_PILLS = ["Ansiedad", "Pareja", "Duelo", "Autoconocimiento", "Familia", "Trauma"];
 
 const STEPS = [
   {

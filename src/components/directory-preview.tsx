@@ -29,17 +29,13 @@ export type DirectoryTherapist = {
   reviewsCount?: number;
 };
 
-// Mismos slugs reales de la tabla specialties (ver 0002_seed_catalogos.sql /
-// 0011_specialidades_cuestionario.sql) — "adolescentes" no existe como
-// especialidad propia (es un client_niche), así que aquí usamos "familia"
-// en su lugar para que la pill sí filtre algo real.
+// Mismos slugs reales de la tabla specialties (ver 0063_catalogo_en_que_trabajas.sql).
 const CATEGORIES = [
   { value: "todos", label: "Todos" },
   { value: "ansiedad", label: "Ansiedad" },
-  { value: "pareja", label: "Pareja" },
+  { value: "pareja", label: "Pareja y familia" },
   { value: "duelo", label: "Duelo" },
-  { value: "autoestima", label: "Autoestima" },
-  { value: "familia", label: "Familia" },
+  { value: "autoconocimiento", label: "Autoconocimiento" },
   { value: "trauma", label: "Trauma" },
 ];
 

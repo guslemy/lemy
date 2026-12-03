@@ -286,7 +286,7 @@ export function QuizClient({
               saber el nombre exacto.
             </p>
             <div className="mt-6 grid grid-cols-1 gap-2.5 sm:grid-cols-2">
-              {specialties.map((s) => (
+              {specialties.filter((s) => s.slug !== "otro").map((s) => (
                 <OptionButton
                   key={s.slug}
                   label={s.nombre_coloquial}

@@ -44,7 +44,7 @@ const CATEGORIES = [
     body: "Reconstruir la relación contigo mism@ desde un lugar más amable.",
     backEyebrow: "Se trata de…",
     back: "Aprender a hablarte con la misma amabilidad con la que le hablarías a alguien que quieres.",
-    query: "autoestima",
+    query: "autoconocimiento",
   },
   {
     eyebrow: "Familia",
@@ -52,7 +52,7 @@ const CATEGORIES = [
     body: "Especialistas en dinámicas familiares y desarrollo adolescente.",
     backEyebrow: "Incluye…",
     back: "Cambios, límites y comunicación en casa: un espacio para ellos y orientación para madres, padres y cuidadores.",
-    query: "adolescentes",
+    query: "familia",
   },
   {
     eyebrow: "Especializado",
