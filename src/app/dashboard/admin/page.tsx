@@ -859,7 +859,7 @@ function UsuariosTab({
         <Banner tone="error">No puedes desactivar tu propia cuenta de admin desde aquí.</Banner>
       )}
 
-      <form method="GET" className="mt-6 flex gap-2.5">
+      <form key={`q-${q ?? ""}`} method="GET" className="mt-6 flex gap-2.5">
         <input type="hidden" name="tab" value="usuarios" />
         <input
           type="text"
@@ -876,7 +876,11 @@ function UsuariosTab({
         </button>
       </form>
 
-      <form method="GET" className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6">
+      <form
+        key={JSON.stringify([q ?? "", filters])}
+        method="GET"
+        className="mt-3 grid grid-cols-2 gap-2.5 sm:grid-cols-3 lg:grid-cols-6"
+      >
         <input type="hidden" name="tab" value="usuarios" />
         {q ? <input type="hidden" name="q" value={q} /> : null}
         {[

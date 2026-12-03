@@ -108,7 +108,7 @@ const STEP_COPY: Record<
   },
   cobros: {
     title: "Cobra con tarjeta",
-    text: "Tu plan Gestiona permite que tus pacientes paguen con tarjeta. Stripe te pedirá tus datos fiscales y bancarios (Lemy nunca los ve). Opcional: puedes cobrar en efectivo y activarlo después.",
+    text: "Tu plan Gestiona permite que tus pacientes paguen con tarjeta. Stripe te pedirá tus datos fiscales y bancarios (Lemy nunca los ve). Opcional: puedes cobrar en efectivo y activarlo después. ¿Cuándo llega el dinero? Los depósitos los hace Stripe directo a tu cuenta bancaria: tus primeros pagos tardan alrededor de 7 días y, una vez que tu cuenta ya tiene historial, normalmente 3 días hábiles. No hay esperas de semanas.",
     cta: "",
     href: "",
   },
@@ -340,9 +340,14 @@ export default async function BienvenidaPage({
             <Button type="submit" variant="primary" className="self-start">
               Guardar mi disponibilidad
             </Button>
-            <p className="text-[0.8rem] text-[#8B978F]">
-              Después podrás agregar más bloques, vacaciones y descansos desde tu panel.
-            </p>
+            <div className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.8rem] text-[#42504A]">
+              <p>
+                Aquí defines un horario base: los días que marques tendrán el mismo bloque de horas. Si tienes horarios distintos por día o varios bloques en un mismo día (por ejemplo 9–13 y 16–20), guarda este y vuelve a llenar el formulario con otros días y horas; cada guardado se suma al anterior.
+              </p>
+              <p className="mt-2">
+                Si conectas Google Calendar, Lemy no ofrece horarios en los que ya tengas un evento: puedes bloquear tiempo directamente desde Google y se respeta solo. Después podrás ajustar bloques, vacaciones y descansos desde tu panel.
+              </p>
+            </div>
           </form>
         );
       } else if (next.key === "plan") {
@@ -521,9 +526,21 @@ export default async function BienvenidaPage({
               <input type="checkbox" name="is_in_person_available" className="h-4 w-4 accent-forest" /> Atiendo presencial
             </label>
             <input name="address" placeholder="Dirección del consultorio (si atiendes presencial)" className="input-lemy" />
-            <div className="flex flex-wrap gap-3">
-              <input name="price_min" type="number" min={1} required placeholder="Precio por sesión (MXN)" className="input-lemy flex-1" />
-              <input name="price_max" type="number" min={1} placeholder="Precio máximo (opcional)" className="input-lemy flex-1" />
+            <div>
+              <p className="mb-1.5 text-[0.85rem] font-medium text-forest">¿Cuánto cobras por sesión?</p>
+              <div className="flex flex-wrap gap-3">
+                <label className="flex-1 text-[0.8rem] text-[#5A665F]">
+                  Precio por sesión (MXN)
+                  <input name="price_min" type="number" min={1} required placeholder="Ej. 800" className="input-lemy mt-1 w-full" />
+                </label>
+                <label className="flex-1 text-[0.8rem] text-[#5A665F]">
+                  Solo si tu precio varía: hasta (MXN)
+                  <input name="price_max" type="number" min={1} placeholder="Opcional" className="input-lemy mt-1 w-full" />
+                </label>
+              </div>
+              <p className="mt-1.5 text-[0.8rem] text-[#8B978F]">
+                Si cobras lo mismo siempre, llena solo el primer campo. Si tu precio va de $800 a $1,200, pon 800 arriba y 1200 en el segundo; tus pacientes verán &quot;$800 – $1,200&quot;. El precio final de cada servicio lo defines después en tu panel.
+              </p>
             </div>
             <label className="flex items-start gap-2 text-[0.85rem] text-[#3E4B44]">
               <input type="checkbox" name="is_published" defaultChecked className="mt-0.5 h-4 w-4 accent-forest" />
@@ -538,11 +555,20 @@ export default async function BienvenidaPage({
         stepBody = (
           <form action={saveOnboardingSection} className="flex flex-col gap-3">
             <input type="hidden" name="section" value="redes" />
-            <input name="instagram_url" placeholder="Instagram (usuario o enlace)" className="input-lemy" />
-            <input name="facebook_url" placeholder="Facebook" className="input-lemy" />
-            <input name="tiktok_url" placeholder="TikTok" className="input-lemy" />
+            <p className="text-[0.8rem] text-[#8B978F]">
+              Pega el enlace completo de tu perfil (por ejemplo https://instagram.com/tu_usuario). Dejar vacías las que no uses.
+            </p>
+            <input name="instagram_url" placeholder="Enlace de tu Instagram" className="input-lemy" />
+            <input name="facebook_url" placeholder="Enlace de tu Facebook" className="input-lemy" />
+            <input name="tiktok_url" placeholder="Enlace de tu TikTok" className="input-lemy" />
             <input name="whatsapp_public" placeholder="WhatsApp público (con lada)" className="input-lemy" />
-            <input name="booking_policy_url" placeholder="Enlace a tu política de cancelación (opcional)" className="input-lemy" />
+            <details className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
+              <summary className="cursor-pointer font-medium text-forest">¿Tienes tu propia política de cancelación?</summary>
+              <p className="mt-2 text-[0.8rem] text-[#5A665F]">
+                No necesitas una. Si no pones nada, Lemy aplica la suya y se encarga de los reembolsos de pagos con tarjeta: si el paciente cancela con 24 horas o más, se le devuelve el pago; con menos tiempo, no; y si tú cancelas, el reembolso es completo. Si prefieres tus propias reglas, pega aquí el enlace; en ese caso los reembolsos los haces tú.
+              </p>
+              <input name="booking_policy_url" placeholder="Enlace a tu política (opcional)" className="input-lemy mt-2 w-full" />
+            </details>
             <Button type="submit" variant="primary" className="self-start">
               Guardar y continuar
             </Button>
