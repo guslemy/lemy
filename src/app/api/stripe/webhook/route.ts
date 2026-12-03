@@ -51,7 +51,9 @@ export async function POST(req: Request) {
             .select("display_name")
             .maybeSingle();
 
-          await grantReferralBonusIfNeeded(stripe, supabase, userId);
+          // Con prueba gratis vigente todavía no ha pagado: el bono de referido se
+          // da cuando termine la prueba y se haga el primer cobro (ver abajo).
+          if (subscription.status !== "trialing") await grantReferralBonusIfNeeded(stripe, supabase, userId);
 
           // Correo 2 de la secuencia de onboarding: ya pagó de verdad —
           // bienvenida ajustada al plan que eligió (con invitación a upgrade
@@ -94,6 +96,14 @@ export async function POST(req: Request) {
         const subscription = event.data.object as Stripe.Subscription;
         const userId = subscription.metadata?.lemy_user_id;
         const plan = subscription.metadata?.plan ?? null;
+        if (
+          userId &&
+          event.type === "customer.subscription.updated" &&
+          subscription.status === "active" &&
+          (event.data.previous_attributes as { status?: string } | undefined)?.status === "trialing"
+        ) {
+          await grantReferralBonusIfNeeded(stripe, supabase, userId);
+        }
         if (userId) {
           await supabase
             .from("therapists")

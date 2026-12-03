@@ -49,7 +49,7 @@ export async function createSubscriptionCheckout(formData: FormData) {
 
   const { data: therapist } = await supabase
     .from("therapists")
-    .select("stripe_billing_customer_id, is_founding_member, display_name, referred_by")
+    .select("stripe_billing_customer_id, is_founding_member, display_name, referred_by, trial_ends_at")
     .eq("id", user.id)
     .maybeSingle();
 
@@ -79,6 +79,12 @@ export async function createSubscriptionCheckout(formData: FormData) {
       ? [{ coupon: STRIPE_COUPON_REFERRAL_NEW_USER }]
       : undefined;
 
+  // Quien se suscribe durante su prueba gratis no la pierde: se registra la
+  // tarjeta ahora, pero Stripe no cobra hasta que termine la prueba. Stripe exige
+  // que trial_end quede al menos 48 h en el futuro; con menos tiempo se cobra ya.
+  const trialEndMs = therapist?.trial_ends_at ? new Date(therapist.trial_ends_at as string).getTime() : 0;
+  const trialEnd = trialEndMs > Date.now() + 49 * 3600 * 1000 ? Math.floor(trialEndMs / 1000) : null;
+
   const session = await stripe.checkout.sessions.create({
     mode: "subscription",
     customer: customerId,
@@ -88,7 +94,7 @@ export async function createSubscriptionCheckout(formData: FormData) {
     success_url: fromWizard ? `${base}/bienvenida` : `${base}/dashboard?tab=suscripcion&sus_ok=1`,
     cancel_url: fromWizard ? `${base}/bienvenida` : `${base}/dashboard?tab=suscripcion&sus_cancelado=1`,
     metadata: { lemy_user_id: user.id, plan },
-    subscription_data: { metadata: { lemy_user_id: user.id, plan } },
+    subscription_data: { metadata: { lemy_user_id: user.id, plan }, ...(trialEnd ? { trial_end: trialEnd } : {}) },
   });
 
   if (!session.url) redirect("/dashboard?tab=suscripcion&sus_error=1");
