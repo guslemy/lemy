@@ -1,6 +1,7 @@
 import { createClient } from "@/lib/supabase/server";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 import { hasCompleteProfile } from "@/lib/supabase/profile-completeness";
+import { activateTherapistAccount } from "@/lib/activate-therapist";
 import { type EmailOtpType } from "@supabase/supabase-js";
 import { NextResponse, type NextRequest } from "next/server";
 
@@ -47,12 +48,23 @@ export async function GET(request: NextRequest) {
       // Excepción: si venía de una reserva a medias, esa pantalla ya se encarga de
       // pedir nombre y teléfono y retomar la reserva sin perder lo elegido.
       const resumingBooking = next.startsWith("/reservar/continuar");
+
+      // "Soy terapeuta" elegido antes de crear la cuenta: se activa aquí mismo,
+      // para que nunca quede como paciente a medias.
+      let isTherapistNow = profileRow?.role === "therapist";
+      if (next.startsWith("/bienvenida") && next.includes("rol=terapeuta") && profileRow?.role === "patient") {
+        isTherapistNow = await activateTherapistAccount(supabase, data.user);
+      }
+      const therapistInWizard = next.startsWith("/bienvenida") && isTherapistNow;
+
       if (
         profileRow?.role !== "admin" &&
         !resumingBooking &&
+        !therapistInWizard &&
         !(await hasCompleteProfile(supabase, data.user.id))
       ) {
-        return NextResponse.redirect(`${origin}/completar-perfil`);
+        const toWizard = next.startsWith("/bienvenida") ? `?next=${encodeURIComponent(next)}` : "";
+        return NextResponse.redirect(`${origin}/completar-perfil${toWizard}`);
       }
 
       return NextResponse.redirect(`${origin}${next}`);

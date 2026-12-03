@@ -78,6 +78,9 @@ export async function saveBasicProfile(formData: FormData) {
     redirect("/bienvenida?error=perfil");
   }
   await supabase.from("therapists").update({ display_name: displayName, profession, city, state }).eq("id", user.id);
+  // Si la cuenta aún no tiene nombre completo (p. ej. se creó con correo), se usa el nombre profesional.
+  const { data: me } = await supabase.from("profiles").select("full_name").eq("id", user.id).maybeSingle();
+  if (!me?.full_name) await supabase.from("profiles").update({ full_name: displayName }).eq("id", user.id);
   redirect("/bienvenida");
 }
 
@@ -190,7 +193,25 @@ export async function saveOnboardingSection(formData: FormData) {
     const online = formData.get("is_online_available") === "on";
     const inPerson = formData.get("is_in_person_available") === "on";
     const address = inPerson ? String(formData.get("address") || "").trim() || null : null;
-    const priceMin = Number(formData.get("price_min"));
+    // Servicios adicionales con su propio precio y duración (misma regla que el
+    // panel: precio > 0 y duración 30/45/60). Solo se tocan si la tabla se abrió.
+    const hasServices = formData.get("has_services") === "1";
+    const serviceRows = hasServices
+      ? formData
+          .getAll("service_ids")
+          .map(String)
+          .map((service_id) => ({
+            therapist_id: user.id,
+            service_id,
+            price: Number(formData.get(`price_${service_id}`)),
+            duration_min: Number(formData.get(`duration_${service_id}`)),
+          }))
+          .filter((r) => r.price > 0 && [30, 45, 60].includes(r.duration_min))
+      : [];
+    // Si dejó vacío el precio general pero puso precios en sus servicios, el precio
+    // que se muestra en su tarjeta es el más bajo de ellos.
+    let priceMin = Number(formData.get("price_min"));
+    if (!(priceMin > 0) && serviceRows.length) priceMin = Math.min(...serviceRows.map((r) => r.price));
     if ((!online && !inPerson) || !(priceMin > 0)) fail();
     if (inPerson && !address) fail();
     await supabase
@@ -207,19 +228,7 @@ export async function saveOnboardingSection(formData: FormData) {
       })
       .eq("id", user.id);
 
-    // Servicios adicionales con su propio precio y duración (misma regla que el
-    // panel: precio > 0 y duración 30/45/60). Solo se tocan si la tabla se abrió.
-    if (formData.get("has_services") === "1") {
-      const serviceRows = formData
-        .getAll("service_ids")
-        .map(String)
-        .map((service_id) => ({
-          therapist_id: user.id,
-          service_id,
-          price: Number(formData.get(`price_${service_id}`)),
-          duration_min: Number(formData.get(`duration_${service_id}`)),
-        }))
-        .filter((r) => r.price > 0 && [30, 45, 60].includes(r.duration_min));
+    if (hasServices) {
       await supabase.from("therapist_services").delete().eq("therapist_id", user.id);
       if (serviceRows.length) await supabase.from("therapist_services").insert(serviceRows);
     }
@@ -227,6 +236,8 @@ export async function saveOnboardingSection(formData: FormData) {
     // El WhatsApp es obligatorio (con al menos 10 dígitos).
     const wa = String(formData.get("whatsapp_public") || "").replace(/\D/g, "");
     if (wa.length < 10) redirect("/bienvenida?error=redes");
+    // El mismo número sirve para que Lemy se comunique con el terapeuta.
+    await supabase.from("profiles").update({ phone: String(formData.get("whatsapp_public") || "").trim() }).eq("id", user.id);
     await supabase
       .from("therapists")
       .update({

@@ -2,6 +2,7 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 import { hasCompleteProfile } from "@/lib/supabase/profile-completeness";
+import { activateTherapistAccount } from "@/lib/activate-therapist";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Recibe el redirect de Google OAuth, intercambia el código por sesión
@@ -77,6 +78,15 @@ export async function GET(request: NextRequest) {
         }
       }
 
+      // Quien eligió "Soy terapeuta" antes de crear su cuenta se activa como
+      // terapeuta aquí mismo (antes de cualquier otra pantalla): así nunca queda
+      // como paciente a medias, aunque cierre la ventana a la mitad.
+      const therapistIntent = next.startsWith("/bienvenida") && next.includes("rol=terapeuta");
+      let isTherapistNow = profileRow?.role === "therapist";
+      if (therapistIntent && profileRow?.role === "patient") {
+        isTherapistNow = await activateTherapistAccount(supabase, data.user);
+      }
+
       // Google casi nunca manda teléfono en el perfil de OAuth, así que
       // ensureProfile lo deja en null — sin este empujón, nadie que entra
       // por primera vez con Google ve jamás un aviso pidiéndoselo. Un
@@ -88,9 +98,13 @@ export async function GET(request: NextRequest) {
       // Excepción: si venía de una reserva a medias, esa pantalla ya se encarga de
       // pedir nombre y teléfono y retomar la reserva sin perder lo elegido.
       const resumingBooking = next.startsWith("/reservar/continuar");
+      // Terapeutas dentro del asistente (/bienvenida): nombre y WhatsApp se piden ahí
+      // mismo, así que no se les muestra "Un último paso".
+      const therapistInWizard = next.startsWith("/bienvenida") && isTherapistNow;
       if (
         profileRow?.role !== "admin" &&
         !resumingBooking &&
+        !therapistInWizard &&
         !(await hasCompleteProfile(supabase, data.user.id))
       ) {
         // Quien viene del onboarding (/bienvenida?rol=…) conserva su camino: al

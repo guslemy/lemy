@@ -6,11 +6,10 @@ import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { slugify } from "@/lib/slugify";
 import { cleanCityInput } from "@/lib/ciudades";
-import { ensureTherapistShell, uniqueTherapistSlug } from "@/lib/supabase/ensure-therapist";
+import { uniqueTherapistSlug } from "@/lib/supabase/ensure-therapist";
+import { activateTherapistAccount } from "@/lib/activate-therapist";
 import { RESERVED_SLUGS } from "@/lib/reserved-slugs";
-import { FOUNDING_MEMBER_LIMIT, TRIAL_DAYS } from "@/lib/stripe";
-import { dispatch } from "@/lib/notifications/engine";
-import { therapistWelcome, internalVerificationSubmitted } from "@/lib/notifications/emailTemplates";
+import { internalVerificationSubmitted } from "@/lib/notifications/emailTemplates";
 import { getResendClient, NOTIFICATIONS_FROM_EMAIL, isResendConfigured } from "@/lib/resend";
 
 // Bandeja del equipo a la que llegan los avisos internos (documentos de
@@ -42,80 +41,8 @@ export async function becomeTherapist(formData?: FormData) {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  // .select("id") para saber cuántas filas cambió el update: si la persona no
-  // tiene fila en `profiles` (o RLS la bloquea), Supabase NO lanza error — solo
-  // actualiza 0 filas, y antes el botón parecía "no hacer nada". Ahora se
-  // registra el motivo y se avisa en pantalla.
-  const { data: roleRows, error: roleError } = await supabase
-    .from("profiles")
-    .update({ role: "therapist" })
-    .eq("id", user.id)
-    .select("id");
-  if (roleError || !roleRows || roleRows.length === 0) {
-    console.error("becomeTherapist: no se pudo cambiar el rol", {
-      userId: user.id,
-      error: roleError?.message ?? "0 filas actualizadas (¿falta la fila en profiles o RLS?)",
-    });
-    redirect("/dashboard?activar_error=1");
-  }
-
-  const shellOk = await ensureTherapistShell(supabase, user);
-  if (!shellOk) {
-    redirect("/dashboard?activar_error=1");
-  }
-
-  const { data: existing } = await supabase
-    .from("therapists")
-    .select("trial_ends_at, display_name")
-    .eq("id", user.id)
-    .maybeSingle();
-
-  // Solo la primera vez: si ya tenía trial asignado (reactivación), no lo
-  // reiniciamos ni volvemos a mandar el correo de bienvenida.
-  if (!existing?.trial_ends_at) {
-    const { count: founderCount } = await supabase
-      .from("therapists")
-      .select("id", { count: "exact", head: true })
-      .eq("is_founding_member", true);
-
-    const isFounder = (founderCount ?? 0) < FOUNDING_MEMBER_LIMIT;
-    const trialEndsAt = new Date(Date.now() + TRIAL_DAYS * 24 * 60 * 60 * 1000).toISOString();
-
-    await supabase
-      .from("therapists")
-      .update({ trial_ends_at: trialEndsAt, is_founding_member: isFounder })
-      .eq("id", user.id);
-
-    // Correo 1 de la secuencia de onboarding: cuenta creada, sin pago
-    // todavía — invita a elegir plan con la tabla comparativa. No debe
-    // bloquear la activación de la cuenta si falla.
-    //
-    // OJO: no usar emailOf(supabase, user.id) aquí — ese helper llama
-    // auth.admin.getUserById, que requiere la service_role key. Este
-    // `supabase` es el cliente de sesión normal (clave anónima), así que esa
-    // llamada fallaría en silencio (sin lanzar error) y el correo nunca se
-    // mandaría. Como el usuario ya está autenticado en esta misma función,
-    // user.email ya trae el dato — no hace falta ninguna llamada extra.
-    try {
-      const email = user.email ?? null;
-      const { subject, html } = therapistWelcome({
-        name: existing?.display_name || user.user_metadata?.full_name || "ahí",
-      });
-      await dispatch({
-        supabase,
-        type: "therapist_welcome",
-        relatedId: user.id,
-        recipientId: user.id,
-        email,
-        phone: null,
-        subject,
-        html,
-        emailOnly: true,
-      });
-    } catch (err) {
-      console.error("Error mandando correo de bienvenida de terapeuta:", err);
-    }
-  }
+  const ok = await activateTherapistAccount(supabase, user);
+  if (!ok) redirect("/dashboard?activar_error=1");
 
   revalidatePath("/dashboard");
   redirect(fromWizard ? "/bienvenida" : "/dashboard?tab=perfil");

@@ -6,6 +6,7 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
+import { syncGoogleConnectedFlag } from "@/lib/activate-therapist";
 import { becomeTherapist } from "@/app/dashboard/actions";
 import {
   saveOrigin,
@@ -102,7 +103,7 @@ const STEP_COPY: Record<
   },
   redes: {
     title: "Redes y contacto",
-    text: "Tu WhatsApp es obligatorio: es por donde tus pacientes te contactan. Las redes son opcionales.",
+    text: "Tu número de WhatsApp, para contactarte con tus pacientes y enviarte notificaciones",
     cta: "",
     href: "",
   },
@@ -158,8 +159,17 @@ export default async function BienvenidaPage({
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const state = await getOnboardingState(supabase, user.id);
+  let state = await getOnboardingState(supabase, user.id);
   if (!state || state.role === "admin") redirect("/dashboard");
+  // Si ya dio el permiso de Google Calendar al iniciar sesión pero la bandeja
+  // no lo registró, se corrige aquí para no pedírselo otra vez.
+  if (
+    state.role === "therapist" &&
+    state.steps.some((x) => x.key === "google" && !x.done) &&
+    (await syncGoogleConnectedFlag(user.id))
+  ) {
+    state = (await getOnboardingState(supabase, user.id)) ?? state;
+  }
   // Quien ya eligió "Soy terapeuta" antes de crear su cuenta no vuelve a ver la
   // pregunta: se activa su perfil profesional y entra directo a los pasos.
   if (state.role === "patient" && rol === "terapeuta") redirect("/bienvenida/terapeuta");
@@ -320,10 +330,6 @@ export default async function BienvenidaPage({
         <Card>
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Bienvenid@</p>
           <h2 className="mt-2 text-[1.3rem] text-forest">Dos preguntas rápidas</h2>
-          <p className="mt-3 rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
-            <strong className="font-medium text-forest">Ten a la mano:</strong> tu número de cédula profesional, fotos o
-            archivos de tu cédula, título e identificación oficial, y una foto tuya para tu perfil.
-          </p>
           <form action={saveOrigin} className="mt-5 flex flex-col gap-4">
             <input type="hidden" name="role" value="therapist" />
             <Select name="reason" label="¿Qué te trajo a Lemy?" options={THERAPIST_REASONS} defaultValue={(prof?.visit_reason as string) ?? ""} />
@@ -332,6 +338,10 @@ export default async function BienvenidaPage({
               Continuar
             </Button>
           </form>
+          <p className="mt-5 rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
+            <strong className="font-medium text-forest">Ten a la mano:</strong> tu número de cédula profesional, fotos o
+            archivos de tu cédula, título e identificación oficial, y una foto tuya para tu perfil.
+          </p>
         </Card>
       );
     } else if (next.key === "perfil") {
@@ -597,16 +607,13 @@ export default async function BienvenidaPage({
         stepBody = (
           <form action={saveOnboardingSection} className="flex flex-col gap-3">
             <input type="hidden" name="section" value="redes" />
-            <label className="block text-[0.85rem] font-medium text-forest">
-              Tu WhatsApp (con lada) · obligatorio
-              <input name="whatsapp_public" type="tel" required minLength={10} defaultValue={(T?.whatsapp_public as string) ?? ""} placeholder="Ej. 951 123 4567" className="input-lemy mt-1.5 w-full" />
-            </label>
+            <input name="whatsapp_public" type="tel" required minLength={10} defaultValue={(T?.whatsapp_public as string) ?? ""} placeholder="WhatsApp (con lada), ej. 951 123 4567" className="input-lemy" />
             <p className="mt-1 text-[0.8rem] text-[#8B978F]">
-              Redes sociales (opcional): pega el enlace completo de tu perfil, por ejemplo https://instagram.com/tu_usuario.
+              Pega el enlace completo de los perfiles que uses (por ejemplo: https://instagram.com/tu_usuario).
             </p>
-            <input name="instagram_url" defaultValue={(T?.instagram_url as string) ?? ""} placeholder="Enlace de tu Instagram" className="input-lemy" />
-            <input name="facebook_url" defaultValue={(T?.facebook_url as string) ?? ""} placeholder="Enlace de tu Facebook" className="input-lemy" />
-            <input name="tiktok_url" defaultValue={(T?.tiktok_url as string) ?? ""} placeholder="Enlace de tu TikTok" className="input-lemy" />
+            <input name="instagram_url" defaultValue={(T?.instagram_url as string) ?? ""} placeholder="Instagram (opcional)" className="input-lemy" />
+            <input name="facebook_url" defaultValue={(T?.facebook_url as string) ?? ""} placeholder="Facebook (opcional)" className="input-lemy" />
+            <input name="tiktok_url" defaultValue={(T?.tiktok_url as string) ?? ""} placeholder="TikTok (opcional)" className="input-lemy" />
             <details className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
               <summary className="cursor-pointer font-medium text-forest">¿Tienes tu propia política de cancelación?</summary>
               <p className="mt-2 text-[0.8rem] text-[#5A665F]">

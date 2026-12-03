@@ -93,7 +93,7 @@ export function TherapistServicesFields({
                     min={1}
                     defaultValue={initial?.price ?? ""}
                     required
-                    className="input-lemy"
+                    className="input-lemy [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
                   />
                 </label>
                 <label className="block">

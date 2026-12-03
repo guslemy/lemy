@@ -41,11 +41,11 @@ export function OnboardingPricing({
           name="price_min"
           type="number"
           min={1}
-          required
+          required={!open}
           value={price}
           onChange={(e) => setPrice(e.target.value)}
           placeholder="Ej. 800"
-          className="input-lemy mt-1.5 w-full"
+          className="input-lemy mt-1.5 w-full [appearance:textfield] [&::-webkit-inner-spin-button]:appearance-none [&::-webkit-outer-spin-button]:appearance-none"
         />
       </label>
 
@@ -58,9 +58,6 @@ export function OnboardingPricing({
           >
             + Agregar otros servicios
           </button>
-          <p className="mt-1.5 text-[0.78rem] text-[#8B978F]">
-            Pareja, familiar, primera sesión, evaluaciones… cada uno con su precio y duración.
-          </p>
         </div>
       ) : (
         <div>
@@ -68,7 +65,8 @@ export function OnboardingPricing({
           <p className="mb-1 text-[0.9rem] font-medium text-forest">Servicios y precios</p>
           <p className="mb-3 text-[0.8rem] text-[#7C877F]">
             Marca los servicios que ofreces y ponles precio y duración. Lo que no marques no se publica.
-            Quien reserve verá solo estos servicios, así que incluye tu sesión principal.
+            Quien reserve verá solo estos servicios, así que incluye tu sesión principal. Si ya pusiste el precio de
+            cada uno aquí, puedes dejar vacío el campo de arriba.
           </p>
           <TherapistServicesFields key={seed.map((s) => s.serviceId).join(",")} catalog={catalog} initialSelections={seed} />
         </div>
