@@ -55,7 +55,7 @@ function RightCtas({
         <Button href="/login" variant={secondaryVariant} className={className}>
           Iniciar sesión
         </Button>
-        <Button href="/login?modo=registro" variant={primaryVariant} className={className}>
+        <Button href="/empezar" variant={primaryVariant} className={className}>
           ¿Primera vez?
         </Button>
       </>

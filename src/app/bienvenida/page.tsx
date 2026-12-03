@@ -95,6 +95,8 @@ export default async function BienvenidaPage({
   const { rol, error, next: nextParam } = await searchParams;
   // Reserva a medias: quien viene de agendar es paciente, no se le pregunta el rol.
   const resumeBooking = nextParam?.startsWith("/reservar/continuar") ? nextParam : null;
+  // También se salta la pregunta de rol si ya la contestó antes de crear la cuenta.
+  const roleKnown = Boolean(resumeBooking) || rol === "paciente";
   const supabase = await createClient();
   const {
     data: { user },
@@ -113,7 +115,7 @@ export default async function BienvenidaPage({
     // queda como paciente al responder sus 2 preguntas.
     body = (
       <>
-        {!resumeBooking && (
+        {!roleKnown && (
         <Card>
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Primero lo primero</p>
           <h2 className="mt-2 text-[1.3rem] text-forest">¿Eres terapeuta o buscas terapia?</h2>

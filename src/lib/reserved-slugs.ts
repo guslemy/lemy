@@ -11,6 +11,8 @@ export const RESERVED_SLUGS = new Set([
   "biblioteca",
   "buscar",
   "completar-perfil",
+  "bienvenida",
+  "empezar",
   "dashboard",
   "enfoques",
   "gracias",

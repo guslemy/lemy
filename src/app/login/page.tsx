@@ -23,7 +23,9 @@ export default async function LoginPage({
   const { next: nextParam, flujo, cuenta_cerrada, desactivada, modo } = await searchParams;
   // Quien llega desde "Crear mi perfil" ya dijo que es terapeuta: se le salta la
   // pregunta de rol en el asistente de bienvenida.
-  const next = nextParam ?? (flujo === "terapeuta" ? "/bienvenida?rol=terapeuta" : undefined);
+  const next =
+    nextParam ??
+    (flujo === "terapeuta" ? "/bienvenida?rol=terapeuta" : flujo === "paciente" ? "/bienvenida?rol=paciente" : undefined);
 
   // Si ya hay sesión iniciada, no tiene sentido mostrar el login: se manda a
   // donde iba (`next`) o al dashboard. Pasa, por ejemplo, con alguien que ya
@@ -109,7 +111,7 @@ export default async function LoginPage({
               <div className="h-px flex-1 bg-line" />
             </div>
 
-            <EmailAuthForm next={next} startInSignup={modo === "registro" || flujo === "terapeuta"} />
+            <EmailAuthForm next={next} startInSignup={modo === "registro" || flujo === "terapeuta" || flujo === "paciente"} />
           </div>
 
           <p className="mx-auto mt-6 max-w-sm text-center text-[0.78rem] text-[#7C877F]">
