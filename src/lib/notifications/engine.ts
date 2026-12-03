@@ -53,6 +53,7 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "appointment_confirmed_therapist",
   "appointment_confirmed_patient",
   "appointment_cancelled",
+  "appointment_cancelled_confirmation",
   "appointment_rescheduled",
   "appointment_proposed_patient",
   "appointment_accepted_therapist",

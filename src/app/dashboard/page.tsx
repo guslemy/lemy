@@ -96,9 +96,13 @@ export default async function DashboardPage({
   // recién hecha): ahí se le deja ver su panel.
   const onboarding = await getOnboardingState(supabase, user.id);
   const hasActionFlash = Object.keys(sp).some((k) => k !== "tab" && Boolean(sp[k]));
-  if (onboarding?.blocking && !hasActionFlash) redirect("/bienvenida");
-  const onboardingStrip =
-    onboarding && onboarding.role === "therapist" && onboarding.nextStep && !onboarding.blocking ? onboarding : null;
+  // Terapeutas: sin excepciones, no pueden salirse del asistente.
+  if (onboarding?.blocking && (onboarding.role === "therapist" || !hasActionFlash)) redirect("/bienvenida");
+  // Terapeuta que ya terminó todos los pasos: se cierra el onboarding para que no
+  // vuelva a bloquearse si más adelante cambia algo (p. ej. borra un horario).
+  if (onboarding && onboarding.role === "therapist" && !onboarding.completed && !onboarding.nextStep) {
+    await supabase.from("profiles").update({ onboarding_completed_at: new Date().toISOString() }).eq("id", user.id);
+  }
 
   const { data: therapist } = isTherapist
     ? await supabase
@@ -274,18 +278,6 @@ export default async function DashboardPage({
               )}
             </div>
           </div>
-
-          {onboardingStrip && (
-            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-forest/5 px-5 py-4">
-              <p className="text-[0.9rem] text-forest">
-                {onboardingStrip.doneCount >= onboardingStrip.totalCount - 2 ? "Ya casi terminas" : "Termina de configurar tu cuenta"}{" "}
-                — {onboardingStrip.doneCount} de {onboardingStrip.totalCount} pasos. Siguiente: {onboardingStrip.nextStep?.label.toLowerCase()}.
-              </p>
-              <Button href="/bienvenida" variant="primary">
-                Continuar
-              </Button>
-            </div>
-          )}
 
           {sinPlan && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">

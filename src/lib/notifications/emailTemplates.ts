@@ -186,6 +186,29 @@ export function appointmentCancelledNotice(params: {
   };
 }
 
+// Confirmación para quien canceló (solicitud o cita): antes solo se avisaba a la
+// otra parte y quien cancelaba se quedaba sin comprobante.
+export function appointmentCancelledConfirmation(params: {
+  recipientName: string;
+  otherPartyName: string;
+  whenLabel: string;
+  isPatient: boolean;
+}) {
+  const { recipientName, otherPartyName, whenLabel, isPatient } = params;
+  return {
+    subject: `Cancelaste tu consulta — ${whenLabel}`,
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${recipientName}</h1>
+      <p>Confirmamos que cancelaste tu consulta con <strong>${otherPartyName}</strong> del <strong>${whenLabel}</strong>. Ya le avisamos.</p>
+      ${
+        isPatient
+          ? `<p>Cuando quieras, puedes volver a agendar desde su perfil en Lemy. Si fue un error, escríbenos a <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a>.</p>`
+          : ""
+      }
+    `),
+  };
+}
+
 export function appointmentRescheduled(params: {
   recipientName: string;
   otherPartyName: string;

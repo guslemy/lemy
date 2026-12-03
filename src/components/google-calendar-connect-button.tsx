@@ -8,12 +8,18 @@ import { GoogleGIcon } from "@/components/google-g-icon";
 // consentimiento de nuevo (prompt=consent) para mandarnos un refresh_token
 // fresco. Mismo mecanismo que google-login-button.tsx, pero pensado para
 // alguien que ya está dentro del dashboard, no para el login inicial.
-export function GoogleCalendarConnectButton({ label }: { label: string }) {
+export function GoogleCalendarConnectButton({
+  label,
+  next = "/dashboard?tab=perfil&perfil_google_reconectado=1",
+}: {
+  label: string;
+  next?: string;
+}) {
   const supabase = createClient();
 
   const handleConnect = async () => {
     const callbackUrl = new URL("/auth/callback", window.location.origin);
-    callbackUrl.searchParams.set("next", "/dashboard?tab=perfil&perfil_google_reconectado=1");
+    callbackUrl.searchParams.set("next", next);
 
     await supabase.auth.signInWithOAuth({
       provider: "google",

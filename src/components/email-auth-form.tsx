@@ -235,20 +235,22 @@ export function EmailAuthForm({ next, startInSignup = false }: { next?: string; 
               : "Crear cuenta"}
       </button>
 
-      <button
-        type="button"
-        onClick={() => {
-          setErrorMsg(null);
-          setMode(mode === "login" ? "signup" : "login");
-        }}
-        className="text-[0.85rem] text-[#7C877F] underline"
-      >
-        {mode === "login"
-          ? "¿Primera vez? Crea tu cuenta"
-          : mode === "forgot"
-            ? "Volver a entrar"
-            : "¿Ya tienes cuenta? Entra"}
-      </button>
+      {mode === "login" ? (
+        <a href="/empezar" className="text-center text-[0.85rem] text-[#7C877F] underline">
+          ¿Primera vez? Crea tu cuenta
+        </a>
+      ) : (
+        <button
+          type="button"
+          onClick={() => {
+            setErrorMsg(null);
+            setMode("login");
+          }}
+          className="text-[0.85rem] text-[#7C877F] underline"
+        >
+          {mode === "forgot" ? "Volver a entrar" : "¿Ya tienes cuenta? Entra"}
+        </button>
+      )}
     </form>
   );
 }

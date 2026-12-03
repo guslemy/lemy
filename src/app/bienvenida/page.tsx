@@ -7,6 +7,21 @@ import { Button } from "@/components/ui/button";
 import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
 import { becomeTherapist } from "@/app/dashboard/actions";
 import { saveOrigin, saveBasicProfile, skipStep, finishOnboarding } from "./actions";
+import { addAvailabilitySlot } from "@/app/dashboard/disponibilidad/actions";
+import { createSubscriptionCheckout } from "@/app/dashboard/suscripcion/actions";
+import { GoogleCalendarConnectButton } from "@/components/google-calendar-connect-button";
+import { GoogleCalendarDisclosure } from "@/components/google-calendar-disclosure";
+import { VerificationDocsForm } from "@/components/verification-docs-form";
+
+const DAY_CHIPS = [
+  { value: 1, label: "Lun" },
+  { value: 2, label: "Mar" },
+  { value: 3, label: "Mié" },
+  { value: 4, label: "Jue" },
+  { value: 5, label: "Vie" },
+  { value: 6, label: "Sáb" },
+  { value: 0, label: "Dom" },
+];
 
 // Asistente de bienvenida (onboarding etapa 1). Todo el progreso se calcula de
 // los datos reales de la cuenta, así que se puede dejar a medias y retomar desde
@@ -105,6 +120,14 @@ export default async function BienvenidaPage({
 
   const state = await getOnboardingState(supabase, user.id);
   if (!state || state.role === "admin") redirect("/dashboard");
+
+  // Documentos de verificación ya subidos (para el paso de verificación).
+  const { data: credRows } = await supabase
+    .from("therapist_credentials")
+    .select("tipo")
+    .eq("therapist_id", user.id)
+    .in("tipo", ["cedula", "identificacion", "titulo"]);
+  const docTypes = new Set((credRows ?? []).map((c) => c.tipo as string));
 
   let body: ReactNode;
   let progress: { done: number; total: number } | null = null;
@@ -225,29 +248,98 @@ export default async function BienvenidaPage({
       );
     } else {
       const copy = STEP_COPY[next.key];
+      let stepBody: ReactNode = null;
+
+      if (next.key === "google") {
+        stepBody = (
+          <>
+            <GoogleCalendarConnectButton label="Conectar Google Calendar" next="/bienvenida" />
+            <GoogleCalendarDisclosure className="mt-3" />
+          </>
+        );
+      } else if (next.key === "disponibilidad") {
+        stepBody = (
+          <form action={addAvailabilitySlot} className="flex flex-col gap-4">
+            <input type="hidden" name="return_to" value="bienvenida" />
+            <div>
+              <p className="mb-2 text-[0.85rem] font-medium text-forest">Días que atiendes</p>
+              <div className="flex flex-wrap gap-2">
+                {DAY_CHIPS.map((d) => (
+                  <label
+                    key={d.value}
+                    className="cursor-pointer rounded-full border border-line px-4 py-1.5 text-[0.85rem] text-[#3E4B44] has-[:checked]:border-forest has-[:checked]:bg-forest has-[:checked]:text-sage-white"
+                  >
+                    <input type="checkbox" name="day_of_week" value={d.value} className="sr-only" />
+                    {d.label}
+                  </label>
+                ))}
+              </div>
+            </div>
+            <div className="flex flex-wrap gap-4">
+              <label className="text-[0.85rem] font-medium text-forest">
+                Desde
+                <input type="time" name="start_time" required defaultValue="09:00" className="input-lemy mt-1.5 block" />
+              </label>
+              <label className="text-[0.85rem] font-medium text-forest">
+                Hasta
+                <input type="time" name="end_time" required defaultValue="17:00" className="input-lemy mt-1.5 block" />
+              </label>
+            </div>
+            <Button type="submit" variant="primary" className="self-start">
+              Guardar mi disponibilidad
+            </Button>
+            <p className="text-[0.8rem] text-[#8B978F]">
+              Después podrás agregar más bloques, vacaciones y descansos desde tu panel.
+            </p>
+          </form>
+        );
+      } else if (next.key === "plan") {
+        stepBody = (
+          <div className="flex flex-wrap gap-3">
+            <form action={createSubscriptionCheckout}>
+              <input type="hidden" name="return_to" value="bienvenida" />
+              <input type="hidden" name="plan" value="base" />
+              <Button type="submit" variant="primary">
+                Plan Empieza
+              </Button>
+            </form>
+            <form action={createSubscriptionCheckout}>
+              <input type="hidden" name="return_to" value="bienvenida" />
+              <input type="hidden" name="plan" value="plus" />
+              <Button type="submit" variant="ghost">
+                Plan Gestiona
+              </Button>
+            </form>
+          </div>
+        );
+      } else if (next.key === "verificacion") {
+        stepBody = (
+          <VerificationDocsForm
+            userId={user.id}
+            hasCedula={docTypes.has("cedula")}
+            hasIdentificacion={docTypes.has("identificacion")}
+            hasTitulo={docTypes.has("titulo")}
+            returnTo="bienvenida"
+          />
+        );
+      }
+
       body = (
         <Card>
           <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
             {state.doneCount >= state.totalCount - 2 ? "Ya casi terminas" : "Siguiente paso"}
           </p>
           <h2 className="mt-2 text-[1.3rem] text-forest">{copy.title}</h2>
-          <p className="mt-2 text-[0.92rem] text-[#42504A]">{copy.text}</p>
-          <div className="mt-5 flex flex-wrap items-center gap-3">
-            <Button href={copy.href} variant="primary">
-              {copy.cta}
-            </Button>
-            {next.optional && (
-              <form action={skipStep}>
-                <input type="hidden" name="step" value={next.key} />
-                <button type="submit" className="text-[0.85rem] text-[#7C877F] underline">
-                  Omitir por ahora
-                </button>
-              </form>
-            )}
-          </div>
-          <p className="mt-4 text-[0.8rem] text-[#8B978F]">
-            Al terminar, regresa aquí (verás un aviso arriba en tu panel) para continuar con lo que falte.
-          </p>
+          <p className="mt-2 mb-5 text-[0.92rem] text-[#42504A]">{copy.text}</p>
+          {stepBody}
+          {next.optional && (
+            <form action={skipStep} className="mt-4">
+              <input type="hidden" name="step" value={next.key} />
+              <button type="submit" className="text-[0.85rem] text-[#7C877F] underline">
+                Omitir por ahora
+              </button>
+            </form>
+          )}
         </Card>
       );
     }
@@ -277,17 +369,14 @@ export default async function BienvenidaPage({
           )}
           {error && (
             <p className="mt-5 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.88rem] text-rose-deep">
-              Completa todos los campos para continuar.
+              {error === "horario"
+                ? "Elige al menos un día y revisa que la hora de inicio sea antes que la de fin."
+                : error === "documentos"
+                  ? "No pudimos registrar tus documentos. Revisa que sean PDF o imagen (máx. 8 MB) y vuelve a intentar."
+                  : "Completa todos los campos para continuar."}
             </p>
           )}
           <div className="text-left">{body}</div>
-          {state.role === "therapist" && state.nextStep && !state.blocking && (
-            <form action={finishOnboarding} className="mt-6">
-              <button type="submit" className="text-[0.85rem] text-[#7C877F] underline">
-                Terminar después e ir a mi panel
-              </button>
-            </form>
-          )}
         </div>
       </main>
       <SiteFooter />

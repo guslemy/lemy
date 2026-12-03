@@ -25,11 +25,13 @@ export function VerificationDocsForm({
   hasCedula,
   hasIdentificacion,
   hasTitulo,
+  returnTo,
 }: {
   userId: string;
   hasCedula: boolean;
   hasIdentificacion: boolean;
   hasTitulo: boolean;
+  returnTo?: "bienvenida";
 }) {
   const [error, setError] = useState<string | null>(null);
   const [sending, setSending] = useState(false);
@@ -94,7 +96,7 @@ export function VerificationDocsForm({
       }
 
       // Registra las rutas y manda el aviso al equipo. Redirige al terminar.
-      await saveVerificationDocuments(paths);
+      await saveVerificationDocuments(paths, returnTo);
     } catch (err) {
       // El redirect() de una Server Action llega como una excepción especial
       // de Next.js que NO debe tratarse como error.

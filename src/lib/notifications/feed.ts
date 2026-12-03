@@ -122,6 +122,8 @@ export async function getNotificationFeed(
         return `Confirmaste la cita del ${when} con ${patientName}.`;
       case "appointment_cancelled":
         return `Se canceló una cita${when ? ` del ${when}` : ""}.`;
+      case "appointment_cancelled_confirmation":
+        return `Cancelaste tu consulta${when ? ` del ${when}` : ""}.`;
       case "appointment_rescheduled":
         return `Tu cita con ${therapistName} cambió de horario${when ? ` — ahora es ${when}` : ""}.`;
       default:

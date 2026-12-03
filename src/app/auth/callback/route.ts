@@ -16,6 +16,28 @@ export async function GET(request: NextRequest) {
     const { data, error } = await supabase.auth.exchangeCodeForSession(code);
 
     if (!error && data.user) {
+      // (2026-12-03) "Iniciar sesión" con Google desde un login simple NO debe
+      // crear cuentas: si Google acaba de crear una cuenta nueva y la persona no
+      // venía de un registro (sin `next`: /empezar, "Crear mi perfil" o una
+      // reserva siempre lo traen), se borra esa cuenta recién creada y se le
+      // manda a /empezar a elegir su camino. Se hace antes de crear el perfil o
+      // guardar tokens, así que no queda nada.
+      const createdMs = new Date(data.user.created_at).getTime();
+      const lastSignInMs = new Date(data.user.last_sign_in_at ?? data.user.created_at).getTime();
+      const isBrandNew = Date.now() - createdMs < 2 * 60 * 1000 && lastSignInMs - createdMs < 15 * 1000;
+      const hasRegistrationIntent = searchParams.has("next") && searchParams.get("next") !== "/dashboard";
+      if (isBrandNew && !hasRegistrationIntent) {
+        try {
+          const service = createServiceClient();
+          await service.from("profiles").delete().eq("id", data.user.id);
+          await service.auth.admin.deleteUser(data.user.id);
+        } catch (err) {
+          console.error("No se pudo borrar la cuenta nueva creada desde un login simple:", err);
+        }
+        await supabase.auth.signOut();
+        return NextResponse.redirect(`${origin}/empezar?sin_cuenta=1`);
+      }
+
       await ensureProfile(supabase, data.user);
 
       // Cuenta desactivada desde /dashboard/admin (item 2 del panel de

@@ -32,9 +32,11 @@ export async function addAvailabilitySlot(formData: FormData) {
   ].filter((d) => Number.isInteger(d) && d >= 0 && d <= 6);
   const start_time = String(formData.get("start_time") || "");
   const end_time = String(formData.get("end_time") || "");
+  // Desde el asistente de bienvenida se regresa ahí, no al panel.
+  const fromWizard = formData.get("return_to") === "bienvenida";
 
   if (days.length === 0 || !start_time || !end_time || start_time >= end_time) {
-    redirect("/dashboard?tab=disponibilidad&disp_error=1");
+    redirect(fromWizard ? "/bienvenida?error=horario" : "/dashboard?tab=disponibilidad&disp_error=1");
   }
 
   // Horas como "HH:MM" para poder comparar texto contra texto (la base de
@@ -79,7 +81,7 @@ export async function addAvailabilitySlot(formData: FormData) {
       userId: user.id,
       error: insertError.message,
     });
-    redirect("/dashboard?tab=disponibilidad&disp_error=guardar");
+    redirect(fromWizard ? "/bienvenida?error=horario" : "/dashboard?tab=disponibilidad&disp_error=guardar");
   }
 
   if (conflictIds.length > 0) {
@@ -97,7 +99,7 @@ export async function addAvailabilitySlot(formData: FormData) {
   }
 
   revalidatePath("/dashboard");
-  redirect("/dashboard?tab=disponibilidad&disp_guardado=1");
+  redirect(fromWizard ? "/bienvenida" : "/dashboard?tab=disponibilidad&disp_guardado=1");
 }
 
 export async function deleteAvailabilitySlot(formData: FormData) {

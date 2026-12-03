@@ -44,6 +44,7 @@ export async function createSubscriptionCheckout(formData: FormData) {
   const stripe = getStripe();
   const { supabase, user } = await requireTherapist();
   const plan = String(formData.get("plan") || "base") === "plus" ? "plus" : "base";
+  const fromWizard = formData.get("return_to") === "bienvenida";
   const priceId = plan === "plus" ? STRIPE_PRICE_PLUS : STRIPE_PRICE_BASE;
 
   const { data: therapist } = await supabase
@@ -83,8 +84,9 @@ export async function createSubscriptionCheckout(formData: FormData) {
     customer: customerId,
     line_items: [{ price: priceId, quantity: 1 }],
     discounts,
-    success_url: `${base}/dashboard?tab=suscripcion&sus_ok=1`,
-    cancel_url: `${base}/dashboard?tab=suscripcion&sus_cancelado=1`,
+    // Desde el asistente de bienvenida se regresa ahí, no al panel.
+    success_url: fromWizard ? `${base}/bienvenida` : `${base}/dashboard?tab=suscripcion&sus_ok=1`,
+    cancel_url: fromWizard ? `${base}/bienvenida` : `${base}/dashboard?tab=suscripcion&sus_cancelado=1`,
     metadata: { lemy_user_id: user.id, plan },
     subscription_data: { metadata: { lemy_user_id: user.id, plan } },
   });

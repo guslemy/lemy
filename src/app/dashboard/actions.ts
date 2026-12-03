@@ -408,7 +408,9 @@ type DocTipo = (typeof DOC_TIPOS)[number];
 // subidas, las valida y registra. Además ya no hace falta volver a subir un
 // documento que ya estaba guardado: solo se reemplazan los que vienen en
 // `paths`.
-export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, string>>) {
+export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, string>>, returnTo?: "bienvenida") {
+  // Desde el asistente de bienvenida se regresa ahí (errores incluidos), no al panel.
+  const errUrl = (code: string) => (returnTo ? `/bienvenida?error=documentos` : `/dashboard?tab=perfil&perfil_error=${code}`);
   const supabase = await createClient();
   const {
     data: { user },
@@ -424,7 +426,7 @@ export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, s
   // Defensivo: la UI ya oculta este formulario si está verificado, pero por
   // si acaso alguien lo manda igual (formulario viejo en caché, etc.).
   if (therapist?.verification_status === "verified") {
-    redirect("/dashboard?tab=perfil&perfil_error=verificado_bloqueado");
+    redirect(errUrl("verificado_bloqueado"));
   }
 
   // Cada ruta tiene que ser exactamente "<mi id>/<tipo>.<extensión>" — así
@@ -434,7 +436,7 @@ export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, s
     const p = paths[tipo];
     if (!p) continue;
     if (!new RegExp(`^${user.id}/${tipo}\\.[a-z0-9]{1,5}$`).test(p)) {
-      redirect("/dashboard?tab=perfil&perfil_error=documento_invalido");
+      redirect(errUrl("documento_invalido"));
     }
     newPaths[tipo] = p;
   }
@@ -447,10 +449,10 @@ export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, s
   const existingByTipo = new Map((existing ?? []).map((c) => [c.tipo as string, c.documento_url as string]));
 
   if (!newPaths.cedula && !existingByTipo.has("cedula")) {
-    redirect("/dashboard?tab=perfil&perfil_error=documento_faltante_cedula");
+    redirect(errUrl("documento_faltante_cedula"));
   }
   if (!newPaths.identificacion && !existingByTipo.has("identificacion")) {
-    redirect("/dashboard?tab=perfil&perfil_error=documento_faltante_identificacion");
+    redirect(errUrl("documento_faltante_identificacion"));
   }
 
   // Confirma que los archivos que dicen haber subido sí existen en Storage.
@@ -458,7 +460,7 @@ export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, s
     const { data: files } = await supabase.storage.from("therapist-documents").list(user.id);
     const names = new Set((files ?? []).map((f) => `${user.id}/${f.name}`));
     for (const p of Object.values(newPaths)) {
-      if (!names.has(p)) redirect("/dashboard?tab=perfil&perfil_error=documento");
+      if (!names.has(p)) redirect(errUrl("documento"));
     }
   }
 
@@ -518,5 +520,5 @@ export async function saveVerificationDocuments(paths: Partial<Record<DocTipo, s
   }
 
   revalidatePath("/dashboard");
-  redirect("/dashboard?tab=perfil&perfil_documentos_guardados=1");
+  redirect(returnTo ? "/bienvenida" : "/dashboard?tab=perfil&perfil_documentos_guardados=1");
 }

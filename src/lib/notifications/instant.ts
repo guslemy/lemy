@@ -9,12 +9,14 @@
 
 import { createServiceClient } from "@/lib/supabase/service";
 import { dispatch, emailOf, normalizePhone, phonesById } from "./engine";
+import { uuidFromString } from "./ids";
 import { buildIcsEvent } from "@/lib/ics";
 import {
   appointmentRequestedTherapist,
   appointmentRequestedPatient,
   appointmentConfirmed,
   appointmentCancelledNotice,
+  appointmentCancelledConfirmation,
   appointmentRescheduled,
   appointmentProposedByTherapist,
   appointmentAcceptedByPatient,
@@ -266,6 +268,27 @@ export async function notifyAppointmentCancelled({
       html,
       whatsappTemplate: "lemy_appointment_cancelled",
       whatsappParams: [recipientName, otherPartyName, whenLabel],
+    });
+
+    // Confirmación para quien canceló (solo correo).
+    const cancellerId = cancelledBy === "therapist" ? therapistId : patientId;
+    const [cancellerEmail] = await Promise.all([emailOf(supabase, cancellerId)]);
+    const conf = appointmentCancelledConfirmation({
+      recipientName: cancelledBy === "therapist" ? therapistName : patientName,
+      otherPartyName: cancelledBy === "therapist" ? patientName : therapistName,
+      whenLabel,
+      isPatient: cancelledBy === "patient",
+    });
+    await dispatch({
+      supabase,
+      type: "appointment_cancelled_confirmation",
+      relatedId: uuidFromString(`cancel-confirm-${appointmentId}`),
+      recipientId: cancellerId,
+      email: cancellerEmail,
+      phone: null,
+      subject: conf.subject,
+      html: conf.html,
+      emailOnly: true,
     });
   } catch (err) {
     console.error("Error notificando cancelación de cita:", err);

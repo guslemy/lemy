@@ -82,8 +82,10 @@ export async function getOnboardingState(supabase: SupabaseClient, userId: strin
     },
   ];
 
-  const blocking = !completed && !(steps[0].done && steps[1].done);
   const nextStep = steps.find((s) => !s.done) ?? null;
+  // El terapeuta no puede salirse del asistente hasta terminar todos los pasos
+  // (los opcionales se pueden omitir dentro del propio asistente).
+  const blocking = !completed && nextStep !== null;
 
   return {
     completed,

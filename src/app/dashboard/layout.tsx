@@ -1,4 +1,6 @@
+import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
+import { getOnboardingState } from "@/lib/onboarding";
 import { getPatientInfoMap } from "@/lib/patient-info";
 import { AttendanceGate } from "@/components/attendance-gate";
 import { markSessionCompleted, markNoShowTherapist, rescheduleAppointment } from "./citas/actions";
@@ -26,6 +28,10 @@ export default async function DashboardLayout({ children }: { children: React.Re
       .maybeSingle();
 
     if (profile?.role === "therapist") {
+      // El terapeuta no puede usar ninguna pantalla del panel sin terminar el
+      // onboarding (cubre también /dashboard/pacientes, etc.).
+      const onboarding = await getOnboardingState(supabase, user.id);
+      if (onboarding?.blocking) redirect("/bienvenida");
       gateItem = await buildGateItem(supabase, user.id);
     }
   }
