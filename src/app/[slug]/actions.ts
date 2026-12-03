@@ -8,6 +8,7 @@ import { requestAppointmentForUser } from "@/lib/appointments";
 import { startAppointmentCheckout } from "@/lib/appointment-checkout";
 import { hasCompleteProfile } from "@/lib/supabase/profile-completeness";
 import { notifyAppointmentRequested } from "@/lib/notifications/instant";
+import { getOnboardingState } from "@/lib/onboarding";
 
 // Solicitud de reserva por parte del paciente. Si el terapeuta tiene Stripe
 // Connect activo, la cita se crea en "pending_payment" y de inmediato se
@@ -71,6 +72,21 @@ export async function requestAppointment(formData: FormData) {
       ...(therapistServiceId ? { next_service_id: therapistServiceId } : {}),
     });
     redirect(`/completar-perfil?${params.toString()}`);
+  }
+
+  // Onboarding obligatorio: nadie reserva sin haberlo terminado. Se valida aquí
+  // (en el servidor) y no solo en las pantallas, para que no se pueda saltar
+  // volviendo directo al perfil del terapeuta.
+  const onboarding = await getOnboardingState(supabase, user.id);
+  if (onboarding?.blocking) {
+    const resume = new URLSearchParams({
+      slug: therapistSlug,
+      scheduled_at: scheduledAt,
+      modality,
+      payment_method: paymentMethod,
+      ...(therapistServiceId ? { service_id: therapistServiceId } : {}),
+    });
+    redirect(`/bienvenida?next=${encodeURIComponent(`/reservar/continuar?${resume.toString()}`)}`);
   }
 
   await ensurePatientShell(supabase, user.id);
