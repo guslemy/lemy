@@ -1,5 +1,5 @@
 import type { SupabaseClient } from "@supabase/supabase-js";
-import { getResendClient, NOTIFICATIONS_FROM_EMAIL, isResendConfigured } from "@/lib/resend";
+import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { patientInvitation } from "@/lib/notifications/import-templates";
 
 // Envío de invitaciones a pacientes importados, en tandas.
@@ -88,6 +88,7 @@ export async function processPatientInvitations(supabase: SupabaseClient): Promi
 
       await getResendClient().emails.send({
         from: NOTIFICATIONS_FROM_EMAIL,
+        replyTo: NOTIFICATIONS_REPLY_TO,
         to: inv.email as string,
         subject: tpl.subject,
         html: tpl.html,

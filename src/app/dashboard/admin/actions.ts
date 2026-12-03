@@ -10,7 +10,7 @@ import { scheduleCancelAtPeriodEnd } from "@/lib/subscription-control";
 import { cancelFutureAppointmentsForArchivedTherapist } from "@/lib/archive-therapist";
 import { logAdminAction } from "@/lib/admin-audit";
 import { dispatch, emailOf } from "@/lib/notifications/engine";
-import { verificationRejected, verificationApproved, accountDeactivated } from "@/lib/notifications/emailTemplates";
+import { verificationRejected, verificationApproved, accountDeactivated, accountReactivated } from "@/lib/notifications/emailTemplates";
 
 async function requireAdmin() {
   const supabase = await createClient();
@@ -146,6 +146,30 @@ export async function reactivateUser(formData: FormData) {
   const serviceClient = createServiceClient();
   await serviceClient.from("profiles").update({ deactivated_at: null }).eq("id", targetId);
   await logAdminAction({ actorId: user.id, action: "reactivate_user", targetId });
+
+  // Aviso por correo (mejor esfuerzo). relatedId aleatorio: se avisa cada vez.
+  try {
+    const { data: target } = await serviceClient.from("profiles").select("role, full_name").eq("id", targetId).maybeSingle();
+    const { data: t } = await serviceClient.from("therapists").select("display_name").eq("id", targetId).maybeSingle();
+    const email = await emailOf(serviceClient, targetId);
+    const { subject, html } = accountReactivated({
+      name: (t?.display_name as string | undefined) ?? (target?.full_name as string | undefined) ?? "",
+      isTherapist: target?.role === "therapist",
+    });
+    await dispatch({
+      supabase: serviceClient,
+      type: "account_reactivated",
+      relatedId: randomUUID(),
+      recipientId: targetId,
+      email,
+      phone: null,
+      subject,
+      html,
+      emailOnly: true,
+    });
+  } catch (err) {
+    console.error(`Error mandando el aviso de reactivación a ${targetId}:`, err);
+  }
 
   revalidatePath("/dashboard/admin");
   redirect("/dashboard/admin?tab=usuarios&reactivado=1");

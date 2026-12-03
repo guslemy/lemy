@@ -13,6 +13,9 @@ export function getResendClient(): Resend {
   return _resend;
 }
 
+// Las respuestas a los correos automáticos llegan a la bandeja del equipo.
+export const NOTIFICATIONS_REPLY_TO = process.env.NOTIFICATIONS_REPLY_TO || "hola@lemy.mx";
+
 export const NOTIFICATIONS_FROM_EMAIL =
   process.env.NOTIFICATIONS_FROM_EMAIL || "Lemy <notificaciones@lemy.mx>";
 

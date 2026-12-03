@@ -3,7 +3,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
 import { verifyCheckoutSessionPaid } from "@/lib/appointment-checkout";
 import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
-import { getResendClient, NOTIFICATIONS_FROM_EMAIL, isResendConfigured } from "@/lib/resend";
+import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { processPatientInvitations } from "@/lib/patient-invitations";
 import { sendWhatsAppTemplate, isWhatsAppConfigured, WhatsAppNotConfiguredError } from "@/lib/whatsapp";
 import { sendPushToUser } from "@/lib/webpush";
@@ -64,12 +64,14 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "account_closed_therapist",
   "account_closed_patient",
   "account_deactivated",
+  "account_reactivated",
   "subscription_cancel_scheduled",
   "appointment_cancelled_therapist_archived",
   "subscription_ended",
   "subscription_ended_payment_failed",
   "subscription_payment_failed",
   "reconciliation_alert", // alerta interna para admins
+  "verification_pending_nudge", // alerta interna para admins
   "subscription_cancel_reminder", // aviso previo al corte de un plan ya cancelado
   // (2026-12) Criterio: es esencial todo lo transaccional, de estado de la
   // cuenta, de cobros o que afecte si el perfil se ve o no; sin ese aviso la
@@ -352,6 +354,7 @@ export async function dispatch(input: DispatchInput) {
     try {
       await getResendClient().emails.send({
         from: NOTIFICATIONS_FROM_EMAIL,
+        replyTo: NOTIFICATIONS_REPLY_TO,
         to: email,
         subject,
         html,

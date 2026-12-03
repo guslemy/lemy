@@ -7,13 +7,12 @@ import { readOrigenInBrowser } from "@/lib/origen-registro";
 
 // Login alterno para quien no tiene (o no quiere usar) cuenta de Google —
 // funciona con cualquier proveedor de correo (Hotmail, Outlook, Yahoo, etc.).
-export function EmailAuthForm({ next }: { next?: string }) {
-  const [mode, setMode] = useState<"login" | "signup" | "forgot">("login");
+export function EmailAuthForm({ next, startInSignup = false }: { next?: string; startInSignup?: boolean }) {
+  const [mode, setMode] = useState<"login" | "signup" | "forgot">(startInSignup ? "signup" : "login");
   const [email, setEmail] = useState("");
   const [password, setPassword] = useState("");
   const [fullName, setFullName] = useState("");
   const [phone, setPhone] = useState("");
-  const [howHeard, setHowHeard] = useState("");
   const [whatsappOptIn, setWhatsappOptIn] = useState(false);
   const [status, setStatus] = useState<"idle" | "loading" | "check-email" | "reset-sent">("idle");
   const [errorMsg, setErrorMsg] = useState<string | null>(null);
@@ -112,7 +111,6 @@ export function EmailAuthForm({ next }: { next?: string }) {
           data: {
             full_name: fullName.trim(),
             phone: phone.trim(),
-            how_heard_about_lemy: howHeard || null,
             whatsapp_opt_in: whatsappOptIn,
             ...(origen ? { origen } : {}),
           },
@@ -131,7 +129,7 @@ export function EmailAuthForm({ next }: { next?: string }) {
     return (
       <p className="max-w-sm text-center text-[0.9rem] text-[#3E4B44]">
         Te mandamos un correo a <strong className="text-forest">{email}</strong>. Ábrelo y dale
-        clic al link para activar tu cuenta.
+        clic al link para activar tu cuenta. Si no lo ves en unos minutos, revisa tu carpeta de spam.
       </p>
     );
   }
@@ -184,22 +182,8 @@ export function EmailAuthForm({ next }: { next?: string }) {
               (próximamente). Puedo darme de baja cuando quiera.
             </span>
           </label>
-          <select
-            value={howHeard}
-            onChange={(e) => setHowHeard(e.target.value)}
-            className="input-lemy text-[#5A665F]"
-          >
-            <option value="">¿Cómo te enteraste de Lemy? (opcional)</option>
-            <option value="Búsqueda en Google / internet">Búsqueda en Google / internet</option>
-            <option value="Instagram / redes sociales">Instagram / redes sociales</option>
-            <option value="Recomendación de un(a) amigo(a) o familiar">
-              Recomendación de un(a) amigo(a) o familiar
-            </option>
-            <option value="Recomendación de otro profesional de salud">
-              Recomendación de otro profesional de salud
-            </option>
-            <option value="Otro">Otro</option>
-          </select>
+          {/* "¿Cómo te enteraste?" ahora es una pregunta obligatoria del asistente de
+              bienvenida (/bienvenida), no de este formulario. */}
         </>
       )}
       <input

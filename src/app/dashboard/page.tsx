@@ -19,6 +19,7 @@ import { ProfileHiddenDialog } from "@/components/profile-hidden-dialog";
 import { PaymentGraceDialog } from "@/components/payment-grace-dialog";
 import { graceDaysLeft } from "@/lib/subscription-grace";
 import { becomeTherapist } from "./actions";
+import { getOnboardingState } from "@/lib/onboarding";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 
 // Bifurca por rol. Admin va a /dashboard/admin (su propio panel con
@@ -89,6 +90,15 @@ export default async function DashboardPage({
   // saltársela (2026-08-14, ver project_lemy_dashboard_admin_redirect_pending
   // en memoria — ya confirmado, este redirect lo resuelve).
   if (isAdmin) redirect("/dashboard/admin");
+
+  // Onboarding obligatorio: cuentas nuevas pasan primero por /bienvenida. No se
+  // interrumpe si la persona viene de una acción con aviso (p. ej. una reserva
+  // recién hecha): ahí se le deja ver su panel.
+  const onboarding = await getOnboardingState(supabase, user.id);
+  const hasActionFlash = Object.keys(sp).some((k) => k !== "tab" && Boolean(sp[k]));
+  if (onboarding?.blocking && !hasActionFlash) redirect("/bienvenida");
+  const onboardingStrip =
+    onboarding && onboarding.role === "therapist" && onboarding.nextStep && !onboarding.blocking ? onboarding : null;
 
   const { data: therapist } = isTherapist
     ? await supabase
@@ -264,6 +274,18 @@ export default async function DashboardPage({
               )}
             </div>
           </div>
+
+          {onboardingStrip && (
+            <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-forest/5 px-5 py-4">
+              <p className="text-[0.9rem] text-forest">
+                {onboardingStrip.doneCount >= onboardingStrip.totalCount - 2 ? "Ya casi terminas" : "Termina de configurar tu cuenta"}{" "}
+                — {onboardingStrip.doneCount} de {onboardingStrip.totalCount} pasos. Siguiente: {onboardingStrip.nextStep?.label.toLowerCase()}.
+              </p>
+              <Button href="/bienvenida" variant="primary">
+                Continuar
+              </Button>
+            </div>
+          )}
 
           {sinPlan && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">

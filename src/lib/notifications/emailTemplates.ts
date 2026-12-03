@@ -35,7 +35,7 @@ export function wrap(bodyHtml: string) {
         <td style="padding: 8px 32px 28px;">
           <div style="border-top: 1px solid #E4E9DF; padding-top: 18px;">
             <p style="margin: 0; font-size: 13px; color: #8B978F;">— El equipo de Lemy</p>
-            <p style="margin: 6px 0 0; font-size: 12px; color: #B7C0BA;">Este es un correo automático, no respondas a este mensaje. Si necesitas ayuda, escríbenos a <a href="mailto:hola@lemy.mx" style="color: #8B978F;">hola@lemy.mx</a>.</p>
+            <p style="margin: 6px 0 0; font-size: 12px; color: #B7C0BA;">Este es un correo automático. Si necesitas ayuda, responde a este mensaje o escríbenos a <a href="mailto:hola@lemy.mx" style="color: #8B978F;">hola@lemy.mx</a>.</p>
           </div>
         </td>
       </tr>
@@ -414,6 +414,25 @@ export function accountDeactivated(params: { name: string; isTherapist: boolean 
     html: wrap(`
       <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
       <p>Hemos desactivado ${what}. Si crees que es un error, contáctanos en <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a>.</p>
+    `),
+  };
+}
+
+// Aviso cuando el equipo reactiva una cuenta archivada. Para terapeutas aclara
+// que el perfil vuelve oculto hasta que renueven su plan.
+export function accountReactivated(params: { name: string; isTherapist: boolean }) {
+  const { name, isTherapist } = params;
+  return {
+    subject: "Hemos reactivado tu cuenta en Lemy",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Hemos reactivado tu cuenta en Lemy: ya puedes volver a entrar con tu correo de siempre y toda tu información sigue ahí.</p>
+      ${
+        isTherapist
+          ? `<p>Tu perfil volverá a aparecer en el buscador cuando renueves tu plan desde la pestaña Suscripción; mientras tanto permanece oculto.</p>`
+          : ""
+      }
+      <p>Si tienes dudas, escríbenos a <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a>.</p>
     `),
   };
 }

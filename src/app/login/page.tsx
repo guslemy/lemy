@@ -18,9 +18,12 @@ import { EmailAuthForm } from "@/components/email-auth-form";
 export default async function LoginPage({
   searchParams,
 }: {
-  searchParams: Promise<{ next?: string; flujo?: string; cuenta_cerrada?: string; desactivada?: string }>;
+  searchParams: Promise<{ next?: string; flujo?: string; cuenta_cerrada?: string; desactivada?: string; modo?: string }>;
 }) {
-  const { next, flujo, cuenta_cerrada, desactivada } = await searchParams;
+  const { next: nextParam, flujo, cuenta_cerrada, desactivada, modo } = await searchParams;
+  // Quien llega desde "Crear mi perfil" ya dijo que es terapeuta: se le salta la
+  // pregunta de rol en el asistente de bienvenida.
+  const next = nextParam ?? (flujo === "terapeuta" ? "/bienvenida?rol=terapeuta" : undefined);
 
   // Si ya hay sesión iniciada, no tiene sentido mostrar el login: se manda a
   // donde iba (`next`) o al dashboard. Pasa, por ejemplo, con alguien que ya
@@ -106,7 +109,7 @@ export default async function LoginPage({
               <div className="h-px flex-1 bg-line" />
             </div>
 
-            <EmailAuthForm next={next} />
+            <EmailAuthForm next={next} startInSignup={modo === "registro" || flujo === "terapeuta"} />
           </div>
 
           <p className="mx-auto mt-6 max-w-sm text-center text-[0.78rem] text-[#7C877F]">

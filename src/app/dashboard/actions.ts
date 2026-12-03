@@ -32,7 +32,9 @@ function normalizeUrl(raw: string): string | null {
 // da 15 días de prueba gratis, y si es de los primeros 30 en activarse lo
 // marca como "fundador" (30% de descuento 3 meses + precio bloqueado 1 año,
 // cuando se suscriba).
-export async function becomeTherapist() {
+export async function becomeTherapist(formData?: FormData) {
+  // Desde el asistente de bienvenida se regresa ahí en vez de al panel.
+  const fromWizard = formData?.get("return_to") === "bienvenida";
   const supabase = await createClient();
   const {
     data: { user },
@@ -115,7 +117,7 @@ export async function becomeTherapist() {
   }
 
   revalidatePath("/dashboard");
-  redirect("/dashboard?tab=perfil");
+  redirect(fromWizard ? "/bienvenida" : "/dashboard?tab=perfil");
 }
 
 const MAX_PHOTO_BYTES = 5 * 1024 * 1024;
