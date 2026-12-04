@@ -902,6 +902,59 @@ export function googleCalendarReconnectNeeded(params: { name: string }) {
   };
 }
 
+export function googleEventDeleted(params: { name: string; patientName: string; whenLabel: string }) {
+  const { name, patientName, whenLabel } = params;
+  return {
+    subject: "Borraste en Google una cita que sigue activa en Lemy",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Vimos que borraste en Google Calendar el evento de tu cita con <strong>${patientName}</strong> (${whenLabel}). En Lemy la cita sigue activa y el paciente no ha recibido ningún aviso.</p>
+      <p>Para evitar cancelaciones por accidente (si el paciente pagó con tarjeta, tu cancelación implica un reembolso completo), te pedimos decidir: puedes cancelarla desde Lemy (le avisamos al paciente) o conservarla.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Revisar mi cita →</a></p>
+    `),
+  };
+}
+
+export function googleMoveConflict(params: { name: string; patientName: string; whenLabel: string }) {
+  const { name, patientName, whenLabel } = params;
+  return {
+    subject: "No pudimos mover tu cita: el nuevo horario ya está ocupado",
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Moviste en Google Calendar la cita con <strong>${patientName}</strong> a ${whenLabel}, pero en Lemy ya tienes otra cita en ese horario. Dejamos la cita en su hora original y regresamos el evento de Google a esa hora.</p>
+      <p>Si quieres cambiarla, hazlo desde Lemy y avisamos al paciente.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ir a mis citas →</a></p>
+    `),
+  };
+}
+
+// Correos de la prueba (días 3, 7 y 12): cada uno presenta una función de Gestiona.
+export function trialUpsell(params: { name: string; stage: 1 | 2 | 3 }) {
+  const { name, stage } = params;
+  const copy = {
+    1: {
+      subject: "Cobra tus consultas al agendar, sin perseguir pagos",
+      body: "Con <strong>Gestiona</strong> tu paciente paga con tarjeta al reservar y tú recibes el depósito en tu banco en unos 3 días (el primero puede tardar ~7). Lemy se encarga de los reembolsos por ti. Menos mensajes de “¿ya pagaste?” y menos citas en las que no llegan.",
+    },
+    2: {
+      subject: "Tu agenda y tus notas, todo en un solo lugar",
+      body: "Con <strong>Gestiona</strong> llevas el expediente y las notas de cada paciente en Lemy, y tu Google Calendar queda sincronizado en ambos sentidos: si mueves una cita desde Google, Lemy la reprograma y avisa a tu paciente.",
+    },
+    3: {
+      subject: "Tu prueba termina pronto: elige tu plan sin pagar hoy",
+      body: "Tu prueba termina en unos días. Si eliges <strong>Gestiona</strong> ahora, no se te cobra nada hasta que termine tu prueba, y puedes cancelar antes sin costo. Así no pierdes nada de lo que ya configuraste.",
+    },
+  }[stage];
+  return {
+    subject: copy.subject,
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>${copy.body}</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver los planes →</a></p>
+    `),
+  };
+}
+
 // Alerta interna al equipo de Lemy (no pasa por dispatch(): el destinatario
 // es la bandeja del equipo, notificaciones@lemy.mx — a petición de Gustavo,
 // no un perfil de usuario dentro de la plataforma — así que no tiene

@@ -90,6 +90,8 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "profile_hidden_unverified",
   "verification_approved",
   "verification_rejected",
+  "google_event_deleted", // decisión pendiente sobre una cita
+  "google_move_conflict",
   "google_calendar_reconnect_needed", // si no, las citas dejan de sincronizarse
   // No-show: igual que una cancelación, el paciente necesita enterarse de
   // que su cita quedó marcada así sí o sí (2026-09-27).

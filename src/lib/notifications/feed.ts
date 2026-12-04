@@ -178,6 +178,14 @@ export async function getNotificationFeed(
         return "¡Tu perfil fue verificado!";
       case "verification_rejected":
         return "Revisamos tus documentos y necesitamos que los corrijas.";
+      case "trial_upsell_1":
+      case "trial_upsell_2":
+      case "trial_upsell_3":
+        return "Conoce lo que incluye Gestiona.";
+      case "google_event_deleted":
+        return "Borraste en Google una cita que sigue activa en Lemy. Decide qué hacer.";
+      case "google_move_conflict":
+        return "No pudimos mover una cita desde Google: el horario ya estaba ocupado.";
       case "google_calendar_reconnect_needed":
         return "Vuelve a conectar tu Google Calendar para que tus citas se sincronicen.";
       case "card_payment_receipt_patient":

@@ -440,3 +440,19 @@ export async function rescheduleAppointment(formData: FormData) {
   revalidatePath("/dashboard");
   redirect("/dashboard?tab=citas&citas_reagendado=1");
 }
+
+// El terapeuta borró el evento en Google pero decide conservar la cita en Lemy.
+// Se desvincula del evento (ya no existe) y se quita el aviso.
+export async function keepAppointmentAfterGoogleDelete(formData: FormData) {
+  const { supabase, user } = await requireTherapist();
+  const appointmentId = String(formData.get("appointment_id") || "");
+  if (appointmentId) {
+    await supabase
+      .from("appointments")
+      .update({ google_event_deleted_at: null, google_calendar_event_id: null })
+      .eq("id", appointmentId)
+      .eq("therapist_id", user.id);
+  }
+  revalidatePath("/dashboard");
+  redirect("/dashboard?tab=citas");
+}

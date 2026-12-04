@@ -3,6 +3,8 @@ import { runNotificationSweep } from "@/lib/notifications/engine";
 import { runDailyHealthReport, recordCronRun } from "@/lib/daily-health";
 import { sendCancelReminders } from "@/lib/cancel-reminders";
 import { sendOnboardingNudges } from "@/lib/onboarding-nudges";
+import { sendTrialUpsell } from "@/lib/trial-upsell";
+import { syncGoogleCalendars } from "@/lib/google-sync";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -55,6 +57,12 @@ export async function GET(req: Request) {
     }
     await sendCancelReminders();
     await sendOnboardingNudges();
+    await sendTrialUpsell();
+    try {
+      console.log("Sync Google → Lemy:", JSON.stringify(await syncGoogleCalendars()));
+    } catch (err) {
+      console.error("Sync Google → Lemy:", err);
+    }
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
     const health = await runDailyHealthReport();
     if (health.ran) console.log("Reporte diario de salud:", JSON.stringify(health));

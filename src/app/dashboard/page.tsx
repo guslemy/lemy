@@ -108,7 +108,7 @@ export default async function DashboardPage({
     ? await supabase
         .from("therapists")
         .select(
-          "slug, display_name, is_published, subscription_status, subscription_past_due_since, trial_ends_at, verification_status, google_calendar_connected"
+          "slug, display_name, is_published, subscription_plan, subscription_status, subscription_past_due_since, trial_ends_at, verification_status, google_calendar_connected"
         )
         .eq("id", user.id)
         .maybeSingle()
@@ -356,6 +356,24 @@ export default async function DashboardPage({
               >
                 Enviar por WhatsApp
               </a>
+            </div>
+          )}
+
+          {isTherapist && therapist?.subscription_plan !== "plus" && (
+            <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Disponible en Gestiona</p>
+              <h2 className="mt-2 text-[1.2rem] text-forest">Lleva tu consulta completa en Lemy</h2>
+              <ul className="mt-3 space-y-2 text-[0.92rem] text-[#42504A]">
+                <li>🔒 Cobra con tarjeta al agendar y recibe el depósito en tu banco.</li>
+                <li>🔒 Expedientes y notas de cada paciente.</li>
+                <li>🔒 Edita tus citas desde Google Calendar y Lemy se actualiza solo.</li>
+              </ul>
+              <p className="mt-3 text-[0.82rem] text-[#5A665F]">
+                Si estás en tu prueba, puedes elegirlo hoy y no pagas nada hasta que termine.
+              </p>
+              <div className="mt-3">
+                <SelectTabButton tabKey="suscripcion">Ver planes</SelectTabButton>
+              </div>
             </div>
           )}
 

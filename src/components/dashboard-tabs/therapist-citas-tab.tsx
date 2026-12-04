@@ -7,6 +7,7 @@ import { PatientInfoPopup, RescheduleForm, CancelForm } from "@/app/dashboard/ci
 import {
   confirmAppointment,
   cancelAppointmentTherapist,
+  keepAppointmentAfterGoogleDelete,
   savePatientNotes,
   rescheduleAppointment,
 } from "@/app/dashboard/citas/actions";
@@ -27,6 +28,7 @@ type AppointmentRow = {
   meeting_link: string | null;
   location_address: string | null;
   cancelled_by: string | null;
+  google_event_deleted_at: string | null;
   therapist_service: { service: { nombre: string } | null } | null;
 };
 
@@ -92,7 +94,7 @@ export async function TherapistCitasTab({ params }: { params: CitasTabParams }) 
   const { data: rawAppointments } = await supabase
     .from("appointments")
     .select(
-      "id, patient_id, scheduled_at, duration_min, status, payment_status, modality, meeting_link, location_address, cancelled_by, therapist_service:therapist_services ( service:service_catalog ( nombre ) )"
+      "id, patient_id, scheduled_at, duration_min, status, payment_status, modality, meeting_link, location_address, cancelled_by, google_event_deleted_at, therapist_service:therapist_services ( service:service_catalog ( nombre ) )"
     )
     .eq("therapist_id", user.id)
     .order("scheduled_at");
@@ -310,6 +312,19 @@ export async function TherapistCitasTab({ params }: { params: CitasTabParams }) 
                     <p className="mt-1.5 text-[0.8rem] text-[#3E4B44]">
                       <span className="font-medium">Dirección:</span> {a.location_address}
                     </p>
+                  )}
+                  {a.google_event_deleted_at && (
+                    <div className="mt-2 max-w-[380px] rounded-xl border border-amber-300 bg-amber-50 px-3 py-2 text-[0.8rem] text-[#7A5A12]">
+                      <p className="font-medium">Borraste esta cita en Google Calendar.</p>
+                      <p className="mt-0.5">
+                        En Lemy sigue activa y el paciente no ha recibido aviso. Cancélala (se le avisa y, si pagó con
+                        tarjeta, se reembolsa completo) o consérvala.
+                      </p>
+                      <form action={keepAppointmentAfterGoogleDelete} className="mt-1.5">
+                        <input type="hidden" name="appointment_id" value={a.id} />
+                        <SubmitButton pendingText="Guardando…">Conservar la cita</SubmitButton>
+                      </form>
+                    </div>
                   )}
                 </div>
                 <div className="flex flex-wrap items-center gap-2.5">
