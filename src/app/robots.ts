@@ -54,6 +54,16 @@ export default function robots(): MetadataRoute.Robots {
         // (segundos). No todos la leen, pero a los que sí la leen les baja el ritmo.
         crawlDelay: 10,
       },
+      {
+        // meta-webindexer (Meta AI): llegó a ~17 mil pedidos en 12 h, uno cada ~2.5 s, a /buscar
+        // (dic 2026). No es un rastreador de SEO ni el que genera las vistas previas de enlaces
+        // (ese es facebookexternalhit); solo alimenta respuestas de Meta AI. Se le cierra /buscar;
+        // las páginas de terapeutas siguen abiertas.
+        userAgent: "meta-webindexer",
+        allow: "/",
+        disallow: [...PRIVADO, "/buscar"],
+        crawlDelay: 10,
+      },
     ],
     sitemap: `${BASE_URL}/sitemap.xml`,
   };

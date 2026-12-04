@@ -96,6 +96,24 @@ export function AdminUserDetail({ data, backHref, resetpw }: { data: UserDetail;
               Enviar enlace para restablecer contraseña
             </button>
           </form>
+          {data.role === "therapist" && (
+            <form action="/api/admin/exportar-expedientes" method="get" className="flex flex-wrap items-center gap-2">
+              <input type="hidden" name="therapist_id" value={data.id} />
+              <input
+                name="motivo"
+                required
+                minLength={5}
+                placeholder="Motivo (orden legal, solicitud…)"
+                className="rounded-full border border-forest/30 px-3 py-1.5 text-[0.8rem]"
+              />
+              <button
+                type="submit"
+                className="cursor-pointer rounded-full border border-forest/30 px-4 py-1.5 text-[0.8rem] font-medium text-forest hover:bg-forest/[0.06]"
+              >
+                Exportar expedientes (Excel)
+              </button>
+            </form>
+          )}
           {resetpw === "ok" && <span className="text-[0.8rem] text-forest">Enlace enviado a {data.email}.</span>}
           {resetpw === "error" && (
             <span className="text-[0.8rem] text-rose-deep">No se pudo enviar el enlace. Intenta de nuevo.</span>

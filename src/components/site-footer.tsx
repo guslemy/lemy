@@ -96,6 +96,10 @@ export function SiteFooter() {
         <div className="flex flex-wrap justify-between gap-2.5 pt-6 text-[0.82rem] text-sage-white/50">
           <span>© 2026 Lemy. Todos los derechos reservados.</span>
           <span>
+            <Link href="/ayuda" className="hover:text-white">
+              Ayuda
+            </Link>{" "}
+            ·{" "}
             <Link href="/privacidad" className="hover:text-white">
               Aviso de privacidad
             </Link>{" "}

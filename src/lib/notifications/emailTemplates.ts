@@ -955,6 +955,19 @@ export function trialUpsell(params: { name: string; stage: 1 | 2 | 3 }) {
   };
 }
 
+export function patientEmailBounced(params: { name: string; patientName: string; patientEmail: string }) {
+  const { name, patientName, patientEmail } = params;
+  return {
+    subject: `El correo de ${patientName} no existe: contáctalo por otro medio`,
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>El correo <strong>${patientEmail}</strong> de tu paciente <strong>${patientName}</strong> rebotó: parece que la dirección no existe o tiene un error. Por eso no recibirá confirmaciones ni recordatorios de su cita por correo.</p>
+      <p>Te recomendamos contactarlo por otro medio (por ejemplo, WhatsApp) para confirmar su correo correcto y que no se pierda su cita.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mis citas →</a></p>
+    `),
+  };
+}
+
 // Alerta interna al equipo de Lemy (no pasa por dispatch(): el destinatario
 // es la bandeja del equipo, notificaciones@lemy.mx — a petición de Gustavo,
 // no un perfil de usuario dentro de la plataforma — así que no tiene

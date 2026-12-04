@@ -90,6 +90,7 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "profile_hidden_unverified",
   "verification_approved",
   "verification_rejected",
+  "patient_email_bounced",
   "google_event_deleted", // decisión pendiente sobre una cita
   "google_move_conflict",
   "google_calendar_reconnect_needed", // si no, las citas dejan de sincronizarse

@@ -7,6 +7,7 @@ import { getPatientInfoMap } from "@/lib/patient-info";
 import { createServiceClient } from "@/lib/supabase/service";
 import { isMinorRow } from "@/lib/patient-import/normalize";
 import { PatientsList, type InviteCandidate, type PatientListItem } from "./pacientes-list";
+import { HelpTip } from "@/components/help-tip";
 
 const WEEKDAY_LABELS = ["dom", "lun", "mar", "mié", "jue", "vie", "sáb"];
 const OAXACA_UTC_OFFSET_MIN = 6 * 60;
@@ -158,6 +159,17 @@ export default async function MisPacientesPage() {
             >
               Importar pacientes de otra agenda
             </Link>
+            <span className="ml-2 inline-block align-middle">
+              <HelpTip slug="importar-pacientes" />
+            </span>
+            {patients.length > 0 && (
+              <a
+                href="/api/pacientes/exportar"
+                className="ml-2 inline-block rounded-full border border-forest/30 px-4 py-1.5 text-[0.85rem] font-medium text-forest hover:bg-forest/[0.06]"
+              >
+                Descargar todo mi historial (Excel)
+              </a>
+            )}
           </div>
 
           {patients.length === 0 ? (

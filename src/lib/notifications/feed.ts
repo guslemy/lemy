@@ -182,6 +182,8 @@ export async function getNotificationFeed(
       case "trial_upsell_2":
       case "trial_upsell_3":
         return "Conoce lo que incluye Gestiona.";
+      case "patient_email_bounced":
+        return "El correo de un paciente rebotó. Contáctalo por otro medio.";
       case "google_event_deleted":
         return "Borraste en Google una cita que sigue activa en Lemy. Decide qué hacer.";
       case "google_move_conflict":
