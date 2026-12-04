@@ -235,7 +235,7 @@ export function OnboardingAvailability({
 
       <p className="rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.8rem] text-[#42504A]">
         Si conectas Google Calendar, Lemy no ofrecerá horarios en los que ya tengas algo en tu calendario: puedes
-        bloquear tiempo directo desde Google. Tus vacaciones o días libres puedes bloquearlos también desde tu panel de Lemy.
+        bloquear el tiempo que necesites directo desde Google. Tus vacaciones o días libres puedes bloquearlos también desde tu panel de Lemy.
       </p>
     </div>
   );

@@ -6,6 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CopyLinkBox } from "@/components/copy-link-box";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
 import { SelectTabButton } from "@/components/select-tab-button";
+import { ShareCardButtons } from "@/components/share-card-buttons";
 import { ScrollToFlash } from "@/components/scroll-to-flash";
 import { TherapistPerfilTab } from "@/components/dashboard-tabs/therapist-perfil-tab";
 import { TherapistDisponibilidadTab } from "@/components/dashboard-tabs/therapist-disponibilidad-tab";
@@ -356,6 +357,9 @@ export default async function DashboardPage({
               >
                 Enviar por WhatsApp
               </a>
+              <div>
+                <ShareCardButtons slug={therapist.slug} />
+              </div>
             </div>
           )}
 

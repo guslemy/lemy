@@ -73,7 +73,7 @@ const STEP_COPY: Record<
   },
   plan: {
     title: "Elige tu plan",
-    text: "Tienes 15 días de prueba gratis, así que no hace falta decidir hoy. Cuando quieras, aquí eliges el plan que más te convenga.",
+    text: "Tu prueba gratis de 15 días es con el plan Empieza. Para probar Gestiona, suscríbete: el cargo se hace hasta que terminen tus 15 días.",
     cta: "Ver planes",
     href: "/dashboard?tab=suscripcion",
   },
@@ -456,8 +456,8 @@ export default async function BienvenidaPage({
               </form>
             </div>
             <p className="mt-3 text-[0.8rem] text-[#8B978F]">
-              Al elegir un plan pasas a la pantalla de pago segura de Stripe. Si prefieres decidir después, usa
-              &quot;Omitir por ahora&quot;: tienes 15 días de prueba gratis y puedes cambiar de plan cuando quieras.
+              Tu prueba gratis de 15 días es con el plan Empieza. Para probar Gestiona, suscríbete en Stripe: el cargo
+              se hace hasta que terminen tus 15 días. Si prefieres decidir después, usa &quot;Omitir por ahora&quot;.
             </p>
           </div>
         );

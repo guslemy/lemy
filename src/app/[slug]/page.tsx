@@ -9,7 +9,6 @@ import { SiteFooter } from "@/components/site-footer";
 import { ScrollReveal } from "@/components/scroll-reveal";
 import { Button } from "@/components/ui/button";
 import { Tag } from "@/components/ui/pill";
-import { QuizFloatingTab } from "@/components/quiz-floating-tab";
 import { InstagramIcon, FacebookIcon, TikTokIcon, WhatsAppIcon } from "@/components/social-icons";
 import { ShareProfileButton } from "@/components/share-profile-button";
 import { VerificationBadge, VerificationSeal } from "@/components/verification-badge";
@@ -340,10 +339,12 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
   // Componente de servidor: se ejecuta una sola vez por request, no hay
   // re-render en el que Date.now() pueda dar un resultado inconsistente
   // (la regla react-hooks/purity está pensada para componentes de cliente).
-  const yearsOnLemy = Math.floor(
-    // eslint-disable-next-line react-hooks/purity
-    (Date.now() - new Date(therapist.created_at).getTime()) / (365.25 * 24 * 60 * 60 * 1000)
-  );
+  // Se cuenta desde 1 (el primer año en Lemy), no desde 0.
+  const yearsOnLemy =
+    Math.floor(
+      // eslint-disable-next-line react-hooks/purity
+      (Date.now() - new Date(therapist.created_at).getTime()) / (365.25 * 24 * 60 * 60 * 1000)
+    ) + 1;
 
   const specialties = (therapist.therapist_specialties ?? [])
     .map((s) => s.specialty)
@@ -372,7 +373,6 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
       <SiteHeader />
-      <QuizFloatingTab />
 
       <main>
         <section className="px-6 pt-8 pb-16 sm:px-8 sm:pt-10 md:pb-20">
@@ -479,7 +479,7 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
                     <div>
                       <p className="font-display text-[1.15rem] text-forest">{yearsOnLemy}</p>
                       <p className="font-mono text-[0.65rem] uppercase tracking-[0.06em] text-[#8B978F]">
-                        Años
+                        Año{yearsOnLemy === 1 ? "" : "s"}
                       </p>
                     </div>
                   </div>
