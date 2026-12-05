@@ -1,5 +1,6 @@
 "use client";
 
+import Link from "next/link";
 import { useState } from "react";
 import {
   saveClinicalProfile,
@@ -137,6 +138,9 @@ export function PatientFichaTabs({
   // eslint-disable-next-line react-hooks/purity
   const now = Date.now();
 
+  const pendingApprovalCount = appointmentsForCitas.filter(
+    (a) => a.status === "pending_payment" && a.paymentStatus === "efectivo"
+  ).length;
   const finalizedNotes = sessionNotes.filter((n) => n.status === "final");
   const lastNotes = finalizedNotes.slice(0, 2);
   const upcomingAppointment = appointmentsForCitas
@@ -149,6 +153,20 @@ export function PatientFichaTabs({
 
   return (
     <div className="main-card overflow-hidden rounded-[22px] border border-line bg-card">
+      {pendingApprovalCount > 0 && (
+        <div className="flex flex-wrap items-center justify-center gap-x-4 gap-y-2 bg-[#FFF3D6] px-6 py-3 text-center text-[0.86rem] font-semibold text-[#8A5A00]">
+          <span>
+            CONSULTA PENDIENTE DE APROBAR — {pendingApprovalCount} solicitud{pendingApprovalCount > 1 ? "es" : ""} de este paciente
+            {pendingApprovalCount > 1 ? " esperan" : " espera"} tu confirmación
+          </span>
+          <Link
+            href="/dashboard?tab=citas"
+            className="rounded-full bg-[#8A5A00] px-4 py-1.5 text-[0.8rem] font-semibold text-white hover:bg-[#6F4800]"
+          >
+            Ir a Citas para confirmar →
+          </Link>
+        </div>
+      )}
       {cashPendingCount > 0 && (
         <div className="bg-[#FBEAE6] px-6 py-3 text-center text-[0.86rem] font-semibold text-[#B14A34]">
           CLIENTE CON PAGO PENDIENTE — {cashPendingCount} consulta{cashPendingCount > 1 ? "s" : ""} en efectivo sin
@@ -156,8 +174,8 @@ export function PatientFichaTabs({
         </div>
       )}
 
-      <div className="flex items-center justify-between border-b border-line pr-5">
-      <div className="flex overflow-x-auto">
+      <div className="flex items-center justify-between gap-3 border-b border-line pr-5">
+      <div className="flex min-w-0 flex-1 overflow-x-auto">
         {TABS.map((tab) => (
           <button
             key={tab.id}
@@ -175,9 +193,9 @@ export function PatientFichaTabs({
       </div>
         <a
           href={`/api/pacientes/${patientId}/expediente-pdf`}
-          className="whitespace-nowrap text-[0.82rem] font-semibold text-forest hover:underline"
+          className="shrink-0 whitespace-nowrap rounded-full border border-forest/30 px-3.5 py-1.5 text-[0.8rem] font-semibold text-forest hover:bg-forest/[0.06]"
         >
-          Exportar expediente (PDF)
+          Exportar PDF
         </a>
       </div>
 

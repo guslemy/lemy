@@ -1,6 +1,8 @@
 import { NextRequest } from "next/server";
 import PDFDocument from "pdfkit";
 import { createClient } from "@/lib/supabase/server";
+import { listLegacyNotes } from "@/lib/legacy-notes";
+import { getPatientInfoMap } from "@/lib/patient-info";
 import { therapistHasPatient } from "@/lib/patient-access";
 import {
   getClinicalProfile,
@@ -40,7 +42,9 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
   ]);
 
   const finalizedNotes = sessionNotes.filter((n) => n.status === "final");
-  const patientName = profile?.fullName ?? "Paciente";
+  const legacyNotes = await listLegacyNotes(supabase, user.id, patientId);
+  const info = (await getPatientInfoMap(supabase, user.id, [patientId])).get(patientId);
+  const patientName = profile?.fullName ?? info?.fullName ?? "Paciente";
   const therapistName = (therapistRow.data?.display_name as string) ?? "Terapeuta";
   const fecha = new Date().toLocaleDateString("es-MX", { day: "2-digit", month: "long", year: "numeric" });
 
@@ -69,10 +73,10 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
 
   H2().text("Datos generales");
   doc.moveDown(0.4);
-  field("Nombre completo", profile?.fullName);
+  field("Nombre completo", profile?.fullName ?? info?.fullName);
   field("Fecha de nacimiento", profile?.birthDate);
-  field("Teléfono", profile?.phone);
-  field("Correo electrónico", profile?.email);
+  field("Teléfono", profile?.phone ?? info?.phone);
+  field("Correo electrónico", profile?.email ?? info?.email);
   field("Ocupación", profile?.occupation);
   field("¿Cómo llegó a la consulta?", profile?.referralSource);
   field("Dirección", profile?.address);
@@ -126,6 +130,16 @@ export async function GET(_req: NextRequest, { params }: { params: Promise<{ id:
         BODY().text(`Nota complementaria (${new Date(a.fechaIso).toLocaleDateString("es-MX")}, ${a.autor}): ${a.texto}`);
       }
       doc.moveDown(0.8);
+    }
+  }
+
+  if (legacyNotes.length > 0) {
+    doc.addPage();
+    H2().text("Notas de sesión (historial)");
+    doc.moveDown(0.4);
+    for (const n of legacyNotes) {
+      LABEL().text(new Date(n.createdAtIso).toLocaleDateString("es-MX", { day: "2-digit", month: "long", year: "numeric" }).toUpperCase());
+      BODY().text(n.content, { paragraphGap: 10 });
     }
   }
 

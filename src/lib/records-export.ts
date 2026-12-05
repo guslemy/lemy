@@ -1,6 +1,8 @@
 import ExcelJS from "exceljs";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
+import { listLegacyNotes } from "@/lib/legacy-notes";
+import { getPatientInfoMap } from "@/lib/patient-info";
 import { getClinicalProfile, getClinicalHistory, listSessionNotes, listEvaluations } from "@/lib/clinical-record";
 
 // Exportación completa de los expedientes de UN terapeuta a Excel (un archivo, 5 hojas):
@@ -31,15 +33,23 @@ export async function buildRecordsWorkbook(db: SupabaseClient, therapistId: stri
   const ids = Array.from(
     new Set([...(appts ?? []).map((a) => a.patient_id as string), ...(imported ?? []).map((r) => r.patient_id as string)])
   );
-  const { data: profs } = ids.length
-    ? await service.from("profiles").select("id, full_name, phone").in("id", ids)
-    : { data: [] as { id: string; full_name: string | null; phone: string | null }[] };
-  const profById = new Map((profs ?? []).map((p) => [p.id as string, p]));
+  // Contacto real del paciente (correo de su cuenta, teléfono, nombre) — igual que en su ficha — y
+  // datos del paciente (fecha de nacimiento, tutor si es menor). Antes el Excel solo traía lo que el
+  // terapeuta había capturado en la ficha clínica, por eso salían vacíos correo y fecha de nacimiento.
+  const infoById = await getPatientInfoMap(db, therapistId, ids);
+  const patById = new Map<string, { birth_date: string | null; guardian_name: string | null; guardian_phone: string | null; guardian_email: string | null; guardian_relationship: string | null }>();
+  for (let i = 0; i < ids.length; i += 100) {
+    const { data: pats } = await service
+      .from("patients")
+      .select("id, birth_date, guardian_name, guardian_phone, guardian_email, guardian_relationship")
+      .in("id", ids.slice(i, i + 100));
+    for (const r of pats ?? []) patById.set(r.id as string, r as never);
+  }
 
   const wb = new ExcelJS.Workbook();
   wb.creator = "Lemy";
   wb.created = new Date();
-  const wsP = sheet(wb, "Pacientes", ["Nombre", "Fecha de nacimiento", "Teléfono", "Correo", "Ocupación", "Cómo llegó", "Dirección", "Contacto de emergencia", "Relación", "Teléfono de emergencia"], [28, 16, 16, 28, 20, 20, 30, 24, 16, 18]);
+  const wsP = sheet(wb, "Pacientes", ["Nombre", "Fecha de nacimiento", "Teléfono", "Correo", "Ocupación", "Cómo llegó", "Dirección", "Contacto de emergencia", "Relación", "Teléfono de emergencia", "Tutor (menores)", "Teléfono del tutor", "Correo del tutor", "Parentesco del tutor"], [28, 16, 16, 28, 20, 20, 30, 24, 16, 18, 24, 16, 28, 16]);
   const wsH = sheet(wb, "Historia clínica", ["Paciente", "Campo", "Contenido"], [28, 40, 100]);
   const wsC = sheet(wb, "Citas", ["Paciente", "Fecha y hora (CDMX)", "Duración (min)", "Estado", "Modalidad", "Precio", "Pago"], [28, 20, 14, 16, 14, 10, 14]);
   const wsN = sheet(wb, "Notas de sesión", ["Paciente", "Sesión", "Fecha", "Estado", "Riesgo", "Enfoque", "Foco", "Observaciones", "Intervenciones", "Acuerdos", "Otros campos", "Notas complementarias"], [28, 9, 18, 10, 12, 16, 30, 60, 40, 40, 40, 40]);
@@ -47,15 +57,34 @@ export async function buildRecordsWorkbook(db: SupabaseClient, therapistId: stri
   for (const ws of [wsH, wsN, wsE]) ws.eachRow(() => undefined);
 
   for (const pid of ids) {
+    const legacyNotes = await listLegacyNotes(db, therapistId, pid);
     const [cp, hist, notes, evals] = await Promise.all([
       getClinicalProfile(db, therapistId, pid),
       getClinicalHistory(db, therapistId, pid),
       listSessionNotes(db, therapistId, pid),
       listEvaluations(db, therapistId, pid),
     ]);
-    const name = cp?.fullName || (profById.get(pid)?.full_name as string | null | undefined) || "Paciente";
+    const info = infoById.get(pid);
+    const pat = patById.get(pid);
+    const name = cp?.fullName || info?.fullName || "Paciente";
 
-    wsP.addRow([name, cp?.birthDate ?? "", cp?.phone ?? (profById.get(pid)?.phone as string | null) ?? "", cp?.email ?? "", cp?.occupation ?? "", cp?.referralSource ?? "", cp?.address ?? "", cp?.emergencyContactName ?? "", cp?.emergencyContactRelationship ?? "", cp?.emergencyContactPhone ?? ""]);
+    // Teléfono como texto: evita que Excel lo convierta en número (marcaba triángulos verdes).
+    wsP.addRow([
+      name,
+      cp?.birthDate || pat?.birth_date || "",
+      String(cp?.phone || info?.phone || ""),
+      cp?.email || info?.email || "",
+      cp?.occupation ?? "",
+      cp?.referralSource ?? "",
+      cp?.address ?? "",
+      cp?.emergencyContactName ?? "",
+      cp?.emergencyContactRelationship ?? "",
+      cp?.emergencyContactPhone ?? "",
+      pat?.guardian_name ?? "",
+      pat?.guardian_phone ?? "",
+      pat?.guardian_email ?? "",
+      pat?.guardian_relationship ?? "",
+    ]);
 
     for (const [campo, valor] of Object.entries(hist?.content ?? {})) {
       if (valor) wsH.addRow([name, campo, typeof valor === "string" ? valor : JSON.stringify(valor)]);
@@ -79,6 +108,9 @@ export async function buildRecordsWorkbook(db: SupabaseClient, therapistId: stri
         (c?.camposDinamicos ?? []).map((f) => `${f.nombre}: ${f.valor}`).join("\n"),
         (c?.addenda ?? []).map((a) => `(${fecha(a.fechaIso)}, ${a.autor}) ${a.texto}`).join("\n"),
       ]);
+    }
+    for (const n of legacyNotes) {
+      wsN.addRow([name, "", fecha(n.createdAtIso), "Final", "", "", "", n.content, "", "", "", ""]);
     }
     for (const e of evals) {
       wsE.addRow([name, e.instrumento, fecha(e.fechaIso), e.content?.puntaje ?? "", e.content?.interpretacion ?? ""]);

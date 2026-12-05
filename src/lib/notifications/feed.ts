@@ -25,6 +25,7 @@ export type NotificationItem = {
   sentAt: string;
   readAt: string | null;
   label: string;
+  href: string | null;
 };
 
 type RawLogRow = {
@@ -33,18 +34,61 @@ type RawLogRow = {
   related_id: string;
   sent_at: string;
   read_at: string | null;
+  ref_scheduled_at?: string | null;
 };
 
 type AppointmentInfo = { id: string; scheduled_at: string; patient_id: string; therapist_id: string };
 
+// A dónde lleva cada aviso al hacer clic (null = informativo, sin destino).
+function hrefFor(type: string, relatedId: string, role: string | null): string | null {
+  const therapist = role === "therapist";
+  const citas = therapist ? "/dashboard?tab=citas" : "/dashboard/mis-citas";
+  if (type === "review_request") return `/resena/${relatedId}`;
+  if (type === "appointment_1h_therapist") return "/dashboard?tab=citas";
+  if (type.startsWith("appointment_")) return citas;
+  if (type.startsWith("trial_") || type.startsWith("renewal_") || type.startsWith("subscription_")) return "/dashboard?tab=suscripcion";
+  if (type.startsWith("card_")) return "/dashboard?tab=pagos";
+  switch (type) {
+    case "google_event_deleted":
+    case "google_move_conflict":
+      return "/dashboard?tab=citas";
+    case "patient_email_bounced":
+      return "/dashboard/pacientes";
+    case "google_calendar_reconnect_needed":
+    case "profile_hiding_soon":
+    case "profile_hidden_unverified":
+    case "verification_approved":
+    case "verification_rejected":
+      return "/dashboard?tab=perfil";
+    case "therapist_onboarding_checklist":
+    case "onboarding_nudge_1":
+    case "onboarding_nudge_2":
+    case "onboarding_nudge_3":
+      return "/bienvenida";
+    case "review_received":
+    case "monthly_summary":
+    case "referral_invite":
+      return "/dashboard";
+    case "patient_welcome":
+    case "patient_dormancy_notice":
+    case "patient_invitation":
+      return "/buscar";
+    case "daily_health_report":
+      return "/dashboard/admin";
+    default:
+      return null;
+  }
+}
+
 export async function getNotificationFeed(
   supabase: SupabaseClient,
   userId: string,
-  limit = 30
+  limit = 30,
+  role: string | null = null
 ): Promise<NotificationItem[]> {
   const { data: rawRows } = await supabase
     .from("notification_log")
-    .select("id, notification_type, related_id, sent_at, read_at")
+    .select("id, notification_type, related_id, sent_at, read_at, ref_scheduled_at")
     .eq("recipient_id", userId)
     .order("sent_at", { ascending: false })
     .limit(200);
@@ -57,8 +101,12 @@ export async function getNotificationFeed(
   // canales — nos quedamos con la primera fila que veamos de cada grupo.
   const seen = new Map<string, RawLogRow>();
   for (const r of rows) {
-    const key = `${r.notification_type}:${r.related_id}`;
-    if (!seen.has(key)) seen.set(key, r);
+    // Las reagendadas de una misma cita son eventos distintos: se separan por la hora guardada.
+    const key = `${r.notification_type}:${r.related_id}${r.notification_type.endsWith("rescheduled") || r.notification_type.endsWith("rescheduled_therapist") ? `:${r.ref_scheduled_at ?? ""}` : ""}`;
+    const prev = seen.get(key);
+    if (!prev) seen.set(key, r);
+    // Si la primera fila (p. ej. del correo) no trae la hora guardada, se toma de la fila del mismo aviso que sí.
+    else if (!prev.ref_scheduled_at && r.ref_scheduled_at) prev.ref_scheduled_at = r.ref_scheduled_at;
   }
   const deduped = Array.from(seen.values()).slice(0, limit);
 
@@ -93,7 +141,9 @@ export async function getNotificationFeed(
     const appt = appointmentById.get(r.related_id);
     const patientName = appt ? patientNameById.get(appt.patient_id) ?? "un paciente" : "un paciente";
     const therapistName = appt ? therapistNameById.get(appt.therapist_id) ?? "tu terapeuta" : "tu terapeuta";
-    const when = appt ? whenLabelFor(appt.scheduled_at) : "";
+    // Hora al momento del aviso (historial fijo); si es un aviso anterior a este cambio, la actual de la cita.
+    const whenIso = r.ref_scheduled_at ?? appt?.scheduled_at ?? null;
+    const when = whenIso ? whenLabelFor(whenIso) : "";
 
     switch (r.notification_type) {
       case "trial_5d":
@@ -128,6 +178,8 @@ export async function getNotificationFeed(
         return `Cancelaste tu consulta${when ? ` del ${when}` : ""}.`;
       case "appointment_rescheduled":
         return `Tu cita con ${therapistName} cambió de horario${when ? ` — ahora es ${when}` : ""}.`;
+      case "appointment_rescheduled_therapist":
+        return `Reprogramaste la cita con ${patientName}${when ? ` para el ${when}` : ""}. Ya le avisamos.`;
       case "appointment_accepted_therapist":
         return `${patientName} aceptó la cita${when ? ` del ${when}` : ""}.`;
       case "appointment_proposed_patient":
@@ -220,6 +272,7 @@ export async function getNotificationFeed(
     sentAt: r.sent_at,
     readAt: r.read_at,
     label: labelFor(r),
+    href: hrefFor(r.notification_type, r.related_id, role),
   }));
 }
 

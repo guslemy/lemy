@@ -328,11 +328,21 @@ export default async function DashboardPage({
 
           {isTherapist ? (
             <div id="panel-tabs" className="mt-8 scroll-mt-24">
-              <PanelTabs tabs={therapistTabs} initialTabKey={initialTabKey} />
+              <PanelTabs
+                tabs={therapistTabs}
+                initialTabKey={initialTabKey}
+                helpSlugs={{
+                  citas: "citas-confirmar-cancelar-reagendar",
+                  perfil: "primeros-pasos-terapeutas",
+                  disponibilidad: "configurar-disponibilidad",
+                  suscripcion: "plan-empieza-vs-gestiona",
+                  pagos: "cobrar-con-tarjeta",
+                }}
+              />
             </div>
           ) : (
             <div id="panel-tabs" className="mt-8 scroll-mt-24">
-              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} />
+              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} helpSlugs={{ citas: "reservar-cita-paciente" }} />
             </div>
           )}
 

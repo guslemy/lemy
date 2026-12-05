@@ -5,7 +5,6 @@ import { cardPaymentStatusClasses, cardPaymentStatusLabel } from "@/lib/card-pay
 import { MANUAL_REFUND_AFTER_SESSION_DAYS } from "@/lib/cancellation-policy";
 import { RefundButton } from "./refund-button";
 import { refreshCardPaymentBreakdown } from "@/lib/card-payments";
-import { HelpTip } from "@/components/help-tip";
 
 // Tablero "Pagos con tarjeta" del terapeuta (dentro de Cobros por consulta):
 // qué se le ha cobrado, cuánto le queda y en qué punto va el dinero (cobrado,
@@ -63,9 +62,7 @@ export async function TherapistCardPayments({ therapistId }: { therapistId: stri
 
   const header = (
     <>
-      <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-        Pagos con tarjeta <HelpTip slug="cobrar-con-tarjeta" />
-      </h2>
+      <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Pagos con tarjeta</h2>
       <p className="mt-1 text-[0.85rem] text-[#7C877F]">
         Aquí ves cada cobro de tus pacientes y en qué punto va tu dinero. Stripe tarda unos días en depositar (los primeros
         pagos de una cuenta nueva suelen tardar más), así que es normal no verlo todavía en tu banco.

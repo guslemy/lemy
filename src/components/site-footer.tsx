@@ -64,7 +64,7 @@ export function SiteFooter() {
             <h4 className="mb-4 font-mono text-[0.72rem] tracking-[0.1em] text-rose uppercase">Terapeutas</h4>
             <Link href="/#terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Crear perfil</Link>
             <Link href="/#perfil" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Ejemplo de perfil</Link>
-            <a href="#" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Preguntas frecuentes</a>
+            <Link href="/ayuda#preguntas-frecuentes" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Preguntas frecuentes</Link>
           </div>
 
           <div>

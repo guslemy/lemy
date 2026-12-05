@@ -24,7 +24,8 @@ export default async function NotificacionesPage() {
   } = await supabase.auth.getUser();
   if (!user) redirect("/login");
 
-  const items = await getNotificationFeed(supabase, user.id);
+  const { data: roleRow } = await supabase.from("profiles").select("role").eq("id", user.id).maybeSingle();
+  const items = await getNotificationFeed(supabase, user.id, 30, (roleRow?.role as string | null) ?? null);
   // Al entrar a esta página se dan por vistas — mismo patrón que
   // ensureTherapistShell/ensurePatientShell, que ya se llaman directo
   // dentro del render de otras páginas de este dashboard.
@@ -82,17 +83,26 @@ export default async function NotificacionesPage() {
             <p className="mt-8 text-[0.95rem] text-[#3E4B44]">Todavía no tienes notificaciones.</p>
           ) : (
             <div className="mt-8 space-y-2.5">
-              {items.map((item) => (
-                <div
-                  key={item.id}
-                  className={`rounded-2xl border px-5 py-4 ${
-                    item.readAt ? "border-line bg-card" : "border-forest/30 bg-forest/[0.05]"
-                  }`}
-                >
-                  <p className="text-[0.92rem] text-forest">{item.label}</p>
-                  <p className="mt-1 text-[0.78rem] text-[#8B978F]">{timeAgo(item.sentAt)}</p>
-                </div>
-              ))}
+              {items.map((item) => {
+                const cls = `block rounded-2xl border px-5 py-4 ${
+                  item.readAt ? "border-line bg-card" : "border-forest/30 bg-forest/[0.05]"
+                }`;
+                const body = (
+                  <>
+                    <p className="text-[0.92rem] text-forest">{item.label}</p>
+                    <p className="mt-1 text-[0.78rem] text-[#8B978F]">{timeAgo(item.sentAt)}</p>
+                  </>
+                );
+                return item.href ? (
+                  <Link key={item.id} href={item.href} className={`${cls} transition-colors hover:border-forest/50 hover:bg-forest/[0.04]`}>
+                    {body}
+                  </Link>
+                ) : (
+                  <div key={item.id} className={cls}>
+                    {body}
+                  </div>
+                );
+              })}
             </div>
           )}
         </div>

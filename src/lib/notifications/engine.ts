@@ -9,6 +9,7 @@ import { sendWhatsAppTemplate, isWhatsAppConfigured, WhatsAppNotConfiguredError 
 import { sendPushToUser } from "@/lib/webpush";
 import { WA_TEMPLATES, WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
 import { hasGestionaPlan } from "@/lib/plan-features";
+import { getOnboardingState } from "@/lib/onboarding";
 import {
   trialEnding,
   trialEnded,
@@ -55,6 +56,7 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "appointment_cancelled",
   "appointment_cancelled_confirmation",
   "appointment_rescheduled",
+  "appointment_rescheduled_therapist",
   "appointment_proposed_patient",
   "appointment_accepted_therapist",
   "appointment_proposal_expired_therapist",
@@ -194,9 +196,20 @@ async function logSent(
   channel: "email" | "whatsapp" | "in_app" | "push",
   recipientId: string
 ) {
-  const { error } = await supabase
-    .from("notification_log")
-    .insert({ notification_type: type, related_id: toUuid(relatedId), channel, recipient_id: recipientId });
+  // Para avisos de citas se guarda la hora que tenía la cita AL ENVIARSE: el historial no debe
+  // cambiar si la cita se mueve después (antes los avisos viejos mostraban el horario nuevo).
+  let refScheduledAt: string | null = null;
+  if (channel === "in_app" && type.startsWith("appointment_") && UUID_RE.test(relatedId)) {
+    const { data: appt } = await supabase.from("appointments").select("scheduled_at").eq("id", relatedId).maybeSingle();
+    refScheduledAt = (appt?.scheduled_at as string | undefined) ?? null;
+  }
+  const { error } = await supabase.from("notification_log").insert({
+    notification_type: type,
+    related_id: toUuid(relatedId),
+    channel,
+    recipient_id: recipientId,
+    ...(refScheduledAt ? { ref_scheduled_at: refScheduledAt } : {}),
+  });
   // Antes este error se ignoraba y fue justo lo que dejó pasar el envío
   // repetido del resumen mensual: ahora al menos queda en los logs de Vercel.
   if (error) console.error(`Error guardando notification_log (${type}/${channel}):`, error.message);
@@ -318,6 +331,9 @@ type DispatchInput = {
   // mismo html largo del correo. Se manda a TODAS las suscripciones
   // guardadas del destinatario (puede tener varias: celular, laptop).
   push?: { title: string; body: string; url?: string };
+  // Eventos que pueden repetirse legítimamente para el mismo id (p. ej. reagendar la misma cita
+  // varias veces): se salta la revisión de "ya se envió".
+  allowRepeat?: boolean;
 };
 
 // Paciente importado que todavía no activó su cuenta: no se le manda NINGÚN
@@ -345,7 +361,7 @@ export async function dispatch(input: DispatchInput) {
   // efecto secundario de un envío de Resend exitoso, así que si
   // RESEND_API_KEY faltaba o el envío fallaba, el destinatario no se
   // enteraba de nada, ni siquiera dentro de la app.
-  if (!(await alreadySent(supabase, type, relatedId, "in_app"))) {
+  if (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "in_app"))) {
     await logSent(supabase, type, relatedId, "in_app", recipientId);
   }
 
@@ -355,7 +371,7 @@ export async function dispatch(input: DispatchInput) {
     email &&
     emailWhatsappOk &&
     isResendConfigured() &&
-    !(await alreadySent(supabase, type, relatedId, "email"))
+    (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "email")))
   ) {
     try {
       await getResendClient().emails.send({
@@ -395,7 +411,7 @@ export async function dispatch(input: DispatchInput) {
   // push sí debe poder mandarse aunque email/whatsapp no apliquen — por
   // ejemplo, el recordatorio de 1h al terapeuta no manda correo nuevo, solo
   // push (ver runNotificationSweep).
-  if (input.push && !(await alreadySent(supabase, type, relatedId, "push"))) {
+  if (input.push && (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "push")))) {
     try {
       await sendPushToUser(supabase, recipientId, input.push);
       await logSent(supabase, type, relatedId, "push", recipientId);
@@ -414,7 +430,7 @@ export async function dispatch(input: DispatchInput) {
     phone &&
     input.whatsappTemplate &&
     isWhatsAppConfigured() &&
-    !(await alreadySent(supabase, type, relatedId, "whatsapp"))
+    (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "whatsapp")))
   ) {
     const gate = await whatsappGate(supabase, recipientId, input.whatsappTemplate, relatedId);
     if (gate.ok && (await claimWhatsappSend(supabase, type, relatedId, recipientId, gate.billedTo))) {
@@ -707,7 +723,7 @@ export async function runNotificationSweep(): Promise<{
   // no llegue nunca.
   const { data: newTherapists } = await supabase
     .from("therapists")
-    .select("id, display_name, slug, created_at")
+    .select("id, display_name, slug, created_at, subscription_plan, subscription_status")
     .not("created_at", "is", null);
 
   checked += newTherapists?.length ?? 0;
@@ -720,9 +736,12 @@ export async function runNotificationSweep(): Promise<{
     try {
       const email = await emailOf(supabase, t.id as string);
       const profileUrl = `https://lemy.mx/${t.slug}`;
+      const st = await getOnboardingState(supabase, t.id as string);
       const { subject, html } = therapistOnboardingChecklist({
         name: t.display_name as string,
         profileUrl,
+        progress: st && st.role === "therapist" ? { done: st.doneCount, total: st.totalCount, nextLabel: st.nextStep?.label ?? null } : null,
+        hasGestiona: hasGestionaPlan(t.subscription_plan as string | null, t.subscription_status as string | null),
       });
 
       await dispatch({

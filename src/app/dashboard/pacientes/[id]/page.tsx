@@ -332,9 +332,17 @@ export default async function PatientDetailPage({
 
           {!isGestiona && clinicalNotesEnabled && (
             <section className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
-                Historial clínico
-              </p>
+              <div className="flex items-start justify-between gap-3">
+                <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
+                  Historial clínico
+                </p>
+                <a
+                  href={`/api/pacientes/${patientId}/expediente-pdf`}
+                  className="shrink-0 whitespace-nowrap rounded-full border border-forest/30 px-3.5 py-1.5 text-[0.8rem] font-semibold text-forest hover:bg-forest/[0.06]"
+                >
+                  Exportar PDF
+                </a>
+              </div>
               <p className="mt-1.5 text-[0.82rem] text-[#7C877F]">
                 Notas de sesión cifradas, solo visibles para ti. Una vez guardadas no se pueden
                 editar — solo eliminar.

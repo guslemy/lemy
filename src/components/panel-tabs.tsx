@@ -3,6 +3,7 @@
 import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Pill } from "@/components/ui/pill";
+import { HelpTip } from "@/components/help-tip";
 
 export type PanelTab = { key: string; label: string; content: ReactNode };
 
@@ -24,7 +25,17 @@ export type PanelTab = { key: string; label: string; content: ReactNode };
 // porque todo el contenido de las pestañas ya viene renderizado.
 export const SELECT_TAB_EVENT = "lemy:select-tab";
 
-export function PanelTabs({ tabs, initialTabKey }: { tabs: PanelTab[]; initialTabKey: string }) {
+export function PanelTabs({
+  tabs,
+  initialTabKey,
+  helpSlugs,
+}: {
+  tabs: PanelTab[];
+  initialTabKey: string;
+  // pestaña → artículo del Centro de ayuda. Si se da, aparece siempre un botón "Ayuda" a la derecha
+  // de la barra de pestañas (misma posición en todas las pantallas del panel).
+  helpSlugs?: Record<string, string>;
+}) {
   const [activeKey, setActiveKey] = useState(
     tabs.some((t) => t.key === initialTabKey) ? initialTabKey : tabs[0]?.key
   );
@@ -67,13 +78,17 @@ export function PanelTabs({ tabs, initialTabKey }: { tabs: PanelTab[]; initialTa
           barra igual solo confundiría (un pill solitario, sin función). Se
           usa así hoy en el panel de paciente (solo "Mis citas"), pensado
           para crecer sin tener que rediseñar nada cuando se agreguen más. */}
-      {tabs.length > 1 && (
-        <div className="mb-8 flex flex-wrap gap-2.5">
-          {tabs.map((t) => (
-            <Pill key={t.key} active={t.key === active?.key} onClick={() => selectTab(t.key)}>
-              {t.label}
-            </Pill>
-          ))}
+      {(tabs.length > 1 || helpSlugs) && (
+        <div className="mb-8 flex flex-wrap items-center justify-between gap-2.5">
+          <div className="flex flex-wrap gap-2.5">
+            {tabs.length > 1 &&
+              tabs.map((t) => (
+                <Pill key={t.key} active={t.key === active?.key} onClick={() => selectTab(t.key)}>
+                  {t.label}
+                </Pill>
+              ))}
+          </div>
+          {helpSlugs && <HelpTip slug={active ? helpSlugs[active.key] : undefined} />}
         </div>
       )}
       {active?.content}

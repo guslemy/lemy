@@ -11,7 +11,6 @@ import {
   addBlockedSlot,
   deleteBlockedSlot,
 } from "@/app/dashboard/disponibilidad/actions";
-import { HelpTip } from "@/components/help-tip";
 
 // El terapeuta define bloques recurrentes semanales (ej. "lunes 9:00-13:00").
 // Con esto, más adelante el paciente puede ver horarios reales disponibles
@@ -315,9 +314,7 @@ export async function TherapistDisponibilidadTab({ params }: { params: Disponibi
       </div>
 
       <section className="mt-12">
-        <h2 className="font-display text-[1.3rem] text-forest">
-          ¿Cuánto tiempo dura tu consulta? <HelpTip slug="configurar-disponibilidad" />
-        </h2>
+        <h2 className="font-display text-[1.3rem] text-forest">¿Cuánto tiempo dura tu consulta?</h2>
         <p className="mt-1.5 text-[0.9rem] text-[#3E4B44]">
           Esto define cómo partimos tus bloques semanales en horarios reservables.
         </p>

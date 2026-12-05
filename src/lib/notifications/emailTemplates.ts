@@ -13,17 +13,21 @@ const BRAND = "Lemy";
 // un correo no puede leer archivos del proyecto, solo direcciones
 // accesibles desde internet.
 const LOGO_URL = "https://lemy.mx/brand/LemyLogoHoriz_White.png";
+// Encabezado como IMAGEN (fondo verde + logo ya compuestos): los clientes con modo oscuro (Gmail iOS)
+// invierten los colores de fondo CSS, y el encabezado verde oscuro se veía verde pálido con logo blanco.
+// Una imagen no se invierte.
+const HEADER_URL = "https://lemy.mx/brand/email-header.png";
 
 // Diseño con tablas (no <div> con flex/grid) a propósito: es lo único que
 // Outlook de escritorio renderiza de forma confiable — el resto de clientes
 // de correo (Gmail, Apple Mail, etc.) también lo soportan sin problema, así
 // que tablas es la opción segura para los tres.
 export function wrap(bodyHtml: string) {
-  return `<div style="background: #f2f5ef; padding: 32px 16px; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;">
+  return `<meta name="color-scheme" content="light only"><meta name="supported-color-schemes" content="light only"><div style="background: #f2f5ef; padding: 32px 16px; font-family: -apple-system, 'Helvetica Neue', Arial, sans-serif;">
     <table role="presentation" width="100%" cellpadding="0" cellspacing="0" style="max-width: 520px; margin: 0 auto; background: #ffffff; border-radius: 20px; overflow: hidden; border: 1px solid #E4E9DF;">
       <tr>
-        <td style="background: #21382b; padding: 24px 32px;">
-          <img src="${LOGO_URL}" alt="${BRAND}" width="180" height="90" style="display: block; height: auto; border: 0;" />
+        <td bgcolor="#21382b" style="background: #21382b; padding: 0; line-height: 0;">
+          <img src="${HEADER_URL}" alt="${BRAND}" width="520" style="display: block; width: 100%; max-width: 520px; height: auto; border: 0;" />
         </td>
       </tr>
       <tr>
@@ -586,24 +590,40 @@ export function subscriptionWelcome(params: { name: string; plan: "base" | "plus
 // para dejar todo listo, más un link de WhatsApp pre-armado para compartir
 // el perfil público (no se puede copiar al portapapeles desde un correo,
 // así que en su lugar se prellena el mensaje de WhatsApp con el link).
-export function therapistOnboardingChecklist(params: { name: string; profileUrl: string }) {
-  const { name, profileUrl } = params;
+export function therapistOnboardingChecklist(params: {
+  name: string;
+  profileUrl: string;
+  // Estado real de su configuración al momento de enviar (si falta algo, el correo la retoma).
+  progress?: { done: number; total: number; nextLabel: string | null } | null;
+  hasGestiona?: boolean;
+}) {
+  const { name, profileUrl, progress, hasGestiona } = params;
   const waText = encodeURIComponent(
     `Ya estoy en Lemy — aquí puedes agendar una consulta conmigo: ${profileUrl}`
   );
+  const pending = progress && progress.done < progress.total;
+  const button = (href: string, label: string) =>
+    `<p style="margin: 24px 0 0;"><a href="${href}" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">${label}</a></p>`;
+  if (pending) {
+    return {
+      subject: "Te falta poco para recibir pacientes",
+      html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Ya llevas <strong>${progress!.done} de ${progress!.total} pasos</strong> de la configuración de tu cuenta.${
+        progress!.nextLabel ? ` Lo siguiente es: <strong>${progress!.nextLabel}</strong>.` : ""
+      }</p>
+      <p>Tarda unos minutos y puedes retomarlo justo donde lo dejaste.</p>
+      ${button("https://lemy.mx/bienvenida", "Continuar mi configuración →")}
+    `),
+    };
+  }
   return {
-    subject: "Comienza a recibir pacientes hoy mismo",
+    subject: "Tu perfil está listo: compártelo con tus pacientes",
     html: wrap(`
       <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
-      <p>Unos últimos pasos para dejar tu cuenta lista y empezar a recibir pacientes:</p>
-      <ol style="padding-left: 18px; color: #3E4B44;">
-        <li style="margin-bottom: 8px;">Date una vuelta por tu panel para ubicarte.</li>
-        <li style="margin-bottom: 8px;"><a href="https://lemy.mx/dashboard/perfil" style="color: #21382b;">Configura tu perfil profesional →</a></li>
-        <li style="margin-bottom: 8px;"><a href="https://lemy.mx/dashboard/perfil" style="color: #21382b;">Conecta tu Google Calendar →</a></li>
-        <li style="margin-bottom: 8px;"><a href="https://lemy.mx/dashboard/pagos" style="color: #21382b;">Activa tus cobros con tarjeta →</a></li>
-      </ol>
-      <p>Y ya que tu perfil esté listo, compártelo con quien quieras:</p>
-      <p style="margin: 24px 0 0;"><a href="https://wa.me/?text=${waText}" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Compartir mi perfil por WhatsApp →</a></p>
+      <p>Terminaste de configurar tu cuenta. Tu página personal es <a href="${profileUrl}" style="color: #21382b;">${profileUrl.replace("https://", "")}</a>; compártela por WhatsApp o ponla en la bio de tus redes para que tus pacientes agenden contigo.</p>
+      ${hasGestiona ? "" : `<p style="color: #5A665F; font-size: 13px;">Cuando quieras cobrar con tarjeta al agendar y llevar el expediente de tus pacientes, eso viene con el plan Gestiona.</p>`}
+      ${button(`https://wa.me/?text=${waText}`, "Compartir mi perfil por WhatsApp →")}
     `),
   };
 }
@@ -963,6 +983,18 @@ export function patientEmailBounced(params: { name: string; patientName: string;
       <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
       <p>El correo <strong>${patientEmail}</strong> de tu paciente <strong>${patientName}</strong> rebotó: parece que la dirección no existe o tiene un error. Por eso no recibirá confirmaciones ni recordatorios de su cita por correo.</p>
       <p>Te recomendamos contactarlo por otro medio (por ejemplo, WhatsApp) para confirmar su correo correcto y que no se pierda su cita.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mis citas →</a></p>
+    `),
+  };
+}
+
+export function appointmentRescheduledTherapist(params: { name: string; patientName: string; newWhenLabel: string }) {
+  const { name, patientName, newWhenLabel } = params;
+  return {
+    subject: `Reprogramamos tu cita con ${patientName}: ${newWhenLabel}`,
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Tu cita con <strong>${patientName}</strong> quedó reprogramada para el <strong>${newWhenLabel}</strong>. Ya le avisamos a tu paciente del nuevo horario.</p>
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mis citas →</a></p>
     `),
   };

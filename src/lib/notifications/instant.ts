@@ -18,6 +18,7 @@ import {
   appointmentCancelledNotice,
   appointmentCancelledConfirmation,
   appointmentRescheduled,
+  appointmentRescheduledTherapist,
   appointmentProposedByTherapist,
   appointmentAcceptedByPatient,
   appointmentNoShow,
@@ -538,7 +539,26 @@ export async function notifyAppointmentRescheduled({
       attachments,
       whatsappTemplate: "lemy_appointment_rescheduled",
       whatsappParams: [patientName, therapistName, newWhenLabel],
+      allowRepeat: true,
     });
+
+    // Confirmación al terapeuta (correo + campanita + push): sea que movió la cita en Lemy o en Google.
+    if (therapistEmail) {
+      const t = appointmentRescheduledTherapist({ name: therapistName, patientName, newWhenLabel });
+      await dispatch({
+        supabase,
+        type: "appointment_rescheduled_therapist",
+        relatedId: appointmentId,
+        recipientId: therapistId,
+        email: therapistEmail,
+        phone: null,
+        subject: t.subject,
+        html: t.html,
+        emailOnly: true,
+        allowRepeat: true,
+        push: { title: "Cita reprogramada", body: t.subject, url: "/dashboard?tab=citas" },
+      });
+    }
   } catch (err) {
     console.error("Error notificando reagendamiento de cita:", err);
   }

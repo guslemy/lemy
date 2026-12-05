@@ -9,6 +9,31 @@ export const dynamic = "force-dynamic";
 const FOREST = "#21382B";
 const ROSE = "#C1786A";
 
+// Tipografías de la marca (Fraunces para títulos, Inter para texto), tomadas de Google Fonts y
+// guardadas en memoria. Si no se pueden descargar, la imagen sale con la tipografía por defecto.
+const fontCache = new Map<string, ArrayBuffer>();
+async function loadFont(family: string, weight: number): Promise<ArrayBuffer | null> {
+  const key = `${family}-${weight}`;
+  const hit = fontCache.get(key);
+  if (hit) return hit;
+  try {
+    const css = await (
+      await fetch(`https://fonts.googleapis.com/css2?family=${family}:wght@${weight}`, {
+        // UA antiguo: Google responde con TTF (Satori no lee WOFF2).
+        headers: { "User-Agent": "Mozilla/5.0 (Windows NT 6.1) AppleWebKit/534.24 (KHTML, like Gecko) Chrome/11.0.696.50 Safari/534.24" },
+        signal: AbortSignal.timeout(5000),
+      })
+    ).text();
+    const url = css.match(/src:\s*url\(([^)]+)\)\s*format\('(?:truetype|opentype)'\)/)?.[1];
+    if (!url) return null;
+    const data = await (await fetch(url, { signal: AbortSignal.timeout(5000) })).arrayBuffer();
+    fontCache.set(key, data);
+    return data;
+  } catch {
+    return null;
+  }
+}
+
 async function photoDataUrl(url: string | null): Promise<string | null> {
   if (!url) return null;
   try {
@@ -34,7 +59,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     .maybeSingle();
   if (!t || !t.is_published) return new Response("No encontrado", { status: 404 });
 
-  const [{ data: reviews }, { count: sessions }, photo] = await Promise.all([
+  const [{ data: reviews }, { count: sessions }, photo, fraunces, inter400, inter600] = await Promise.all([
     supabase.from("reviews").select("rating").eq("therapist_id", t.id).eq("is_published", true),
     supabase
       .from("appointments")
@@ -43,7 +68,16 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       .in("status", ["confirmed", "completed"])
       .lte("scheduled_at", new Date().toISOString()),
     photoDataUrl(t.photo_url as string | null),
+    loadFont("Fraunces", 500),
+    loadFont("Inter", 400),
+    loadFont("Inter", 600),
   ]);
+  const fonts = [
+    ...(fraunces ? [{ name: "Fraunces", data: fraunces, weight: 500 as const, style: "normal" as const }] : []),
+    ...(inter400 ? [{ name: "Inter", data: inter400, weight: 400 as const, style: "normal" as const }] : []),
+    ...(inter600 ? [{ name: "Inter", data: inter600, weight: 600 as const, style: "normal" as const }] : []),
+  ];
+  const DISPLAY = fraunces ? "Fraunces" : "sans-serif";
 
   const ratings = (reviews ?? []).map((r) => r.rating as number);
   const avg = ratings.length ? ratings.reduce((a, b) => a + b, 0) / ratings.length : null;
@@ -62,7 +96,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
   );
   const stat = (value: string, label: string) => (
     <div style={{ display: "flex", flexDirection: "column", alignItems: "center" }}>
-      <div style={{ fontSize: 64, color: FOREST }}>{value}</div>
+      <div style={{ fontSize: 64, color: FOREST, fontFamily: DISPLAY }}>{value}</div>
       <div style={{ fontSize: 26, color: "#8B978F", letterSpacing: 3 }}>{label}</div>
     </div>
   );
@@ -79,9 +113,10 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           justifyContent: "center",
           background: FOREST,
           padding: 70,
+          fontFamily: inter400 ? "Inter" : "sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 54, color: "#F2F5EF", marginBottom: 50, letterSpacing: 2 }}>Lemy</div>
+        <div style={{ display: "flex", fontSize: 72, color: "#F2F5EF", marginBottom: 50, fontFamily: DISPLAY }}>Lemy</div>
         <div
           style={{
             display: "flex",
@@ -131,7 +166,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
               {initial}
             </div>
           )}
-          <div style={{ display: "flex", fontSize: 80, color: FOREST, marginTop: 44, textAlign: "center" }}>{name}</div>
+          <div style={{ display: "flex", fontSize: 84, color: FOREST, marginTop: 44, textAlign: "center", fontFamily: DISPLAY }}>{name}</div>
           {t.profession ? <div style={{ display: "flex", fontSize: 36, color: "#5A665F", marginTop: 10 }}>{t.profession as string}</div> : null}
           {t.tagline ? (
             <div style={{ display: "flex", fontSize: 38, color: ROSE, marginTop: 28, textAlign: "center", justifyContent: "center" }}>
@@ -172,7 +207,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         </div>
       </div>
     ),
-    { width: 1080, height: 1920 }
+    { width: 1080, height: 1920, fonts }
   );
 
   const download = new URL(req.url).searchParams.get("descargar");
