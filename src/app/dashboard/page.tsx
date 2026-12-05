@@ -6,7 +6,7 @@ import { Button } from "@/components/ui/button";
 import { CopyLinkBox } from "@/components/copy-link-box";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
 import { SelectTabButton } from "@/components/select-tab-button";
-import { ShareCardButtons } from "@/components/share-card-buttons";
+import { ShareProfileBar } from "@/components/share-profile-bar";
 import { ScrollToFlash } from "@/components/scroll-to-flash";
 import { TherapistPerfilTab } from "@/components/dashboard-tabs/therapist-perfil-tab";
 import { TherapistDisponibilidadTab } from "@/components/dashboard-tabs/therapist-disponibilidad-tab";
@@ -321,6 +321,10 @@ export default async function DashboardPage({
             </div>
           )}
 
+          {isTherapist && therapist?.slug && perfilVisible && (
+            <ShareProfileBar slug={therapist.slug} siteUrl={process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"} />
+          )}
+
           {/* Si la URL trae algún parámetro de aviso (todo menos ?tab=), lleva la
               vista al inicio del panel para que se vea el letrero. */}
           {/* eslint-disable-next-line react-hooks/purity -- se renderiza una vez por petición; solo sirve para distinguir un render de otro */}
@@ -343,51 +347,6 @@ export default async function DashboardPage({
           ) : (
             <div id="panel-tabs" className="mt-8 scroll-mt-24">
               <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} helpSlugs={{ citas: "reservar-cita-paciente" }} />
-            </div>
-          )}
-
-          {isTherapist && therapist?.slug && perfilVisible && (
-            <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
-                Consigue pacientes
-              </p>
-              <h2 className="mt-2 text-[1.2rem] text-forest">Comparte tu página de reservas</h2>
-              <p className="mt-2 text-[0.92rem] text-[#42504A]">
-                Mándasela a tus pacientes por WhatsApp, o ponla en tu bio de Instagram o TikTok: desde ahí pueden
-                ver tu perfil y reservar contigo directamente.
-              </p>
-              <CopyLinkBox link={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/${therapist.slug}`} />
-              <a
-                href={`https://wa.me/?text=${encodeURIComponent(
-                  `Hola, aquí puedes ver mi perfil y reservar tu consulta conmigo: ${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/${therapist.slug}`
-                )}`}
-                target="_blank"
-                rel="noreferrer"
-                className="mt-3 inline-flex items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#1fbd59] active:scale-95"
-              >
-                Enviar por WhatsApp
-              </a>
-              <div>
-                <ShareCardButtons slug={therapist.slug} />
-              </div>
-            </div>
-          )}
-
-          {isTherapist && therapist?.subscription_plan !== "plus" && (
-            <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Disponible en Gestiona</p>
-              <h2 className="mt-2 text-[1.2rem] text-forest">Lleva tu consulta completa en Lemy</h2>
-              <ul className="mt-3 space-y-2 text-[0.92rem] text-[#42504A]">
-                <li>🔒 Cobra con tarjeta al agendar y recibe el depósito en tu banco.</li>
-                <li>🔒 Expedientes y notas de cada paciente.</li>
-                <li>🔒 Edita tus citas desde Google Calendar y Lemy se actualiza solo.</li>
-              </ul>
-              <p className="mt-3 text-[0.82rem] text-[#5A665F]">
-                Si estás en tu prueba, puedes elegirlo hoy y no pagas nada hasta que termine.
-              </p>
-              <div className="mt-3">
-                <SelectTabButton tabKey="suscripcion">Ver planes</SelectTabButton>
-              </div>
             </div>
           )}
 

@@ -4,6 +4,7 @@ import { useCallback, useEffect, useState, type ReactNode } from "react";
 import { usePathname, useRouter } from "next/navigation";
 import { Pill } from "@/components/ui/pill";
 import { HelpTip } from "@/components/help-tip";
+import { RefreshButton } from "@/components/refresh-button";
 
 export type PanelTab = { key: string; label: string; content: ReactNode };
 
@@ -88,7 +89,12 @@ export function PanelTabs({
                 </Pill>
               ))}
           </div>
-          {helpSlugs && <HelpTip slug={active ? helpSlugs[active.key] : undefined} />}
+          {helpSlugs && (
+            <div className="flex items-center gap-2">
+              <RefreshButton />
+              <HelpTip slug={active ? helpSlugs[active.key] : undefined} />
+            </div>
+          )}
         </div>
       )}
       {active?.content}

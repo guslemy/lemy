@@ -181,10 +181,11 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
         </p>
       )}
 
-      <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-        <h2 className="mb-3 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-          Google Calendar
-        </h2>
+      <details className="group signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Google Calendar</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
         {therapist?.google_calendar_connected && therapist?.google_calendar_freebusy_ok === false ? (
           <>
             <p className="mb-4 text-[0.88rem] text-rose-deep">
@@ -210,11 +211,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
           </>
         )}
       </div>
+</details>
 
-      <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-        <h2 className="mb-3 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-          Documentos de verificación
-        </h2>
+      <details className="group signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Documentos de verificación</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
         {isVerified ? (
           <>
             <p className="text-[0.88rem] text-forest">
@@ -244,12 +247,14 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
           </>
         )}
       </div>
+</details>
 
       <ProfileForm action={saveTherapistProfile}>
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Tu foto
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Tu foto</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <div className="flex flex-wrap items-center gap-5">
             {therapist?.photo_url ? (
               <Image
@@ -272,11 +277,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             Se guarda junto con el resto de tu perfil al dar clic en &ldquo;Guardar cambios&rdquo;.
           </p>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Lo básico
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Lo básico</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
 
           <div className="space-y-4">
             <Field label="Nombre para mostrar">
@@ -313,11 +320,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             </Field>
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Datos personales
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Datos personales</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             La fecha de nacimiento es solo para validación interna — nunca se muestra en tu perfil
             público.
@@ -347,11 +356,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             </Field>
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Información profesional
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Información profesional</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             El número de cédula que escribes aquí es solo informativo por ahora — más adelante,
             cuando subamos la verificación de documentos, lo confirmaremos contra tu cédula real.
@@ -395,11 +406,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             </Field>
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Servicios y precios
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Servicios y precios</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             Elige de la lista los servicios que ofreces y ponles tu propio precio y duración. Lo que
             no marques no se publica. Tu &ldquo;Tarifa mínima/máxima&rdquo; de arriba sigue siendo lo
@@ -433,11 +446,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             </Field>
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Formación de posgrado
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Formación de posgrado</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             Especialidades, maestrías, doctorados, diplomados o certificaciones — se muestran en tu
             perfil público. Puedes agregar los que quieras.
@@ -452,11 +467,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             }))}
           />
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Formación continua
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Formación continua</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             Cursos, talleres, seminarios, congresos o supervisión clínica — también se muestran en tu
             perfil público. Por ahora no piden documento comprobatorio; eso llega junto con la
@@ -472,11 +489,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             }))}
           />
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Redes sociales
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Redes sociales</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             Aparecen como íconos justo debajo de tu foto en tu perfil público — ideal para poner tu
             link de Lemy en tu bio de Instagram o TikTok. Deja en blanco lo que no uses.
@@ -522,11 +541,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             </div>
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Dónde y cómo atiendes
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Dónde y cómo atiendes</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
 
           <div className="grid grid-cols-1 gap-4 sm:grid-cols-2">
             <Field label="País">
@@ -626,11 +647,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             initialAddress={therapist?.address ?? ""}
           />
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            En qué trabajas
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>En qué trabajas</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <div className="grid grid-cols-1 gap-2.5 sm:grid-cols-2">
             {(specialties ?? []).map((s) => (
               <label key={s.id} className="flex items-center gap-2.5 text-[0.88rem] text-[#3E4B44]">
@@ -646,11 +669,13 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             ))}
           </div>
         </div>
+</details>
 
-        <div className="signature-corner rounded-[28px] border border-line bg-card p-7">
-          <h2 className="mb-5 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">
-            Tu enfoque
-          </h2>
+        <details className="group signature-corner rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Tu enfoque</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
+</summary>
+<div className="mt-5">
           <p className="mb-4 text-[0.85rem] text-[#7C877F]">
             En tu perfil público esto se muestra con una explicación en lenguaje llano para el
             paciente — aquí solo necesitas marcar el tuyo.
@@ -670,6 +695,7 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
             ))}
           </div>
         </div>
+</details>
 
         <div className="signature-corner rounded-[28px] border border-line bg-forest p-7">
           <label className="flex items-center gap-3 text-[0.95rem] font-medium text-sage-white">
@@ -687,6 +713,12 @@ export async function TherapistPerfilTab({ params }: { params: PerfilTabParams }
           Guardar cambios
         </Button>
       </ProfileForm>
+
+      <p className="mt-8 border-t border-line pt-5 text-[0.82rem]">
+        <Link href="/dashboard/cerrar-cuenta" className="text-[#8B978F] hover:text-rose-deep">
+          Eliminar mi cuenta
+        </Link>
+      </p>
 
       {therapist?.is_published && therapist?.slug && (
         <p className="mt-5 text-[0.85rem] text-[#7C877F]">

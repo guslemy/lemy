@@ -1,4 +1,3 @@
-import Link from "next/link";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { Button } from "@/components/ui/button";
@@ -7,6 +6,7 @@ import {
   openBillingPortal,
   cancelMySubscription,
   resumeMySubscription,
+  changeMyPlan,
 } from "@/app/dashboard/suscripcion/actions";
 import { getScheduledCancellation } from "@/lib/subscription-control";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
@@ -77,6 +77,11 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
           cobrar. Te enviamos un correo de confirmación.
         </p>
       )}
+      {ok === "plan" && (
+        <p className="mt-4 rounded-2xl border border-line bg-forest/[0.06] px-5 py-3 text-[0.9rem] text-forest">
+          Listo, cambiamos tu plan. La diferencia se ajusta en tu siguiente cobro.
+        </p>
+      )}
       {ok === "reanudada" && (
         <p className="mt-4 rounded-2xl border border-line bg-forest/[0.06] px-5 py-3 text-[0.9rem] text-forest">
           Listo, tu suscripción sigue activa y se renovará con normalidad.
@@ -104,11 +109,47 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
       )}
 
       {therapist?.stripe_billing_customer_id && (
-        <form action={openBillingPortal} className="mt-6">
-          <Button type="submit" variant="ghost">
-            Gestionar mi suscripción (cambiar plan, tarjeta o darme de baja)
-          </Button>
-        </form>
+        <details className="mt-6 rounded-2xl border border-line bg-card p-5">
+          <summary className="cursor-pointer text-[0.95rem] font-medium text-forest">
+            Gestionar cuenta y suscripción
+          </summary>
+          <div className="mt-4 space-y-5 text-[0.88rem] text-[#3E4B44]">
+            {subscriptionActive && therapist.subscription_plan && (
+              <div>
+                <p className="font-medium text-forest">Cambiar de plan</p>
+                <p className="mt-1">
+                  Tienes el plan {PLAN_LABELS[therapist.subscription_plan] ?? therapist.subscription_plan}. El cambio es
+                  inmediato y la diferencia se ajusta en tu siguiente cobro.
+                </p>
+                <form action={changeMyPlan} className="mt-3">
+                  <input type="hidden" name="plan" value={therapist.subscription_plan === "plus" ? "base" : "plus"} />
+                  <ConfirmSubmitButton
+                    confirmMessage={
+                      therapist.subscription_plan === "plus"
+                        ? "¿Cambiar al plan Empieza? Dejarás de tener las funciones del plan Gestiona."
+                        : "¿Cambiar al plan Gestiona? Se prorratea la diferencia en tu siguiente cobro."
+                    }
+                    className="rounded-full border border-line px-5 py-2 text-[0.85rem] font-medium text-forest hover:bg-forest/5"
+                  >
+                    Cambiar al plan {therapist.subscription_plan === "plus" ? PLAN_LABELS.base : PLAN_LABELS.plus}
+                  </ConfirmSubmitButton>
+                </form>
+              </div>
+            )}
+            <div>
+              <p className="font-medium text-forest">Tarjeta y facturas</p>
+              <p className="mt-1">Actualiza tu método de pago o descarga tus facturas.</p>
+              <form action={openBillingPortal} className="mt-3">
+                <Button type="submit" variant="ghost">
+                  Tarjeta y facturas
+                </Button>
+              </form>
+            </div>
+            <p className="text-[0.8rem] text-[#7C877F]">
+              Para borrar tu cuenta por completo, ve a Editar perfil → Eliminar mi cuenta.
+            </p>
+          </div>
+        </details>
       )}
 
       {therapist?.is_founding_member && !subscriptionActive && (
@@ -146,8 +187,7 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
                   Quiero cancelar mi suscripción
                 </summary>
                 <p className="mt-3 text-[0.85rem] text-[#3E4B44]">
-                  Antes de irte: si el problema es el costo, puedes cambiar al plan Empieza desde &quot;Gestionar mi
-                  suscripción&quot;. Si solo necesitas una pausa, escríbenos a hola@lemy.mx y lo vemos juntos.
+                  Antes de irte: si el problema es el costo, puedes cambiar al plan Empieza aquí mismo, en &quot;Gestionar cuenta y suscripción&quot;. Si solo necesitas una pausa, escríbenos a hola@lemy.mx y lo vemos juntos.
                 </p>
                 <form action={cancelMySubscription} className="mt-3 flex flex-col gap-3">
                   <select name="reason" required defaultValue="" className="input-lemy text-[#5A665F]">
@@ -181,8 +221,7 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
           </>
         ) : therapist?.subscription_status === "past_due" ? (
           <p className="text-[0.95rem] text-rose-deep">
-            No pudimos procesar el cobro de tu suscripción. Actualiza tu método de pago con el botón &quot;Gestionar mi
-            suscripción&quot; y todo seguirá igual. Tus consultas ya agendadas no se ven afectadas.
+            No pudimos procesar el cobro de tu suscripción. Actualiza tu método de pago en &quot;Gestionar cuenta y suscripción&quot; y todo seguirá igual. Tus consultas ya agendadas no se ven afectadas.
           </p>
         ) : trialActive ? (
           <p className="text-[0.95rem] text-[#3E4B44]">
@@ -232,12 +271,6 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
             </Button>
           </form>
         </div>
-      </div>
-
-      <div className="mt-10 border-t border-line pt-6">
-        <Link href="/dashboard/cerrar-cuenta" className="text-[0.82rem] text-[#8B978F] hover:text-rose-deep">
-          Cerrar mi cuenta
-        </Link>
       </div>
     </div>
   );

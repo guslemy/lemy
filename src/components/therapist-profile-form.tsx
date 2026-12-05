@@ -28,7 +28,16 @@ export function ProfileForm({
   }
 
   return (
-    <form action={action} onSubmit={handleSubmit} className="mt-8 space-y-8">
+    <form
+      action={action}
+      onSubmit={handleSubmit}
+      onInvalidCapture={(e) => {
+        // Un campo obligatorio dentro de una sección plegada: se abre para que se vea el error.
+        const d = (e.target as HTMLElement).closest("details");
+        if (d && !d.open) d.open = true;
+      }}
+      className="mt-8 space-y-8"
+    >
       {children}
     </form>
   );

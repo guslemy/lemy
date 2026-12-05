@@ -27,7 +27,10 @@ import { useEffect, useState, type ReactNode } from "react";
 // ejemplo margin-top), o portalear cada elemento fixed a document.body.
 export function PageTransition({ children }: { children: ReactNode }) {
   const pathname = usePathname();
-  const [visible, setVisible] = useState(false);
+  // Empieza VISIBLE: antes arrancaba en opacidad 0 y solo se encendía tras hidratar. En un celular lento
+  // (o con la app instalada cargando mucho) el HTML ya estaba ahí pero invisible: pantalla en blanco
+  // hasta terminar de cargar el JavaScript. Ahora solo se anima al CAMBIAR de página.
+  const [visible, setVisible] = useState(true);
 
   // Apagar la opacidad apenas cambia la ruta se ajusta durante el render
   // (patrón recomendado por React, ver

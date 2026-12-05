@@ -126,6 +126,38 @@ export async function cancelMySubscription(formData: FormData) {
   redirect("/dashboard?tab=suscripcion&sus_ok=baja");
 }
 
+// Cambio de plan dentro de Lemy (Empieza <-> Gestiona) sin pasar por el portal de Stripe.
+// Se actualiza el precio de la suscripción y su metadata.plan (de ahí el webhook deriva
+// el plan); la diferencia se prorratea en la siguiente factura.
+export async function changeMyPlan(formData: FormData) {
+  const { user } = await requireTherapist();
+  const plan = String(formData.get("plan") || "") === "plus" ? "plus" : "base";
+  const service = createServiceClient();
+  const { data: t } = await service
+    .from("therapists")
+    .select("stripe_billing_subscription_id, subscription_plan")
+    .eq("id", user.id)
+    .maybeSingle();
+  const subscriptionId = t?.stripe_billing_subscription_id as string | null | undefined;
+  if (!subscriptionId) redirect("/dashboard?tab=suscripcion&sus_error=sin_suscripcion");
+  if (t?.subscription_plan === plan) redirect("/dashboard?tab=suscripcion");
+  try {
+    const stripe = getStripe();
+    const sub = await stripe.subscriptions.retrieve(subscriptionId);
+    const item = sub.items.data[0];
+    await stripe.subscriptions.update(subscriptionId, {
+      items: [{ id: item.id, price: plan === "plus" ? STRIPE_PRICE_PLUS : STRIPE_PRICE_BASE }],
+      metadata: { ...sub.metadata, plan },
+      proration_behavior: "create_prorations",
+    });
+    await service.from("therapists").update({ subscription_plan: plan }).eq("id", user.id);
+  } catch (err) {
+    console.error("Error cambiando de plan:", err);
+    redirect("/dashboard?tab=suscripcion&sus_error=1");
+  }
+  redirect("/dashboard?tab=suscripcion&sus_ok=plan");
+}
+
 // Deshace la cancelación programada antes de la fecha de corte.
 export async function resumeMySubscription() {
   const { user } = await requireTherapist();
