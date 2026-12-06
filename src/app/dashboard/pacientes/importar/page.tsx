@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { ImportarClient } from "./importar-client";
 
 // Importa tus pacientes: asistente para cargar la lista de pacientes desde
-// otra agenda (AgendaPro u otra). Disponible para todos los terapeutas.
+// otra agenda (AgendaPro, Doctoralia u otra). Disponible para todos los terapeutas.
 export default async function ImportarPacientesPage() {
   const supabase = await createClient();
   const {

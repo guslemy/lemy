@@ -29,8 +29,11 @@ function cdmxNow() {
 const esc = (s: string) => s.replace(/&/g, "&amp;").replace(/</g, "&lt;");
 
 function expectedStatus(stripeStatus: string): string {
-  if (["active", "trialing", "past_due"].includes(stripeStatus)) return stripeStatus;
-  return "canceled";
+  // Debe reflejar mapStripeStatus del webhook: en Lemy "trialing" se guarda como "active".
+  if (stripeStatus === "active" || stripeStatus === "trialing") return "active";
+  if (stripeStatus === "past_due" || stripeStatus === "unpaid") return "past_due";
+  if (stripeStatus === "canceled" || stripeStatus === "incomplete_expired") return "canceled";
+  return "inactive";
 }
 
 type Section = { title: string; ok: boolean; lines: string[] };

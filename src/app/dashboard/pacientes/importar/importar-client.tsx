@@ -298,7 +298,7 @@ export function ImportarClient() {
       {step === "archivo" && (
         <div className="mt-6 rounded-2xl border border-line bg-card p-6">
           <p className="text-[0.95rem] text-[#3E4B44]">Sube aquí el archivo de tus pacientes (.xlsx o .csv).</p>
-          <p className="mt-2 text-[0.85rem] text-[#7C877F]">Compatible con archivos de AgendaPro, u otras apps.</p>
+          <p className="mt-2 text-[0.85rem] text-[#7C877F]">Compatible con archivos de AgendaPro, Doctoralia u otras apps.</p>
           <label
             className={`press mt-5 flex cursor-pointer flex-col items-center justify-center gap-2 rounded-2xl border-2 border-dashed border-forest/30 bg-forest/[0.03] px-6 py-10 text-center transition-all duration-150 hover:bg-forest/[0.07] ${
               busy ? "pointer-events-none opacity-60" : ""

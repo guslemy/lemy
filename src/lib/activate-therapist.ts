@@ -70,8 +70,10 @@ export async function activateTherapistAccount(supabase: SupabaseClient, user: U
       const { subject, html } = therapistWelcome({
         name: existing?.display_name || user.user_metadata?.full_name || "ahí",
       });
+      // Cliente de servicio: notification_log no permite escribir con la sesión del usuario (por eso el
+      // historial de este aviso no se guardaba).
       await dispatch({
-        supabase,
+        supabase: createServiceClient(),
         type: "therapist_welcome",
         relatedId: user.id,
         recipientId: user.id,

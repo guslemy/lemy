@@ -207,7 +207,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
         </div>
       </div>
     ),
-    { width: 1080, height: 1920, fonts }
+    { width: 1080, height: 1920, ...(fonts.length ? { fonts } : {}) }
   );
 
   const download = new URL(req.url).searchParams.get("descargar");
