@@ -9,6 +9,7 @@ import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { SubmitButton } from "@/components/ui/submit-button";
 import { VerificationReviewButton } from "@/components/verification-review-button";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
+import { Suspense } from "react";
 import { AdminInsightsTab } from "@/components/admin-insights-tab";
 import { getInsights } from "@/lib/admin-insights";
 import { AdminUserDetail } from "@/components/admin-user-detail";
@@ -62,6 +63,41 @@ type VideoRow = {
 };
 
 type DocLinks = { cedula: string | null; identificacion: string | null; titulo: string | null };
+
+// Insights y Salud hacen muchas consultas; con el límite por defecto la función podía cortarse y la app
+// instalada se quedaba en blanco y regresaba al inicio. Se da más tiempo y esas pestañas se cargan en
+// streaming (el esqueleto aparece de inmediato).
+export const maxDuration = 60;
+
+async function InsightsLoader({ promise, periodKey }: { promise: Promise<Awaited<ReturnType<typeof getInsights>>>; periodKey: string }) {
+  const data = await promise;
+  return <AdminInsightsTab data={data} periodKey={periodKey} />;
+}
+
+async function HealthLoader({ promise }: { promise: ReturnType<typeof collectHealthSections> }) {
+  const healthSections = await promise;
+  return (
+    <div>
+      <p className="text-[0.85rem] text-[#5A665F]">
+        Lo mismo que recibes en el correo diario &quot;Salud del entorno de Lemy&quot;, calculado ahora mismo.
+      </p>
+      <div className="mt-4 space-y-3">
+        {healthSections.map((sec) => (
+          <div key={sec.title} className={`rounded-2xl border px-5 py-4 ${sec.ok ? "border-line bg-card" : "border-rose-deep/40 bg-rose/10"}`}>
+            <p className="text-[0.92rem] font-medium text-forest">
+              {sec.ok ? "✅" : "⚠️"} {sec.title}
+            </p>
+            <ul className="mt-2 space-y-1 text-[0.85rem] text-[#3E4B44]">
+              {sec.lines.map((l, i) => (
+                <li key={i} dangerouslySetInnerHTML={{ __html: l }} />
+              ))}
+            </ul>
+          </div>
+        ))}
+      </div>
+    </div>
+  );
+}
 
 export default async function AdminPage({
   searchParams,
@@ -365,9 +401,9 @@ export default async function AdminPage({
   // viendo (?tab=insights), para no cargar todas las tablas en cada visita al
   // panel. Cambiar de pestaña vuelve a pedir la página con ese parámetro.
   const insightsPeriodKey = ["7", "30", "90", "todo"].includes(dias ?? "") ? (dias as string) : "30";
-  const insightsData =
+  const insightsPromise =
     tab === "insights"
-      ? await getInsights({
+      ? getInsights({
           days: insightsPeriodKey === "todo" ? null : Number(insightsPeriodKey),
           includeTests: pruebas === "1",
           authUsers: (authUsers?.users ?? []).map((u) => ({
@@ -391,14 +427,16 @@ export default async function AdminPage({
       : null;
 
   // Pestaña Salud: se calcula al abrirla (?tab=salud), igual que el correo diario.
-  const healthSections = tab === "salud" ? await collectHealthSections(serviceClient) : null;
+  const healthPromise = tab === "salud" ? collectHealthSections(serviceClient) : null;
 
   const tabs: PanelTab[] = [
     {
       key: "insights",
       label: "Insights",
-      content: insightsData ? (
-        <AdminInsightsTab data={insightsData} periodKey={insightsPeriodKey} />
+      content: insightsPromise ? (
+        <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>}>
+          <InsightsLoader promise={insightsPromise} periodKey={insightsPeriodKey} />
+        </Suspense>
       ) : (
         <p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>
       ),
@@ -472,26 +510,10 @@ export default async function AdminPage({
     {
       key: "salud",
       label: "Salud",
-      content: healthSections ? (
-        <div>
-          <p className="text-[0.85rem] text-[#5A665F]">
-            Lo mismo que recibes en el correo diario &quot;Salud del entorno de Lemy&quot;, calculado ahora mismo.
-          </p>
-          <div className="mt-4 space-y-3">
-            {healthSections.map((sec) => (
-              <div key={sec.title} className={`rounded-2xl border px-5 py-4 ${sec.ok ? "border-line bg-card" : "border-rose-deep/40 bg-rose/10"}`}>
-                <p className="text-[0.92rem] font-medium text-forest">
-                  {sec.ok ? "✅" : "⚠️"} {sec.title}
-                </p>
-                <ul className="mt-2 space-y-1 text-[0.85rem] text-[#3E4B44]">
-                  {sec.lines.map((l, i) => (
-                    <li key={i} dangerouslySetInnerHTML={{ __html: l }} />
-                  ))}
-                </ul>
-              </div>
-            ))}
-          </div>
-        </div>
+      content: healthPromise ? (
+        <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando salud del entorno…</p>}>
+          <HealthLoader promise={healthPromise} />
+        </Suspense>
       ) : (
         <p className="text-[0.9rem] text-[#7C877F]">Cargando salud del entorno…</p>
       ),

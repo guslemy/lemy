@@ -313,17 +313,17 @@ export async function TherapistDisponibilidadTab({ params }: { params: Disponibi
         ))}
       </div>
 
-      <details className="group mt-10 border-t border-line pt-6">
-<summary className="flex cursor-pointer list-none items-center justify-between font-display text-[1.3rem] text-forest [&::-webkit-details-marker]:hidden">
-<span>¿Cuánto tiempo dura tu consulta?</span><span aria-hidden className="text-[1.2rem] transition-transform group-open:rotate-180">⌄</span>
+      <details className="group signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>¿Cuánto tiempo dura tu consulta?</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
 </summary>
-<div>
+<div className="mt-5">
         <p className="mt-1.5 text-[0.9rem] text-[#3E4B44]">
           Esto define cómo partimos tus bloques semanales en horarios reservables.
         </p>
         <form
           action={updateSessionSettings}
-          className="signature-corner mt-5 grid grid-cols-1 gap-4 rounded-[28px] border border-line bg-card p-7 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <label className="block">
             <span className="mb-1.5 block text-[0.85rem] font-medium text-forest">Duración de la consulta</span>
@@ -359,18 +359,18 @@ export async function TherapistDisponibilidadTab({ params }: { params: Disponibi
         </form>
       </div></details>
 
-      <details className="group mt-10 border-t border-line pt-6">
-<summary className="flex cursor-pointer list-none items-center justify-between font-display text-[1.3rem] text-forest [&::-webkit-details-marker]:hidden">
-<span>¿Con cuánta anticipación te pueden agendar?</span><span aria-hidden className="text-[1.2rem] transition-transform group-open:rotate-180">⌄</span>
+      <details className="group signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>¿Con cuánta anticipación te pueden agendar?</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
 </summary>
-<div>
+<div className="mt-5">
         <p className="mt-1.5 text-[0.9rem] text-[#3E4B44]">
           Controla tanto qué tan pronto como qué tan lejos a futuro puede reservar un paciente.
           Usa 0 si te parece bien que te agenden en el momento.
         </p>
         <form
           action={updateBookingLead}
-          className="signature-corner mt-5 grid grid-cols-1 gap-4 rounded-[28px] border border-line bg-card p-7 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <label className="block">
             <span className="mb-1.5 block text-[0.85rem] font-medium text-forest">Mínimo</span>
@@ -403,7 +403,7 @@ export async function TherapistDisponibilidadTab({ params }: { params: Disponibi
 
         <form
           action={updateBookingMax}
-          className="signature-corner mt-4 grid grid-cols-1 gap-4 rounded-[28px] border border-line bg-card p-7 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
+          className="mt-5 grid grid-cols-1 gap-4 sm:grid-cols-[1fr_1fr_auto] sm:items-end"
         >
           <label className="block">
             <span className="mb-1.5 block text-[0.85rem] font-medium text-forest">Máximo a futuro</span>
@@ -435,11 +435,11 @@ export async function TherapistDisponibilidadTab({ params }: { params: Disponibi
         </form>
       </div></details>
 
-      <details className="group mt-10 border-t border-line pt-6">
-<summary className="flex cursor-pointer list-none items-center justify-between font-display text-[1.3rem] text-forest [&::-webkit-details-marker]:hidden">
-<span>Bloquear fechas</span><span aria-hidden className="text-[1.2rem] transition-transform group-open:rotate-180">⌄</span>
+      <details className="group signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
+<summary className="flex cursor-pointer list-none items-center justify-between font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep [&::-webkit-details-marker]:hidden">
+<span>Bloquear fechas</span><span aria-hidden className="text-[1rem] transition-transform group-open:rotate-180">⌄</span>
 </summary>
-<div>
+<div className="mt-5">
         <p className="mt-1.5 text-[0.9rem] text-[#3E4B44]">
           Para lo puntual: una comida, un viaje, un día que quieres descansar. No afecta tus
           bloques semanales, solo quita ese rango mientras dure.

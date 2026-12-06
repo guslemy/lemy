@@ -9,6 +9,7 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
   const [copied, setCopied] = useState(false);
   const [busy, setBusy] = useState(false);
   const [storyHint, setStoryHint] = useState(false);
+  const [menu, setMenu] = useState(false);
 
   async function copy() {
     try {
@@ -20,7 +21,8 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
     }
   }
 
-  async function story() {
+  async function story(mode: "share" | "download") {
+    setMenu(false);
     setBusy(true);
     try {
       const blob = await (await fetch(`/api/tarjeta/${slug}`)).blob();
@@ -31,7 +33,7 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
       } catch {
         /* sin permiso del portapapeles */
       }
-      if (navigator.canShare?.({ files: [file] })) {
+      if (mode === "share" && navigator.canShare?.({ files: [file] })) {
         await navigator.share({ files: [file] });
       } else {
         const a = document.createElement("a");
@@ -67,14 +69,26 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
           >
             WhatsApp
           </a>
-          <button
-            type="button"
-            onClick={story}
-            disabled={busy}
-            className={`${btn} border border-forest/30 text-forest hover:bg-forest/[0.06] disabled:opacity-60`}
-          >
-            {busy ? "Preparando…" : "Imagen para historias"}
-          </button>
+          <div className="relative">
+            <button
+              type="button"
+              onClick={() => setMenu((m) => !m)}
+              disabled={busy}
+              className={`${btn} border border-forest/30 text-forest hover:bg-forest/[0.06] disabled:opacity-60`}
+            >
+              {busy ? "Preparando…" : "Imagen para historias ⌄"}
+            </button>
+            {menu && (
+              <div className="absolute right-0 z-10 mt-1 w-44 overflow-hidden rounded-2xl border border-line bg-card shadow-lg">
+                <button type="button" onClick={() => story("share")} className="block w-full cursor-pointer px-4 py-2.5 text-left text-[0.85rem] text-forest hover:bg-forest/[0.06]">
+                  Compartir
+                </button>
+                <button type="button" onClick={() => story("download")} className="block w-full cursor-pointer border-t border-line px-4 py-2.5 text-left text-[0.85rem] text-forest hover:bg-forest/[0.06]">
+                  Descargar
+                </button>
+              </div>
+            )}
+          </div>
         </div>
       </div>
       {storyHint && (
