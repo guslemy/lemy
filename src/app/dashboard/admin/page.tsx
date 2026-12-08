@@ -569,6 +569,7 @@ export default async function AdminPage({
                   : { ...t, content: <p className="text-[0.9rem] text-[#7C877F]">Cargando…</p> }
               )}
               initialTabKey={initialTabKey}
+              hardNavKeys={tabs.map((t) => t.key)}
             />
           </div>
         </div>

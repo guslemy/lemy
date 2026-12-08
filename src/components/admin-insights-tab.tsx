@@ -1,4 +1,3 @@
-import Link from "next/link";
 import type { ReactNode } from "react";
 import { PLAN_PRICE_MXN, type Cmp, type InsightsData } from "@/lib/admin-insights";
 
@@ -165,7 +164,7 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
       {/* Controles */}
       <div className="flex flex-wrap items-center gap-2.5">
         {PERIODS.map((p) => (
-          <Link
+          <a
             key={p.key}
             href={href(p.key, data.includeTests)}
             className={`rounded-full border px-4 py-1.5 text-[0.82rem] font-medium ${
@@ -175,15 +174,15 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
             }`}
           >
             {p.label}
-          </Link>
+          </a>
         ))}
         <span className="mx-1 h-5 w-px bg-line" />
-        <Link
+        <a
           href={href(periodKey, !data.includeTests)}
           className="rounded-full border border-line bg-card px-4 py-1.5 text-[0.82rem] font-medium text-forest hover:border-forest"
         >
           {data.includeTests ? "✓ Incluyendo cuentas de prueba" : "Incluir cuentas de prueba"}
-        </Link>
+        </a>
       </div>
       <p className="mt-2 text-[0.78rem] text-[#7C877F]">
         Mostrando: {periodLabel}
