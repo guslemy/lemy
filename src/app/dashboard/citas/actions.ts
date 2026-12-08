@@ -385,13 +385,18 @@ export async function rescheduleAppointment(formData: FormData) {
     redirect("/dashboard?tab=citas&citas_error=1");
   }
 
-  const { error } = await supabase
+  // Comparar-y-cambiar: solo la primera petición modifica la hora. Un doble clic (o doble envío) llega con la
+  // hora ya cambiada, no actualiza ninguna fila y no vuelve a mandar avisos ni a mover el evento de Google.
+  const { data: changed, error } = await supabase
     .from("appointments")
     .update({ scheduled_at: newScheduledAtIso })
     .eq("id", appointmentId)
-    .eq("therapist_id", user.id);
+    .eq("therapist_id", user.id)
+    .neq("scheduled_at", newScheduledAtIso)
+    .select("id");
 
   if (error) redirect("/dashboard?tab=citas&citas_error=1");
+  if (!changed?.length) redirect("/dashboard?tab=citas&citas_reagendado=1");
 
   const eventId = appointment.google_calendar_event_id as string | null;
   if (eventId) {
