@@ -69,6 +69,21 @@ type DocLinks = { cedula: string | null; identificacion: string | null; titulo: 
 // streaming (el esqueleto aparece de inmediato).
 export const maxDuration = 60;
 
+// Diagnóstico: deja en los logs de Vercel cuánto tarda cada pestaña pesada ("[diag] ...").
+function timed<T>(label: string, p: Promise<T>): Promise<T> {
+  const t0 = Date.now();
+  return p.then(
+    (v) => {
+      console.log(`[diag] admin ${label} tardó ${Date.now() - t0} ms`);
+      return v;
+    },
+    (e) => {
+      console.error(`[diag] admin ${label} falló tras ${Date.now() - t0} ms`, e);
+      throw e;
+    }
+  );
+}
+
 async function InsightsLoader({ promise, periodKey }: { promise: Promise<Awaited<ReturnType<typeof getInsights>>>; periodKey: string }) {
   const data = await promise;
   return <AdminInsightsTab data={data} periodKey={periodKey} />;
@@ -403,7 +418,7 @@ export default async function AdminPage({
   const insightsPeriodKey = ["7", "30", "90", "todo"].includes(dias ?? "") ? (dias as string) : "30";
   const insightsPromise =
     tab === "insights"
-      ? getInsights({
+      ? timed("insights", getInsights({
           days: insightsPeriodKey === "todo" ? null : Number(insightsPeriodKey),
           includeTests: pruebas === "1",
           authUsers: (authUsers?.users ?? []).map((u) => ({
@@ -411,7 +426,7 @@ export default async function AdminPage({
             email: u.email,
             last_sign_in_at: u.last_sign_in_at,
           })),
-        })
+        }))
       : null;
 
   // Pestaña Bitácora: solo se consulta al abrirla (?tab=bitacora).
@@ -427,7 +442,7 @@ export default async function AdminPage({
       : null;
 
   // Pestaña Salud: se calcula al abrirla (?tab=salud), igual que el correo diario.
-  const healthPromise = tab === "salud" ? collectHealthSections(serviceClient) : null;
+  const healthPromise = tab === "salud" ? timed("salud", collectHealthSections(serviceClient)) : null;
 
   const tabs: PanelTab[] = [
     {
