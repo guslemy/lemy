@@ -89,6 +89,10 @@ async function InsightsLoader({ promise, periodKey }: { promise: Promise<Awaited
   return <AdminInsightsTab data={data} periodKey={periodKey} />;
 }
 
+async function AuditLoader({ promise }: { promise: Promise<Parameters<typeof BitacoraTab>[0]["rows"]> }) {
+  return <BitacoraTab rows={await promise} />;
+}
+
 async function HealthLoader({ promise }: { promise: ReturnType<typeof collectHealthSections> }) {
   const healthSections = await promise;
   return (
@@ -215,10 +219,7 @@ export default async function AdminPage({
   // Quién ha dado permiso de WhatsApp (0045) — solo se consulta al estar en la
   // pestaña "WhatsApp manual". Consulta aparte: si la columna aún no existe,
   // queda vacío y el resto del panel funciona igual.
-  const { data: waOptRows } =
-    tab === "whatsapp"
-      ? await serviceClient.from("profiles").select("id, whatsapp_opt_in")
-      : { data: [] as { id: string; whatsapp_opt_in: boolean | null }[] };
+  const { data: waOptRows } = await serviceClient.from("profiles").select("id, whatsapp_opt_in");
   const waOptInIds = new Set((waOptRows ?? []).filter((r) => r.whatsapp_opt_in).map((r) => r.id));
 
   const therapistById = new Map((therapistRows ?? []).map((t) => [t.id, t]));
@@ -309,7 +310,7 @@ export default async function AdminPage({
   // desactivadas, en la pestaña de usuarios.
   const archivedIds = (profiles ?? []).filter((p) => p.deactivated_at).map((p) => p.id);
   const lastApptByUser = new Map<string, string>();
-  if (tab === "usuarios" && archivedIds.length) {
+  if (archivedIds.length) {
     const [{ data: asTherapist }, { data: asPatient }] = await Promise.all([
       serviceClient.from("appointments").select("therapist_id, scheduled_at").in("therapist_id", archivedIds),
       serviceClient.from("appointments").select("patient_id, scheduled_at").in("patient_id", archivedIds),
@@ -416,9 +417,7 @@ export default async function AdminPage({
   // viendo (?tab=insights), para no cargar todas las tablas en cada visita al
   // panel. Cambiar de pestaña vuelve a pedir la página con ese parámetro.
   const insightsPeriodKey = ["7", "30", "90", "todo"].includes(dias ?? "") ? (dias as string) : "30";
-  const insightsPromise =
-    tab === "insights"
-      ? timed("insights", getInsights({
+  const insightsPromise = timed("insights", getInsights({
           days: insightsPeriodKey === "todo" ? null : Number(insightsPeriodKey),
           includeTests: pruebas === "1",
           authUsers: (authUsers?.users ?? []).map((u) => ({
@@ -426,34 +425,28 @@ export default async function AdminPage({
             email: u.email,
             last_sign_in_at: u.last_sign_in_at,
           })),
-        }))
-      : null;
+        }));
 
   // Pestaña Bitácora: solo se consulta al abrirla (?tab=bitacora).
-  const auditRows =
-    tab === "bitacora"
-      ? ((
-          await serviceClient
-            .from("admin_audit_log")
-            .select("id, created_at, actor_email, action, target_email, details")
-            .order("created_at", { ascending: false })
-            .limit(200)
-        ).data ?? [])
-      : null;
+  const auditPromise = Promise.resolve(
+    serviceClient
+      .from("admin_audit_log")
+      .select("id, created_at, actor_email, action, target_email, details")
+      .order("created_at", { ascending: false })
+      .limit(200)
+  ).then((r) => r.data ?? []);
 
   // Pestaña Salud: se calcula al abrirla (?tab=salud), igual que el correo diario.
-  const healthPromise = tab === "salud" ? timed("salud", collectHealthSections(serviceClient)) : null;
+  const healthPromise = timed("salud", collectHealthSections(serviceClient));
 
   const tabs: PanelTab[] = [
     {
       key: "insights",
       label: "Insights",
-      content: insightsPromise ? (
+      content: (
         <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>}>
           <InsightsLoader promise={insightsPromise} periodKey={insightsPeriodKey} />
         </Suspense>
-      ) : (
-        <p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>
       ),
     },
     {
@@ -525,21 +518,19 @@ export default async function AdminPage({
     {
       key: "salud",
       label: "Salud",
-      content: healthPromise ? (
+      content: (
         <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando salud del entorno…</p>}>
           <HealthLoader promise={healthPromise} />
         </Suspense>
-      ) : (
-        <p className="text-[0.9rem] text-[#7C877F]">Cargando salud del entorno…</p>
       ),
     },
     {
       key: "bitacora",
       label: "Bitácora",
-      content: auditRows ? (
-        <BitacoraTab rows={auditRows} />
-      ) : (
-        <p className="text-[0.9rem] text-[#7C877F]">Cargando bitácora…</p>
+      content: (
+        <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando bitácora…</p>}>
+          <AuditLoader promise={auditPromise} />
+        </Suspense>
       ),
     },
   ];
@@ -561,15 +552,11 @@ export default async function AdminPage({
 
           <div className="mt-8">
             <PanelTabs
-              // Solo se manda al navegador el contenido de la pestaña abierta (antes iban TODAS en cada visita:
-              // una carga enorme para el iPhone, que cerraba la página). Al cambiar de pestaña se pide la nueva.
-              tabs={tabs.map((t) =>
-                t.key === initialTabKey
-                  ? t
-                  : { ...t, content: <p className="text-[0.9rem] text-[#7C877F]">Cargando…</p> }
-              )}
+              tabs={tabs}
               initialTabKey={initialTabKey}
-              hardNavKeys={tabs.map((t) => t.key)}
+              // Cambiar de pestaña no navega (en el iPhone la navegación interna cerraba la página): todo el
+              // contenido ya viene en la página y solo se actualiza la dirección con la API del navegador.
+              softUrl
             />
           </div>
         </div>

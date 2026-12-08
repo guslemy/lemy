@@ -31,12 +31,16 @@ export function PanelTabs({
   initialTabKey,
   helpSlugs,
   hardNavKeys,
+  softUrl,
 }: {
   tabs: PanelTab[];
   initialTabKey: string;
   // pestañas que se abren con carga completa de página en vez de navegación interna: en el iPhone la
   // navegación interna de las pestañas pesadas del admin (Insights, Salud, Usuarios, Bitácora…) cerraba la página.
   hardNavKeys?: string[];
+  // true: al cambiar de pestaña solo se cambia el estado y la dirección (history.replaceState), sin
+  // pedir nada a Next. Requiere que la página ya traiga el contenido de todas las pestañas.
+  softUrl?: boolean;
   // pestaña → artículo del Centro de ayuda. Si se da, aparece siempre un botón "Ayuda" a la derecha
   // de la barra de pestañas (misma posición en todas las pantallas del panel).
   helpSlugs?: Record<string, string>;
@@ -67,9 +71,13 @@ export function PanelTabs({
         return;
       }
       setActiveKey(key);
+      if (softUrl) {
+        window.history.replaceState(null, "", `${pathname}?tab=${key}`);
+        return;
+      }
       router.replace(`${pathname}?tab=${key}`, { scroll: false });
     },
-    [router, pathname, hardNavKeys]
+    [router, pathname, hardNavKeys, softUrl]
   );
 
   useEffect(() => {
