@@ -560,7 +560,16 @@ export default async function AdminPage({
           </h1>
 
           <div className="mt-8">
-            <PanelTabs tabs={tabs} initialTabKey={initialTabKey} />
+            <PanelTabs
+              // Solo se manda al navegador el contenido de la pestaña abierta (antes iban TODAS en cada visita:
+              // una carga enorme para el iPhone, que cerraba la página). Al cambiar de pestaña se pide la nueva.
+              tabs={tabs.map((t) =>
+                t.key === initialTabKey
+                  ? t
+                  : { ...t, content: <p className="text-[0.9rem] text-[#7C877F]">Cargando…</p> }
+              )}
+              initialTabKey={initialTabKey}
+            />
           </div>
         </div>
       </main>
