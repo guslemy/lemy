@@ -4,7 +4,8 @@ import { useState, useTransition } from "react";
 import { useRouter } from "next/navigation";
 
 // Botón de "Actualizar" para la app instalada, que no tiene recarga manual.
-export function RefreshButton() {
+// hard: recarga completa de la página (en admin, donde la actualización interna de Next no se usa).
+export function RefreshButton({ hard }: { hard?: boolean } = {}) {
   const router = useRouter();
   const [pending, start] = useTransition();
   const [done, setDone] = useState(false);
@@ -13,6 +14,10 @@ export function RefreshButton() {
       type="button"
       onClick={() =>
         start(() => {
+          if (hard) {
+            window.location.reload();
+            return;
+          }
           router.refresh();
           setDone(true);
           setTimeout(() => setDone(false), 1500);

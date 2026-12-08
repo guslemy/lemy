@@ -95,7 +95,7 @@ export function PanelTabs({
           barra igual solo confundiría (un pill solitario, sin función). Se
           usa así hoy en el panel de paciente (solo "Mis citas"), pensado
           para crecer sin tener que rediseñar nada cuando se agreguen más. */}
-      {(tabs.length > 1 || helpSlugs) && (
+      {(tabs.length > 1 || helpSlugs || softUrl) && (
         <div className="mb-8 flex flex-wrap items-center justify-between gap-2.5">
           <div className="flex flex-wrap gap-2.5">
             {tabs.length > 1 &&
@@ -105,10 +105,10 @@ export function PanelTabs({
                 </Pill>
               ))}
           </div>
-          {helpSlugs && (
+          {(helpSlugs || softUrl) && (
             <div className="flex items-center gap-2">
-              <RefreshButton />
-              <HelpTip slug={active ? helpSlugs[active.key] : undefined} />
+              <RefreshButton hard={softUrl} />
+              {helpSlugs && <HelpTip slug={active ? helpSlugs[active.key] : undefined} />}
             </div>
           )}
         </div>

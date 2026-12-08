@@ -84,17 +84,39 @@ function timed<T>(label: string, p: Promise<T>): Promise<T> {
   );
 }
 
+// Si una pestaña pesada falla, el error se queda en esa pestaña y el resto del panel sigue funcionando.
+function TabError({ what }: { what: string }) {
+  return (
+    <p className="rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
+      No se pudo cargar {what}. Toca &quot;Actualizar&quot; para intentarlo de nuevo.
+    </p>
+  );
+}
+
 async function InsightsLoader({ promise, periodKey }: { promise: Promise<Awaited<ReturnType<typeof getInsights>>>; periodKey: string }) {
-  const data = await promise;
-  return <AdminInsightsTab data={data} periodKey={periodKey} />;
+  try {
+    const data = await promise;
+    return <AdminInsightsTab data={data} periodKey={periodKey} />;
+  } catch {
+    return <TabError what="Insights" />;
+  }
 }
 
 async function AuditLoader({ promise }: { promise: Promise<Parameters<typeof BitacoraTab>[0]["rows"]> }) {
-  return <BitacoraTab rows={await promise} />;
+  try {
+    return <BitacoraTab rows={await promise} />;
+  } catch {
+    return <TabError what="la bitácora" />;
+  }
 }
 
 async function HealthLoader({ promise }: { promise: ReturnType<typeof collectHealthSections> }) {
-  const healthSections = await promise;
+  let healthSections: Awaited<ReturnType<typeof collectHealthSections>>;
+  try {
+    healthSections = await promise;
+  } catch {
+    return <TabError what="Salud" />;
+  }
   return (
     <div>
       <p className="text-[0.85rem] text-[#5A665F]">
