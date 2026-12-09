@@ -895,3 +895,75 @@ export function ayudaHref(slug?: string) {
   const a = slug ? buscarArticulo(slug) : undefined;
   return a ? ayudaUrl(a) : AYUDA_BASE;
 }
+
+// ───────────────────────── Búsqueda ─────────────────────────
+
+const norm = (t: string) =>
+  t
+    .toLowerCase()
+    .normalize("NFD")
+    .replace(/[̀-ͯ]/g, "")
+    .replace(/\[([^\]]+)\]\([^)]+\)/g, "$1")
+    .replace(/\*\*/g, "");
+
+export type ResultadoAyuda = {
+  tipo: "articulo" | "pregunta";
+  publico: Publico;
+  titulo: string;
+  resumen: string;
+  href: string;
+  puntos: number;
+};
+
+/** Busca por palabras en artículos y preguntas frecuentes (sin acentos, sin importar mayúsculas). */
+export function buscarAyuda(consulta: string, limite = 12): ResultadoAyuda[] {
+  const palabras = norm(consulta)
+    .split(/\s+/)
+    .filter((w) => w.length > 1);
+  if (!palabras.length) return [];
+  const out: ResultadoAyuda[] = [];
+
+  for (const a of AYUDA_ARTICULOS) {
+    const titulo = norm(`${a.titulo} ${a.seoTitulo}`);
+    const resumen = norm(a.resumen);
+    const cuerpo = norm([...(a.pasos ?? []), ...a.cuerpo, ...(a.faq ?? []).flatMap((f) => [f.pregunta, f.respuesta])].join(" "));
+    let puntos = 0;
+    let ok = true;
+    for (const w of palabras) {
+      const p = (titulo.includes(w) ? 6 : 0) + (resumen.includes(w) ? 3 : 0) + (cuerpo.includes(w) ? 1 : 0);
+      if (!p) {
+        ok = false;
+        break;
+      }
+      puntos += p;
+    }
+    if (ok) out.push({ tipo: "articulo", publico: a.publico, titulo: a.titulo, resumen: a.resumen, href: ayudaUrl(a), puntos });
+  }
+
+  for (const f of AYUDA_FAQ) {
+    const pregunta = norm(f.pregunta);
+    const respuesta = norm(f.respuesta);
+    let puntos = 0;
+    let ok = true;
+    for (const w of palabras) {
+      const p = (pregunta.includes(w) ? 4 : 0) + (respuesta.includes(w) ? 1 : 0);
+      if (!p) {
+        ok = false;
+        break;
+      }
+      puntos += p;
+    }
+    if (!ok) continue;
+    const publico: Publico = f.para === "pacientes" ? "pacientes" : "terapeutas";
+    out.push({
+      tipo: "pregunta",
+      publico,
+      titulo: f.pregunta,
+      resumen: f.respuesta.replace(/\[([^\]]+)\]\([^)]+\)/g, "$1").replace(/\*\*/g, ""),
+      href: `/ayuda/${publico}#preguntas-frecuentes`,
+      puntos,
+    });
+  }
+
+  return out.sort((x, y) => y.puntos - x.puntos).slice(0, limite);
+}

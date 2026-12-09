@@ -58,13 +58,14 @@ export function SiteFooter() {
             <Link href="/#que-es-lemy" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">¿Qué es Lemy?</Link>
             <Link href="/#confianza" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Confianza y privacidad</Link>
             <Link href="/biblioteca" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Biblioteca</Link>
+            <Link href="/ayuda/pacientes" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Centro de ayuda</Link>
           </div>
 
           <div>
             <h4 className="mb-4 font-mono text-[0.72rem] tracking-[0.1em] text-rose uppercase">Terapeutas</h4>
             <Link href="/#terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Crear perfil</Link>
             <Link href="/#perfil" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Ejemplo de perfil</Link>
-            <Link href="/ayuda#preguntas-frecuentes" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Preguntas frecuentes</Link>
+            <Link href="/ayuda/terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Centro de ayuda</Link>
           </div>
 
           <div>
