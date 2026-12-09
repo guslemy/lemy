@@ -44,6 +44,39 @@ export function CrashWatch() {
     }
   }, []);
 
+  // Errores de JavaScript que NO cierran la página (un botón que no responde, una pantalla que no dibuja…):
+  // se avisan al servidor con mensaje, archivo y ruta. Máximo 5 por visita y sin repetir el mismo.
+  useEffect(() => {
+    const sent = new Set<string>();
+    const report = (message: string, source: string, line?: number) => {
+      const msg = message.slice(0, 200);
+      // Ruido que no es de Lemy ni accionable.
+      if (!msg || /ResizeObserver loop|^Script error\.?$|extension:\/\/|Load failed|Failed to fetch|NetworkError|AbortError/i.test(msg)) return;
+      const key = `${msg}|${line ?? ""}`;
+      if (sent.has(key) || sent.size >= 5) return;
+      sent.add(key);
+      try {
+        navigator.sendBeacon?.(
+          "/api/diag/error",
+          JSON.stringify({ msg, source: source.replace(/\?.*$/, "").slice(-80), line, path: window.location.pathname, ua: navigator.userAgent })
+        );
+      } catch {
+        /* ignorar */
+      }
+    };
+    const onError = (e: ErrorEvent) => report(e.message ?? "", e.filename ?? "", e.lineno);
+    const onRejection = (e: PromiseRejectionEvent) => {
+      const r = e.reason;
+      report(r instanceof Error ? `${r.name}: ${r.message}` : String(r ?? ""), "promesa");
+    };
+    window.addEventListener("error", onError);
+    window.addEventListener("unhandledrejection", onRejection);
+    return () => {
+      window.removeEventListener("error", onError);
+      window.removeEventListener("unhandledrejection", onRejection);
+    };
+  }, []);
+
   // Mantener el estado actual.
   useEffect(() => {
     save(here, document.visibilityState === "visible" ? "visible" : "hidden");

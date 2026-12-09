@@ -4,8 +4,6 @@ import { getOnboardingState } from "@/lib/onboarding";
 import { getPatientInfoMap } from "@/lib/patient-info";
 import { AttendanceGate } from "@/components/attendance-gate";
 import { AppFreshness } from "@/components/app-freshness";
-import { CrashWatch } from "@/components/crash-watch";
-import { Suspense } from "react";
 import { markSessionCompleted, markNoShowTherapist, rescheduleAppointment } from "./citas/actions";
 
 // Envuelve TODO /dashboard/* (perfil, disponibilidad, pacientes, la ficha de
@@ -42,9 +40,6 @@ export default async function DashboardLayout({ children }: { children: React.Re
   return (
     <>
       <AppFreshness />
-      <Suspense fallback={null}>
-        <CrashWatch />
-      </Suspense>
       {gateItem && (
         <AttendanceGate
           item={gateItem}

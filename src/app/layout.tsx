@@ -3,6 +3,8 @@ import { PageTransition } from "@/components/page-transition";
 import { HashScrollFix } from "@/components/hash-scroll-fix";
 import { AddToHomeScreenPrompt } from "@/components/add-to-home-screen-prompt";
 import { EnableNotificationsPrompt } from "@/components/enable-notifications-prompt";
+import { CrashWatch } from "@/components/crash-watch";
+import { Suspense } from "react";
 import "./globals.css";
 
 // Nota: las fuentes se cargan con <link> en vez de next/font/google —
@@ -76,6 +78,9 @@ export default function RootLayout({
           dangerouslySetInnerHTML={{ __html: JSON.stringify(organizationJsonLd) }}
         />
         <HashScrollFix />
+        <Suspense fallback={null}>
+          <CrashWatch />
+        </Suspense>
         <PageTransition>{children}</PageTransition>
         <AddToHomeScreenPrompt />
         <EnableNotificationsPrompt />
