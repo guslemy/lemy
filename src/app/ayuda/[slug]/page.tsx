@@ -1,51 +1,126 @@
 import type { Metadata } from "next";
 import Link from "next/link";
-import { notFound } from "next/navigation";
+import { notFound, permanentRedirect } from "next/navigation";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
-import { AYUDA_ARTICULOS } from "@/content/ayuda";
+import { JsonLd, inline, stripMd } from "@/components/ayuda-rich";
+import {
+  AYUDA_ACTUALIZADO,
+  PUBLICO_INFO,
+  articulosDe,
+  ayudaUrl,
+  buscarArticulo,
+  faqDe,
+  type Publico,
+} from "@/content/ayuda";
 
+// /ayuda/terapeutas y /ayuda/pacientes (centro de ayuda de cada público).
+// El segmento también atrapa los slugs VIEJOS de artículos (/ayuda/<slug> antes de separar por público)
+// y los redirige (301) a la URL nueva.
 export function generateStaticParams() {
-  return AYUDA_ARTICULOS.map((a) => ({ slug: a.slug }));
+  return [{ slug: "terapeutas" }, { slug: "pacientes" }];
+}
+
+function esPublico(v: string): v is Publico {
+  return v === "terapeutas" || v === "pacientes";
 }
 
 export async function generateMetadata({ params }: { params: Promise<{ slug: string }> }): Promise<Metadata> {
   const { slug } = await params;
-  const a = AYUDA_ARTICULOS.find((x) => x.slug === slug);
-  return a ? { title: `${a.titulo} · Ayuda`, description: a.resumen } : {};
+  if (!esPublico(slug)) return {};
+  const info = PUBLICO_INFO[slug];
+  return {
+    title: info.titulo,
+    description: info.descripcion,
+    alternates: { canonical: `/ayuda/${slug}` },
+  };
 }
 
-export default async function AyudaArticuloPage({ params }: { params: Promise<{ slug: string }> }) {
+export default async function AyudaPublicoPage({ params }: { params: Promise<{ slug: string }> }) {
   const { slug } = await params;
-  const a = AYUDA_ARTICULOS.find((x) => x.slug === slug);
-  if (!a) notFound();
+  if (!esPublico(slug)) {
+    const viejo = buscarArticulo(slug);
+    if (viejo) permanentRedirect(ayudaUrl(viejo));
+    notFound();
+  }
+  const info = PUBLICO_INFO[slug];
+  const otro: Publico = slug === "terapeutas" ? "pacientes" : "terapeutas";
+  const articulos = articulosDe(slug);
+  const faq = faqDe(slug);
+
   return (
     <>
       <SiteHeader />
       <main className="px-6 py-16 sm:px-8 md:py-20">
-        <div className="mx-auto max-w-[720px]">
-          <Link href="/ayuda" className="text-[0.85rem] text-forest underline">← Centro de ayuda</Link>
-          <p className="mt-5 font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rose-deep">{a.categoria}</p>
-          <h1 className="mt-2.5 font-display text-[1.9rem] font-medium text-forest sm:text-[2.2rem]">{a.titulo}</h1>
-          <p className="mt-3 text-[0.95rem] text-[#5A665F]">{a.resumen}</p>
-          {a.pasos && (
-            <ol className="mt-6 list-decimal space-y-2 pl-5 text-[0.95rem] leading-relaxed text-[#3E4B44]">
-              {a.pasos.map((p) => (
-                <li key={p}>{p}</li>
-              ))}
-            </ol>
-          )}
-          <div className="mt-6 space-y-3 text-[0.95rem] leading-relaxed text-[#3E4B44]">
-            {a.cuerpo.map((p) => (
-              <p key={p}>{p}</p>
-            ))}
-          </div>
-          <p className="mt-10 text-[0.85rem] text-[#5A665F]">
-            ¿Sigues con dudas? Escríbenos a <a href="mailto:hola@lemy.mx" className="text-forest underline">hola@lemy.mx</a>.
+        <div className="mx-auto max-w-[820px]">
+          <nav aria-label="Migas de pan" className="text-[0.85rem] text-[#5A665F]">
+            <Link href="/ayuda" className="text-forest underline">Centro de ayuda</Link> › {PUBLICO_INFO[slug].nombre}
+          </nav>
+          <h1 className="mt-4 font-display text-[2rem] font-medium text-forest sm:text-[2.4rem]">{info.titulo}</h1>
+          <p className="mt-3 text-[0.95rem] text-[#3E4B44]">{info.descripcion}</p>
+          <p className="mt-2 text-[0.85rem] text-[#5A665F]">
+            ¿Buscas la ayuda para {otro}?{" "}
+            <Link href={`/ayuda/${otro}`} className="text-forest underline">Ir a ayuda para {otro}</Link>
           </p>
+
+          {info.categorias.map((cat) => {
+            const items = articulos.filter((a) => a.categoria === cat);
+            if (!items.length) return null;
+            return (
+              <section key={cat} className="mt-10">
+                <h2 className="font-display text-[1.25rem] text-forest">{cat}</h2>
+                <ul className="mt-3 divide-y divide-line rounded-2xl border border-line bg-card">
+                  {items.map((a) => (
+                    <li key={a.slug}>
+                      <Link href={ayudaUrl(a)} className="block px-5 py-4 hover:bg-forest/[0.03]">
+                        <p className="font-medium text-forest">{a.titulo}</p>
+                        <p className="mt-0.5 text-[0.85rem] text-[#5A665F]">{a.resumen}</p>
+                      </Link>
+                    </li>
+                  ))}
+                </ul>
+              </section>
+            );
+          })}
+
+          <section className="mt-12" id="preguntas-frecuentes">
+            <h2 className="font-display text-[1.25rem] text-forest">Preguntas frecuentes</h2>
+            <div className="mt-3 space-y-2">
+              {faq.map((f) => (
+                <details key={f.pregunta} className="rounded-2xl border border-line bg-card px-5 py-3">
+                  <summary className="cursor-pointer font-medium text-forest">{f.pregunta}</summary>
+                  <p className="mt-2 text-[0.92rem] leading-relaxed text-[#3E4B44]">{inline(f.respuesta)}</p>
+                </details>
+              ))}
+            </div>
+          </section>
         </div>
       </main>
       <SiteFooter />
+      <JsonLd
+        data={{
+          "@context": "https://schema.org",
+          "@graph": [
+            {
+              "@type": "FAQPage",
+              inLanguage: "es-MX",
+              mainEntity: faq.map((f) => ({
+                "@type": "Question",
+                name: f.pregunta,
+                acceptedAnswer: { "@type": "Answer", text: stripMd(f.respuesta) },
+              })),
+            },
+            {
+              "@type": "BreadcrumbList",
+              itemListElement: [
+                { "@type": "ListItem", position: 1, name: "Centro de ayuda", item: "https://lemy.mx/ayuda" },
+                { "@type": "ListItem", position: 2, name: info.nombre, item: `https://lemy.mx/ayuda/${slug}` },
+              ],
+            },
+          ],
+          dateModified: AYUDA_ACTUALIZADO,
+        }}
+      />
     </>
   );
 }

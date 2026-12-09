@@ -31,7 +31,7 @@ export const PLAN_FEATURES_BASE: PlanFeature[] = [
       "Tu perfil aparece en el buscador público de Lemy y en los resultados del test de afinidad, filtrable por especialidad, enfoque y modalidad.",
   },
   {
-    label: "Insignia de perfil verificado (sube tu cédula, título e identificación oficial)",
+    label: "Insignia de perfil verificado (sube tu cédula e identificación oficial; el título es opcional)",
     detail:
       "Subes tus documentos una sola vez; el equipo de Lemy los revisa y, si todo checa, tu perfil muestra el distintivo \"Cédula verificada\" — genera más confianza con quien te encuentra.",
   },

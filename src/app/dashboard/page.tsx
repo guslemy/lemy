@@ -1,3 +1,4 @@
+import { ayudaHref } from "@/content/ayuda";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
@@ -336,17 +337,17 @@ export default async function DashboardPage({
                 tabs={therapistTabs}
                 initialTabKey={initialTabKey}
                 helpSlugs={{
-                  citas: "citas-confirmar-cancelar-reagendar",
-                  perfil: "primeros-pasos-terapeutas",
-                  disponibilidad: "configurar-disponibilidad",
-                  suscripcion: "plan-empieza-vs-gestiona",
-                  pagos: "cobrar-con-tarjeta",
+                  citas: ayudaHref("confirmar-reagendar-cancelar-citas"),
+                  perfil: ayudaHref("configurar-perfil-terapeuta-lemy"),
+                  disponibilidad: ayudaHref("configurar-disponibilidad-horarios"),
+                  suscripcion: ayudaHref("planes-empieza-y-gestiona"),
+                  pagos: ayudaHref("cobrar-consultas-con-tarjeta"),
                 }}
               />
             </div>
           ) : (
             <div id="panel-tabs" className="mt-8 scroll-mt-24">
-              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} helpSlugs={{ citas: "reservar-cita-paciente" }} />
+              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} helpSlugs={{ citas: ayudaHref("agendar-cita-con-un-psicologo") }} />
             </div>
           )}
 

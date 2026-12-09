@@ -1,11 +1,11 @@
 import Link from "next/link";
 
 // Botón de ayuda: ícono de círculo con signo de interrogación + "Ayuda". Lleva al artículo
-// del Centro de ayuda (/ayuda/<slug>), o al índice si no se da slug.
-export function HelpTip({ slug, label = "Ayuda" }: { slug?: string; label?: string }) {
+// del Centro de ayuda (URL completa, ver ayudaHref en content/ayuda.ts), o al índice si no se da href.
+export function HelpTip({ href, label = "Ayuda" }: { href?: string; label?: string }) {
   return (
     <Link
-      href={slug ? `/ayuda/${slug}` : "/ayuda"}
+      href={href ?? "/ayuda"}
       target="_blank"
       className="inline-flex cursor-pointer items-center gap-1.5 rounded-full border border-line bg-card px-3.5 py-1.5 text-[0.82rem] font-medium text-forest hover:border-forest/40 hover:bg-forest/[0.04]"
     >

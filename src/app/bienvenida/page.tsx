@@ -346,7 +346,7 @@ export default async function BienvenidaPage({
           </form>
           <p className="mt-5 rounded-2xl border border-line bg-white/60 px-4 py-3 text-[0.85rem] text-[#42504A]">
             <strong className="font-medium text-forest">Ten a la mano:</strong> tu número de cédula profesional, fotos o
-            archivos de tu cédula, título e identificación oficial, y una foto tuya para tu perfil.
+            archivos de tu cédula e identificación oficial (el título es opcional), y una foto tuya para tu perfil.
           </p>
         </Card>
       );

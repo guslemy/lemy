@@ -41,7 +41,7 @@ export function PanelTabs({
   // true: al cambiar de pestaña solo se cambia el estado y la dirección (history.replaceState), sin
   // pedir nada a Next. Requiere que la página ya traiga el contenido de todas las pestañas.
   softUrl?: boolean;
-  // pestaña → artículo del Centro de ayuda. Si se da, aparece siempre un botón "Ayuda" a la derecha
+  // pestaña → URL del artículo del Centro de ayuda (usar ayudaHref). Si se da, aparece siempre un botón "Ayuda" a la derecha
   // de la barra de pestañas (misma posición en todas las pantallas del panel).
   helpSlugs?: Record<string, string>;
 }) {
@@ -108,7 +108,7 @@ export function PanelTabs({
           {(helpSlugs || softUrl) && (
             <div className="flex items-center gap-2">
               <RefreshButton hard={softUrl} />
-              {helpSlugs && <HelpTip slug={active ? helpSlugs[active.key] : undefined} />}
+              {helpSlugs && <HelpTip href={active ? helpSlugs[active.key] : undefined} />}
             </div>
           )}
         </div>

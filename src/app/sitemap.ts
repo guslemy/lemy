@@ -1,6 +1,7 @@
 import type { MetadataRoute } from "next";
 import { createClient } from "@supabase/supabase-js";
 import { BLOG_POSTS } from "@/content/blog-posts";
+import { AYUDA_ACTUALIZADO, AYUDA_ARTICULOS, ayudaUrl } from "@/content/ayuda";
 
 // Cliente anónimo simple — un sitemap no tiene usuario ni sesión, así que
 // no necesita el cliente basado en cookies (createServerClient de @/lib/
@@ -29,12 +30,21 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: `${BASE_URL}/test`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/buscar`, changeFrequency: "daily", priority: 0.9 },
     { url: `${BASE_URL}/login`, changeFrequency: "monthly", priority: 0.3 },
-    { url: `${BASE_URL}/ayuda`, changeFrequency: "monthly", priority: 0.5 },
+    { url: `${BASE_URL}/ayuda`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE_URL}/ayuda/terapeutas`, changeFrequency: "monthly", priority: 0.6 },
+    { url: `${BASE_URL}/ayuda/pacientes`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/privacidad`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${BASE_URL}/terminos`, changeFrequency: "yearly", priority: 0.2 },
     { url: `${BASE_URL}/enfoques`, changeFrequency: "monthly", priority: 0.5 },
     { url: `${BASE_URL}/biblioteca`, changeFrequency: "weekly", priority: 0.7 },
   ];
+
+  const ayudaEntries: MetadataRoute.Sitemap = AYUDA_ARTICULOS.map((a) => ({
+    url: `${BASE_URL}${ayudaUrl(a)}`,
+    lastModified: AYUDA_ACTUALIZADO,
+    changeFrequency: "monthly",
+    priority: 0.6,
+  }));
 
   const blogEntries: MetadataRoute.Sitemap = BLOG_POSTS.map((post) => ({
     url: `${BASE_URL}/biblioteca/${post.slug}`,
@@ -57,5 +67,5 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     priority: 0.8,
   }));
 
-  return [...staticEntries, ...blogEntries, ...specialtyEntries, ...therapistEntries];
+  return [...staticEntries, ...ayudaEntries, ...blogEntries, ...specialtyEntries, ...therapistEntries];
 }

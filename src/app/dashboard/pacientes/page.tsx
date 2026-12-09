@@ -1,4 +1,5 @@
 import { redirect } from "next/navigation";
+import { ayudaHref } from "@/content/ayuda";
 import Link from "next/link";
 import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
@@ -160,7 +161,7 @@ export default async function MisPacientesPage() {
               Importar pacientes de otra agenda
             </Link>
             <span className="ml-2 inline-block align-middle">
-              <HelpTip slug="importar-pacientes" />
+              <HelpTip href={ayudaHref("importar-pacientes-agendapro-doctoralia")} />
             </span>
             {patients.length > 0 && (
               <a
