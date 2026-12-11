@@ -69,7 +69,9 @@ export async function TherapistPagosTab({ params }: { params: PagosTabParams }) 
     <div>
       <p className="mt-3 text-[0.95rem] text-[#3E4B44]">
         Cuando un paciente reserva contigo, paga la consulta directo en tu cuenta de Stripe. Lemy
-        descuenta $5 + 3 % de cada pago con tarjeta; el resto es para ti, y tú eres quien factura.
+        retiene $10 + 4 % de cada cargo con tarjeta (incluye la comisión de Stripe); el resto es para
+        ti, y tú eres quien factura. Más detalles en los{" "}
+        <a href="/terminos" className="underline">Términos y condiciones</a>.
       </p>
 
       {!isGestiona && (

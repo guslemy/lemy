@@ -100,8 +100,10 @@ export default function TerminosPage() {
               Los pagos de las sesiones entre paciente y terapeuta se procesan a través de Stripe
               Connect: el pago del paciente se deposita directamente en la cuenta del terapeuta, quien
               es el responsable ante la ley de emitir el comprobante fiscal correspondiente por su
-              servicio. Lemy cobra una comisión de $5 MXN más 3 % del monto de cada sesión pagada con
-              tarjeta a través de la plataforma, que se descuenta automáticamente al momento del cobro.
+              servicio. Por cada sesión pagada con tarjeta a través de la plataforma se retienen
+              automáticamente, al momento del cobro, aproximadamente $10 MXN más 4 % del monto: la
+              comisión de Lemy ($7 MXN más 0.4 %) y la de Stripe como procesador de pagos ($3 MXN más
+              3.6 %, más el IVA que Stripe aplique sobre su comisión).
             </p>
           </Section>
 

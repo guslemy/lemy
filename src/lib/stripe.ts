@@ -49,14 +49,24 @@ export const TRIAL_DAYS = 15;
 // código ni redeploy de más. $5 MXN + 3% confirmado por Gustavo para el
 // lanzamiento (2026-08-05).
 // ─────────────────────────────────────────────
-const CONNECT_FEE_FIXED_MXN_CENTS = Number(process.env.STRIPE_CONNECT_FEE_FIXED_MXN_CENTS ?? 500); // $5 MXN
-const CONNECT_FEE_PERCENT = Number(process.env.STRIPE_CONNECT_FEE_PERCENT ?? 3); // 3%
+// (2026-12-11) Bajó a $7 MXN + 0.4 % (antes $5 + 3 %): sumada a la de Stripe (3.6 % + $3)
+// al terapeuta se le retienen aprox. $10 + 4 % por cada cargo con tarjeta.
+const CONNECT_FEE_FIXED_MXN_CENTS = Number(process.env.STRIPE_CONNECT_FEE_FIXED_MXN_CENTS ?? 700); // $7 MXN
+const CONNECT_FEE_PERCENT = Number(process.env.STRIPE_CONNECT_FEE_PERCENT ?? 0.4); // 0.4%
 
 // priceMxn viene de therapists.price_min (numeric MXN, ej. 600.00).
 // Devuelve la comisión de Lemy en centavos, para pasarla directo a
 // application_fee_amount. Nunca cobra más comisión que el precio total.
-export function calculateApplicationFeeCents(priceMxn: number): number {
+//
+// `at` (opcional) es la fecha del cobro: los pagos anteriores al cambio de tarifa se
+// siguen evaluando con la fórmula vieja ($5 + 3 %), para que la conciliación de
+// Insights no marque como error los cobros hechos antes del ajuste.
+const FEE_CHANGE_AT = Date.parse("2026-12-11T06:00:00Z"); // 11-dic-2026 00:00 hora de México
+export function calculateApplicationFeeCents(priceMxn: number, at?: Date | string | number): number {
   const priceCents = Math.round(priceMxn * 100);
-  const fee = CONNECT_FEE_FIXED_MXN_CENTS + Math.round((priceCents * CONNECT_FEE_PERCENT) / 100);
+  const legacy = at !== undefined && new Date(at).getTime() < FEE_CHANGE_AT;
+  const fixed = legacy ? 500 : CONNECT_FEE_FIXED_MXN_CENTS;
+  const percent = legacy ? 3 : CONNECT_FEE_PERCENT;
+  const fee = fixed + Math.round((priceCents * percent) / 100);
   return Math.min(fee, priceCents);
 }

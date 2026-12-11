@@ -439,7 +439,7 @@ export async function getInsights(params: {
     for (const r of inPeriod) {
       if (r.status === "refunded") continue;
       const amount = num(r.amount_cents);
-      const exp = calculateApplicationFeeCents(amount / 100);
+      const exp = calculateApplicationFeeCents(amount / 100, String(r.paid_at));
       const got = num(r.lemy_fee_cents);
       gross += amount;
       collected += got;

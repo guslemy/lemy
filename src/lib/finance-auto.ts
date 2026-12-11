@@ -1,8 +1,18 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/stripe";
 import {
-  DEFAULT_SETTINGS, type BudgetRow, type FinanceSettings, type LedgerRow, type PlatformRow,
+  DEFAULT_SETTINGS, cents, type BudgetRow, type FinanceSettings, type LedgerRow, type PlatformRow,
 } from "@/lib/finance-model";
+
+export type DiscountRow = {
+  id: string;
+  date: string;
+  party: string;
+  list: number; // precio de lista
+  discount: number; // descuento aplicado
+  paid: number; // lo que realmente se cobró
+  coupon: string;
+};
 
 // Datos del panel financiero: lo capturado a mano (tabla finance_records) más
 // los ingresos que Lemy ya conoce solo: suscripciones cobradas en Stripe y
@@ -14,6 +24,7 @@ export type FinanceData = {
   platforms: PlatformRow[];
   budgets: BudgetRow[];
   settings: FinanceSettings;
+  discounts: DiscountRow[];
   mrr: { base: number; plus: number };
   autoNotes: string[];
 };
@@ -26,39 +37,113 @@ const blank = {
   cost: "", notes: "", reference: "", platform: "", occurrence: "", currency: "MXN" as const, status: "Aplicado" as const,
 };
 
-async function subscriptionIncome(notes: string[]): Promise<LedgerRow[]> {
+const idOf = (x: unknown): string => (typeof x === "string" ? x : ((x as { id?: string } | null)?.id ?? ""));
+
+// Suscripciones cobradas en Stripe (cuenta de Lemy). Trae solo lo que hace falta
+// para que NO haya que capturar nada a mano:
+//  - Cobros: importe pagado y comisión real de Stripe (neto = pagado − comisión).
+//  - Reembolsos: filas negativas con la fecha del reembolso (ya no cuentan como ingreso).
+//  - Descuentos: precio de lista, descuento y nombre del cupón de cada factura.
+async function subscriptionIncome(notes: string[]): Promise<{ rows: LedgerRow[]; discounts: DiscountRow[] }> {
   try {
     const stripe = getStripe();
     const since = Math.floor(Date.now() / 1000) - 400 * 24 * 3600;
+
+    // Comisión real de Stripe por cobro, indexada por PaymentIntent.
+    const feeByIntent = new Map<string, number>();
+    let charges = 0;
+    for await (const ch of stripe.charges.list({ created: { gte: since }, limit: 100, expand: ["data.balance_transaction"] })) {
+      if (++charges > 2000) break;
+      const bt = ch.balance_transaction;
+      const pi = idOf(ch.payment_intent);
+      if (pi && bt && typeof bt !== "string") feeByIntent.set(pi, (feeByIntent.get(pi) ?? 0) + bt.fee / 100);
+    }
+
+    const couponNames = new Map<string, string>();
+    for await (const c of stripe.coupons.list({ limit: 100 })) {
+      couponNames.set(c.id, c.name || (c.percent_off ? `${c.percent_off}% de descuento` : c.id));
+    }
+
     const rows: LedgerRow[] = [];
-    for await (const inv of stripe.invoices.list({ status: "paid", created: { gte: since }, limit: 100 })) {
-      if (rows.length >= 1000) break;
+    const discounts: DiscountRow[] = [];
+    const partyByInvoice = new Map<string, string>();
+    const partyByIntent = new Map<string, string>();
+    let count = 0;
+    for await (const inv of stripe.invoices.list({
+      status: "paid",
+      created: { gte: since },
+      limit: 100,
+      expand: ["data.payments", "data.total_discount_amounts.discount"],
+    })) {
+      if (++count > 1000) break;
       const paidAt = inv.status_transitions?.paid_at;
-      const amount = (inv.amount_paid ?? 0) / 100;
-      if (!paidAt || amount <= 0 || (inv.currency ?? "mxn") !== "mxn") continue;
+      if (!paidAt || (inv.currency ?? "mxn") !== "mxn") continue;
       const day = mxDate(new Date(paidAt * 1000));
-      const first = inv.billing_reason === "subscription_create";
+      const paid = (inv.amount_paid ?? 0) / 100;
+      const party = inv.customer_name || inv.customer_email || "";
+      const intents = (inv.payments?.data ?? []).map((p) => idOf(p.payment?.payment_intent)).filter(Boolean);
+      if (inv.id) partyByInvoice.set(inv.id, party);
+      for (const pi of intents) partyByIntent.set(pi, party);
+
+      const discount = sumDiscount(inv.total_discount_amounts);
+      if (discount > 0) {
+        const first = (inv.total_discount_amounts ?? [])[0]?.discount;
+        const couponId = first && typeof first !== "string" && "source" in first ? idOf(first.source?.coupon) : "";
+        discounts.push({
+          id: inv.id ?? "", date: day, party,
+          list: cents((inv.subtotal ?? 0) / 100), discount, paid,
+          coupon: couponNames.get(couponId) || couponId || "Descuento",
+        });
+      }
+      if (paid <= 0) continue;
+      const kind = inv.billing_reason === "subscription_create";
+      const fee = intents.reduce((t, pi) => t + (feeByIntent.get(pi) ?? 0), 0);
       rows.push({
         ...blank,
         id: `auto-inv-${inv.id}`,
         type: "income",
-        category: first ? "Inscripción" : "Renovación",
+        category: kind ? "Inscripción" : "Renovación",
         due: day,
         paid: day,
-        concept: `${first ? "Primer cobro" : "Renovación"} de suscripción`,
-        party: inv.customer_name || inv.customer_email || "",
-        amount,
+        concept: `${kind ? "Primer cobro" : "Renovación"} de suscripción`,
+        party,
+        amount: paid,
+        fee: fee > 0 ? cents(fee) : "",
         reference: inv.number || inv.id || "",
         auto: true,
       });
     }
-    return rows;
+
+    // Reembolsos de suscripciones hechos desde Stripe: restan, con la fecha en que se hicieron.
+    let refunds = 0;
+    for await (const r of stripe.refunds.list({ created: { gte: since }, limit: 100 })) {
+      if (++refunds > 500) break;
+      if (r.status !== "succeeded" || (r.currency ?? "mxn") !== "mxn" || !r.amount) continue;
+      const day = mxDate(new Date(r.created * 1000));
+      rows.push({
+        ...blank,
+        id: `auto-ref-${r.id}`,
+        type: "income",
+        category: "Reembolso",
+        due: day,
+        paid: day,
+        concept: "Reembolso de suscripción",
+        party: partyByIntent.get(idOf(r.payment_intent)) ?? "",
+        amount: r.amount / 100,
+        reference: r.id,
+        auto: true,
+      });
+    }
+    return { rows, discounts };
   } catch (e) {
-    console.error("[finanzas] facturas de Stripe:", e instanceof Error ? e.message : e);
+    console.error("[finanzas] Stripe:", e instanceof Error ? e.message : e);
     notes.push("No se pudieron leer los cobros de suscripción de Stripe. Se muestran solo los demás datos.");
-    return [];
+    return { rows: [], discounts: [] };
   }
 }
+
+const sumDiscount = (list: { amount: number }[] | null | undefined) =>
+  cents((list ?? []).reduce((t, d) => t + d.amount, 0) / 100);
 
 async function cardCommissions(db: ReturnType<typeof createServiceClient>, notes: string[]): Promise<LedgerRow[]> {
   const { data, error } = await db
@@ -113,10 +198,11 @@ export async function loadFinance(): Promise<FinanceData> {
 
   const active = (therapists.data ?? []).filter((t) => t.subscription_status === "active");
   return {
-    ledger: [...manual.ledger, ...subs, ...fees],
+    ledger: [...manual.ledger, ...subs.rows, ...fees],
     platforms: manual.platforms,
     budgets: manual.budgets,
     settings,
+    discounts: subs.discounts.sort((a, b) => b.date.localeCompare(a.date)),
     mrr: {
       base: active.filter((t) => t.subscription_plan !== "plus").length,
       plus: active.filter((t) => t.subscription_plan === "plus").length,

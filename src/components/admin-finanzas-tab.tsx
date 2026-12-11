@@ -15,7 +15,7 @@ import { xlsx } from "@/lib/xlsx-lite";
 // plataformas, presupuestos y configuración se capturan aquí.
 
 const SECTIONS = [
-  ["resumen", "Resumen"], ["ingresos", "Ingresos"], ["gastos", "Gastos"], ["capital", "Capital"], ["plataformas", "Plataformas"],
+  ["resumen", "Resumen"], ["ingresos", "Ingresos"], ["descuentos", "Descuentos"], ["gastos", "Gastos"], ["capital", "Capital"], ["plataformas", "Plataformas"],
   ["presupuesto", "Presupuesto"], ["proyecciones", "Proyecciones"], ["reportes", "Reportes"], ["config", "Configuración"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
@@ -445,7 +445,36 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         </>
       )}
 
-      {section === "ingresos" && Movements({ type: "income", title: "Ingresos", sub: "Suscripciones y comisiones llegan solas desde Stripe y Lemy; aquí capturas ventas, alianzas y devoluciones.", action: "Registrar ingreso" })}
+      {section === "ingresos" && Movements({ type: "income", title: "Ingresos", sub: "Suscripciones (ya neto de la comisión de Stripe), reembolsos y comisiones de cobros con tarjeta llegan solos. Aquí solo capturas ventas o alianzas que no pasen por Stripe.", action: "Registrar ingreso" })}
+      {section === "descuentos" && (() => {
+        const rows = (data.discounts ?? []).filter((d) => filter.scope === "Todo" || d.date.startsWith(filter.scope === "Año" ? year : month));
+        const byCoupon = new Map<string, { n: number; discount: number }>();
+        for (const d of rows) byCoupon.set(d.coupon, { n: (byCoupon.get(d.coupon)?.n ?? 0) + 1, discount: cents((byCoupon.get(d.coupon)?.discount ?? 0) + d.discount) });
+        const discount = sumBy(rows, (d) => d.discount);
+        const list = sumBy(rows, (d) => d.list);
+        return (
+          <>
+            <div className="mt-4 flex flex-wrap items-end gap-3">
+              <Field label="Ver"><select className={inputCls} value={filter.scope} onChange={(e) => setFilter({ ...filter, scope: e.target.value })}>{["Mes", "Año", "Todo"].map((v) => <option key={v}>{v}</option>)}</select></Field>
+            </div>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric label="Descuentos otorgados" value={mx(discount)} note={`${rows.length} cobro(s) con descuento`} />
+              <Metric label="Precio de lista" value={mx(list)} note="Lo que se habría cobrado sin descuento" />
+              <Metric label="Cobrado" value={mx(sumBy(rows, (d) => d.paid))} />
+              <Metric label="Descuento promedio" value={list > 0 ? pct(discount / list) : "—"} note="Sobre el precio de lista" />
+            </div>
+            <Panel title="Por cupón">
+              <Table heads={["Cupón", "Cobros", "Descuento total"]} empty="No hay descuentos en este periodo."
+                rows={[...byCoupon.entries()].sort((a, b) => b[1].discount - a[1].discount).map(([name, v]) => [name, v.n, mx(v.discount)])} />
+            </Panel>
+            <Panel title="Detalle">
+              <Table heads={["Fecha", "Cliente", "Cupón", "Lista", "Descuento", "Cobrado"]} empty="No hay descuentos en este periodo."
+                rows={rows.map((d) => [pretty(d.date), d.party || "—", d.coupon, mx(d.list), <span key="d" className="text-rose-deep">-{mx(d.discount)}</span>, mx(d.paid)])} />
+            </Panel>
+            <p className="mt-2 text-[0.75rem] text-[#9AA59D]">Se leen solos de las facturas de Stripe (fundadores, referidos y cualquier cupón). Un cobro en $0 por descuento del 100 % también aparece aquí.</p>
+          </>
+        );
+      })()}
       {section === "gastos" && Movements({ type: "expense", title: "Gastos", sub: "Tecnología, plataformas, marketing, publicidad, nómina y operación.", action: "Registrar gasto" })}
       {section === "capital" && Movements({ type: "capital", title: "Capital", sub: "Aportaciones, préstamos y retiros.", action: "Registrar movimiento" })}
 

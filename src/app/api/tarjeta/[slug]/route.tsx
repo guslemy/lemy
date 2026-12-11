@@ -59,7 +59,7 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
     .maybeSingle();
   if (!t || !t.is_published) return new Response("No encontrado", { status: 404 });
 
-  const [{ data: reviews }, { count: sessions }, photo, fraunces, inter400, inter600] = await Promise.all([
+  const [{ data: reviews }, { count: sessions }, photo, logo, fraunces, inter400, inter600] = await Promise.all([
     supabase.from("reviews").select("rating").eq("therapist_id", t.id).eq("is_published", true),
     supabase
       .from("appointments")
@@ -68,6 +68,8 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
       .in("status", ["confirmed", "completed"])
       .lte("scheduled_at", new Date().toISOString()),
     photoDataUrl(t.photo_url as string | null),
+    // Logo de la marca (imagen, no texto): así no depende de que carguen las tipografías.
+    photoDataUrl(new URL("/brand/LemyLogoHoriz_White.png", req.url).toString()),
     loadFont("Fraunces", 500),
     loadFont("Inter", 400),
     loadFont("Inter", 600),
@@ -116,7 +118,13 @@ export async function GET(req: Request, { params }: { params: Promise<{ slug: st
           fontFamily: inter400 ? "Inter" : "sans-serif",
         }}
       >
-        <div style={{ display: "flex", fontSize: 72, color: "#F2F5EF", marginBottom: 50, fontFamily: DISPLAY }}>Lemy</div>
+        {logo ? (
+          // El PNG trae margen transparente alrededor; los márgenes negativos lo compensan.
+          // eslint-disable-next-line @next/next/no-img-element
+          <img src={logo} width={640} height={320} style={{ marginTop: -80, marginBottom: -30 }} alt="Lemy" />
+        ) : (
+          <div style={{ display: "flex", fontSize: 72, color: "#F2F5EF", marginBottom: 50, fontFamily: DISPLAY }}>Lemy</div>
+        )}
         <div
           style={{
             display: "flex",

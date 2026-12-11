@@ -207,7 +207,7 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
             isMoney
             hint={data.days ? "MRR prorrateado al periodo + comisiones." : "Elige un periodo para estimarlo."}
           />
-          <Kpi label="Comisión por citas con tarjeta" value={money(rev.commission.cur)} cmp={rev.commission} isMoney hint="$5 + 3% por cada consulta realizada y pagada con tarjeta." />
+          <Kpi label="Comisión por citas con tarjeta" value={money(rev.commission.cur)} cmp={rev.commission} isMoney hint="$7 + 0.4% por cada consulta pagada con tarjeta (antes del 11-dic-2026: $5 + 3%)." />
           <Kpi label="Valor de las consultas (GMV)" value={money(rev.gmv.cur)} cmp={rev.gmv} isMoney hint="Dinero que mueven los terapeutas (tarjeta + efectivo) en consultas realizadas." />
           <Kpi label="Ingreso promedio por terapeuta" value={money(rev.avgGmvPerActiveTherapist)} hint="GMV ÷ terapeutas con al menos una consulta realizada." />
           <Kpi label="Ingreso de Lemy por terapeuta suscrito" value={money(rev.arpt)} hint="Revenue estimado ÷ terapeutas con suscripción activa." />
@@ -316,7 +316,7 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
       {/* Comisiones de Lemy en pagos con tarjeta */}
       <Section
         title="Comisiones de Lemy en pagos con tarjeta"
-        note="Lo que Lemy realmente cobró (application fee de Stripe, guardado por cada pago) contra lo que debió cobrar según la fórmula $5 + 3%. Si no coinciden, se listan abajo. No incluye pagos reembolsados."
+        note="Lo que Lemy realmente cobró (application fee de Stripe, guardado por cada pago) contra lo que debió cobrar según la fórmula vigente al día del cobro ($7 + 0.4% desde el 11-dic-2026; antes $5 + 3%). Si no coinciden, se listan abajo. No incluye pagos reembolsados."
       >
         {data.cardCommissions === null ? (
           <p className="rounded-2xl border border-line bg-card px-5 py-4 text-[0.85rem] text-[#7C877F]">

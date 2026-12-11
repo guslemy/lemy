@@ -304,7 +304,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       "## Cuándo llega el dinero",
       "Stripe deposita en tu banco: los primeros pagos tardan alrededor de **7 días** y después normalmente **3 días hábiles**.",
       "## Comisión",
-      "Lemy cobra una comisión pequeña por transacción, además de la de Stripe.",
+      "Cada vez que se hace un cargo con tarjeta se retienen **$10 MXN + 4 %** (incluye la comisión de Stripe y la de Lemy). Más detalles en los [Términos y condiciones](/terminos).",
       "## Qué recibe cada quien",
       "El paciente recibe su recibo por correo y tú un aviso por cada pago. También puedes seguir cobrando en efectivo o por transferencia fuera de Lemy: el cobro con tarjeta no es obligatorio.",
       "## Cancelaciones",
