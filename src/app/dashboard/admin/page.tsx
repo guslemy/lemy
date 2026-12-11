@@ -18,6 +18,8 @@ import { getUserDetail, type UserDetail } from "@/lib/admin-user-detail";
 import { deactivateUser, reactivateUser, cancelUserSubscription } from "./actions";
 import { ADMIN_ACTION_LABEL } from "@/lib/admin-audit";
 import { collectHealthSections } from "@/lib/daily-health";
+import { loadFinance } from "@/lib/finance-auto";
+import { AdminFinanzasTab } from "@/components/admin-finanzas-tab";
 import { computeRetention, formatRetentionDate, type RetentionInfo } from "@/lib/account-retention";
 import { addEducationalContent, deleteEducationalContent } from "../contenido/actions";
 
@@ -107,6 +109,14 @@ async function AuditLoader({ promise }: { promise: Promise<Parameters<typeof Bit
     return <BitacoraTab rows={await promise} />;
   } catch {
     return <TabError what="la bitácora" />;
+  }
+}
+
+async function FinanzasLoader({ promise }: { promise: ReturnType<typeof loadFinance> }) {
+  try {
+    return <AdminFinanzasTab data={await promise} />;
+  } catch {
+    return <TabError what="Finanzas" />;
   }
 }
 
@@ -461,6 +471,9 @@ export default async function AdminPage({
   // Pestaña Salud: se calcula al abrirla (?tab=salud), igual que el correo diario.
   const healthPromise = timed("salud", collectHealthSections(serviceClient));
 
+  // Pestaña Finanzas: libro de caja manual + cobros de Stripe y comisiones.
+  const financePromise = timed("finanzas", loadFinance());
+
   const tabs: PanelTab[] = [
     {
       key: "insights",
@@ -535,6 +548,15 @@ export default async function AdminPage({
           selectedUser={selectedComsUser}
           emails={emailLogRows ?? []}
         />
+      ),
+    },
+    {
+      key: "finanzas",
+      label: "Finanzas",
+      content: (
+        <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando finanzas…</p>}>
+          <FinanzasLoader promise={financePromise} />
+        </Suspense>
       ),
     },
     {

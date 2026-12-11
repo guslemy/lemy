@@ -12,7 +12,9 @@ export type AdminAction =
   | "verification_rejected"
   | "verification_reset"
   | "send_password_reset"
-  | "export_records";
+  | "export_records"
+  | "finance_save"
+  | "finance_delete";
 
 export const ADMIN_ACTION_LABEL: Record<string, string> = {
   deactivate_user: "Archivó la cuenta (desactivar)",
@@ -23,6 +25,8 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   verification_reset: "Quitó la verificación",
   send_password_reset: "Envió un enlace para restablecer la contraseña",
   export_records: "Exportó los expedientes de un terapeuta",
+  finance_save: "Guardó un registro en Finanzas",
+  finance_delete: "Eliminó un registro en Finanzas",
 };
 
 export async function logAdminAction(params: {
