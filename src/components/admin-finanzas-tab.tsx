@@ -3,10 +3,11 @@
 import { useMemo, useState, useTransition, type FormEvent, type ReactNode } from "react";
 import { useRouter } from "next/navigation";
 import { deleteFinanceRecord, saveFinanceRecord } from "@/app/dashboard/admin/finanzas/actions";
+import { getFinanceReceiptUrl, uploadFinanceReceipt } from "@/app/dashboard/admin/finanzas/receipts";
 import type { FinanceData } from "@/lib/finance-auto";
 import {
   CATEGORIES, COST_TYPES, FREQUENCIES, STATUSES, balanceAt, cash, cents, dayAdd, estimateMxn, monthAdd, monthOf, netOf,
-  nextPlatform, pad, sumBy, todayMx, totals, type FinanceKind, type MovementType, type PlatformRow,
+  nextPlatform, pad, sumBy, todayMx, totals, type FinanceKind, type MovementType, type PlatformRow, type ReceiptFile,
 } from "@/lib/finance-model";
 import { xlsx } from "@/lib/xlsx-lite";
 
@@ -113,7 +114,7 @@ const Inp = ({ name, value, type = "text", ...rest }: { name: string; value?: un
   <input name={name} type={type} defaultValue={value == null ? "" : String(value)} className={inputCls} {...rest} />
 );
 
-function RecordDialog({ dialog, onClose, onSaved }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void }) {
+function RecordDialog({ dialog, onClose, onSaved, onRefresh }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void; onRefresh: () => void }) {
   const { kind, record: r } = dialog;
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
@@ -130,12 +131,36 @@ function RecordDialog({ dialog, onClose, onSaved }: { dialog: NonNullable<Dialog
     const f = e.currentTarget;
     const payload: Record<string, unknown> = { ...r, ...Object.fromEntries(new FormData(f).entries()) };
     f.querySelectorAll<HTMLInputElement>("input[type=checkbox]").forEach((c) => (payload[c.name] = c.checked));
+    const attachment = (f.elements.namedItem("attachment") as HTMLInputElement | null)?.files?.[0];
+    delete payload.attachment;
+    delete payload.files; // los comprobantes se manejan aparte (receipts.ts)
+    if (attachment && (!attachment.size || attachment.size > 5 * 1024 * 1024)) return setError("El archivo debe pesar entre 1 byte y 5 MB.");
     setBusy(true);
     setError("");
     const res = await saveFinanceRecord(kind, (r.id as string) ?? null, payload, (r.revision as number) ?? null);
+    if (!res.ok) {
+      setBusy(false);
+      return setError(res.error);
+    }
+    if (attachment) {
+      const fd = new FormData();
+      fd.set("recordId", res.id);
+      fd.set("file", attachment);
+      const up = await uploadFinanceReceipt(fd);
+      if (!up.ok) {
+        setBusy(false);
+        onRefresh();
+        return setError(`El movimiento se guardó, pero el comprobante no: ${up.error} Cierra y ábrelo de nuevo para adjuntarlo.`);
+      }
+    }
     setBusy(false);
-    if (!res.ok) return setError(res.error);
     onSaved();
+  }
+
+  async function openFile(path: string) {
+    const res = await getFinanceReceiptUrl(r.id as string, path);
+    if (res.ok) window.open(res.url, "_blank", "noopener");
+    else setError(res.error);
   }
 
   async function remove() {
@@ -176,6 +201,21 @@ function RecordDialog({ dialog, onClose, onSaved }: { dialog: NonNullable<Dialog
               {type === "expense" && <Field label="Tipo de gasto"><Sel name="cost" values={COST_TYPES} value={r.cost || "Variable"} /></Field>}
               <Field label="Folio o liga de referencia"><Inp name="reference" value={r.reference} maxLength={250} /></Field>
               <Field label="Notas" wide><textarea name="notes" rows={2} maxLength={1200} defaultValue={String(r.notes ?? "")} className={inputCls} /></Field>
+              <div className="sm:col-span-2">
+                <p className="text-[0.82rem] font-medium text-forest">Comprobantes</p>
+                {((r.files as ReceiptFile[] | undefined) ?? []).length > 0 && (
+                  <ul className="mt-1 flex flex-col gap-1">
+                    {(r.files as ReceiptFile[]).map((f) => (
+                      <li key={f.path} className="flex items-center justify-between gap-2 rounded-lg bg-sage-white px-3 py-1.5 text-[0.8rem] text-forest">
+                        <span className="truncate">{f.name} <span className="text-[#7C877F]">· {pretty(f.uploadedAt.slice(0, 10))} · {Math.max(1, Math.round(f.size / 1024))} KB</span></span>
+                        <button type="button" className={btn} onClick={() => openFile(f.path)}>Ver</button>
+                      </li>
+                    ))}
+                  </ul>
+                )}
+                <input name="attachment" type="file" accept=".pdf,.xml,.jpg,.jpeg,.png,.webp" className={`${inputCls} text-[0.8rem]`} />
+                <small className="mt-1 block text-[0.72rem] text-[#9AA59D]">PDF, XML o imagen de hasta 5 MB. Se agrega junto a los anteriores; no se borran (conservación fiscal).</small>
+              </div>
             </>
           )}
           {kind === "platforms" && (
@@ -298,7 +338,14 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
               r.auto ? <Pill tone="auto">Automático</Pill> : <Pill tone={r.status === "Pendiente" ? (r.due < today ? "late" : "warn") : undefined}>{r.status}</Pill>,
               <span key="a" className="whitespace-nowrap">{mx(r.amount)} {r.currency}{r.currency === "USD" && r.fx ? <small className="block text-[0.72rem] text-[#7C877F]">TC {r.fx}</small> : null}</span>,
               <span key="n" className={`whitespace-nowrap ${netOf(r) < 0 ? "text-rose-deep" : ""}`}>{cash(r) === null ? "—" : mx(netOf(r))}</span>,
-              r.auto ? null : <button key="e" className={btn} onClick={() => setDialog({ kind: "ledger", record: { ...r } })}>Editar</button>,
+              r.auto ? null : (
+                <span key="e" className="flex gap-2">
+                  <button className={btn} onClick={() => setDialog({ kind: "ledger", record: { ...r } })}>Editar</button>
+                  {(r.files?.length ?? 0) > 0 && (
+                    <button className={btn} onClick={async () => { const res = await getFinanceReceiptUrl(r.id, r.files![0].path); if (res.ok) window.open(res.url, "_blank", "noopener"); }}>Comprobante</button>
+                  )}
+                </span>
+              ),
             ])}
           />
         </Panel>
@@ -544,7 +591,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         </div>
       )}
 
-      {dialog && <RecordDialog dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} />}
+      {dialog && <RecordDialog dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
     </div>
   );
 }

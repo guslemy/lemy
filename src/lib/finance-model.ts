@@ -42,10 +42,14 @@ export type LedgerRow = {
   reference: string;
   platform: string;
   occurrence: string;
+  // Comprobantes adjuntos (PDF, XML o imagen) guardados en Storage.
+  files?: ReceiptFile[];
   // Solo filas automáticas (no se guardan en la base ni se pueden editar).
   auto?: boolean;
   revision?: number;
 };
+
+export type ReceiptFile = { name: string; path: string; size: number; uploadedAt: string };
 
 export type PlatformRow = {
   id: string;
@@ -212,6 +216,8 @@ export function normalize(kind: FinanceKind, x: Raw, old: Raw | null): Raw {
     reference: str(x.reference, 250),
     platform: str((old?.platform as string) ?? x.platform, 60),
     occurrence: (old?.occurrence as string) ?? iso(x.occurrence, true),
+    // Los comprobantes solo se cambian desde receipts.ts; editar el registro no los toca.
+    files: (old?.files as ReceiptFile[] | undefined) ?? [],
   };
   if (row.platform && (row.type !== "expense" || !row.occurrence)) problem("Revisa el gasto de la plataforma.");
   if (row.status === "Aplicado") {
