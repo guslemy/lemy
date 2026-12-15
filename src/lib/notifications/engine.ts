@@ -1,7 +1,7 @@
 import { createHash } from "node:crypto";
 import type { SupabaseClient } from "@supabase/supabase-js";
 import { createServiceClient } from "@/lib/supabase/service";
-import { verifyCheckoutSessionPaid } from "@/lib/appointment-checkout";
+import { verifyCheckoutSessionPaid, expireCheckoutSession } from "@/lib/appointment-checkout";
 import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
 import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { processPatientInvitations } from "@/lib/patient-invitations";
@@ -1308,6 +1308,10 @@ export async function runNotificationSweep(): Promise<{
         .eq("status", "pending_payment");
 
       if (error) continue;
+
+      // Horario liberado: se vence también la pantalla de pago de Stripe para que no se
+      // pueda pagar después (14-dic-2026: una paciente pagó 30 min tarde y quedó cobrada sin cita).
+      await expireCheckoutSession(a.id as string);
 
       const [{ data: therapistRow }, { data: patientProfile }, patientEmail] = await Promise.all([
         supabase.from("therapists").select("display_name").eq("id", a.therapist_id as string).maybeSingle(),

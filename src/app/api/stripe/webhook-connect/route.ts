@@ -4,6 +4,7 @@ import { getStripe } from "@/lib/stripe";
 import { createServiceClient } from "@/lib/supabase/service";
 import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
 import { recordCardPayment, markPayoutPaid, markPayoutFailed, markChargeRefunded } from "@/lib/card-payments";
+import { prepareLatePayment, refundLatePayment } from "@/lib/late-payment";
 
 // Endpoint APARTE del webhook normal (api/stripe/webhook) porque los
 // eventos que ocurren DENTRO de una cuenta conectada (Direct charges de
@@ -61,12 +62,17 @@ export async function POST(req: Request) {
         const appointmentId = session.metadata?.appointment_id;
         if (!appointmentId) break;
 
+        // Pago tardío: el barrido ya había cancelado la cita por falta de pago. Si el
+        // horario sigue libre se reactiva; si no, se reembolsa completo (ver late-payment.ts).
+        const late = await prepareLatePayment(appointmentId);
+
         await supabase.from("appointments").update({ payment_status: "paid" }).eq("id", appointmentId);
-        await confirmAppointmentAndCreateEvent(appointmentId);
+        if (late !== "conflict") await confirmAppointmentAndCreateEvent(appointmentId);
         // Registra el cobro (desglose, fecha estimada de depósito) y manda el
         // recibo al paciente y el aviso al terapeuta. Nunca lanza: si algo
         // falla ahí, la cita ya quedó pagada y confirmada.
         await recordCardPayment({ appointmentId, session, connectedAccountId: event.account });
+        if (late === "conflict") await refundLatePayment({ appointmentId, session, connectedAccountId: event.account });
         break;
       }
 

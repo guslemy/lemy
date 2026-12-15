@@ -87,6 +87,33 @@ export async function startAppointmentCheckout(appointmentId: string): Promise<s
 // confirmAppointmentAndCreateEvent en ese caso). false ante cualquier duda
 // (sesión no encontrada, no pagada, error de red) — mejor cancelar de más
 // por error de red que dejar un horario bloqueado para siempre.
+// Vence la sesión de pago de una cita cuyo horario se acaba de liberar, para que nadie
+// pueda seguir pagando en esa pantalla de Stripe después (por defecto Stripe la deja
+// abierta 24 h; ver prepareLatePayment en late-payment.ts, la red de seguridad). Nunca lanza.
+export async function expireCheckoutSession(appointmentId: string): Promise<void> {
+  try {
+    const supabase = createServiceClient();
+    const { data: appointment } = await supabase
+      .from("appointments")
+      .select("therapist_id, stripe_checkout_session_id")
+      .eq("id", appointmentId)
+      .maybeSingle();
+    if (!appointment?.stripe_checkout_session_id) return;
+    const { data: therapist } = await supabase
+      .from("therapists")
+      .select("stripe_connect_account_id")
+      .eq("id", appointment.therapist_id)
+      .maybeSingle();
+    if (!therapist?.stripe_connect_account_id) return;
+    await getStripe().checkout.sessions.expire(appointment.stripe_checkout_session_id as string, undefined, {
+      stripeAccount: therapist.stripe_connect_account_id as string,
+    });
+  } catch (err) {
+    // Si ya estaba pagada, vencida o completada, Stripe responde error: no importa.
+    console.error(`No se pudo vencer la sesión de pago de la cita ${appointmentId}:`, err instanceof Error ? err.message : err);
+  }
+}
+
 export async function verifyCheckoutSessionPaid(appointmentId: string): Promise<boolean> {
   try {
     const stripe = getStripe();
