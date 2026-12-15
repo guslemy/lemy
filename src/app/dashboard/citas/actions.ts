@@ -385,6 +385,25 @@ export async function rescheduleAppointment(formData: FormData) {
     redirect("/dashboard?tab=citas&citas_error=1");
   }
 
+  // No se puede reagendar encima de otra cita activa del mismo terapeuta (antes no se revisaba:
+  // el 10-dic-2026 quedaron 2 citas a la misma hora, jue 17/12 18:00).
+  const durMs = ((appointment.duration_min as number | null) ?? 50) * 60 * 1000;
+  const newStartMs = new Date(newScheduledAtIso).getTime();
+  const { data: nearby } = await createServiceClient()
+    .from("appointments")
+    .select("scheduled_at, duration_min")
+    .eq("therapist_id", user.id)
+    .in("status", ["pending_payment", "pending_patient_acceptance", "confirmed"])
+    .neq("id", appointmentId)
+    .gte("scheduled_at", new Date(newStartMs - 24 * 60 * 60 * 1000).toISOString())
+    .lte("scheduled_at", new Date(newStartMs + 24 * 60 * 60 * 1000).toISOString());
+  const clash = (nearby ?? []).some((o) => {
+    const s = new Date(o.scheduled_at as string).getTime();
+    const e = s + ((o.duration_min as number | null) ?? 50) * 60 * 1000;
+    return newStartMs < e && newStartMs + durMs > s;
+  });
+  if (clash) redirect("/dashboard?tab=citas&citas_error=choque");
+
   // Comparar-y-cambiar: solo la primera petición modifica la hora. Un doble clic (o doble envío) llega con la
   // hora ya cambiada, no actualiza ninguna fila y no vuelve a mandar avisos ni a mover el evento de Google.
   const { data: changed, error } = await supabase

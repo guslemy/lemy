@@ -197,6 +197,11 @@ export async function TherapistCitasTab({ params }: { params: CitasTabParams }) 
           Algo no salió bien, intenta de nuevo.
         </p>
       )}
+      {error === "choque" && (
+        <p className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
+          Ya tienes otra cita en ese horario. Elige otra hora para reagendar.
+        </p>
+      )}
 
       {appointments.length > 0 && (
         <div className="mt-2 rounded-2xl border border-line bg-sage-white p-5">
