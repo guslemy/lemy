@@ -3,6 +3,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 import { hasCompleteProfile } from "@/lib/supabase/profile-completeness";
 import { activateTherapistAccount } from "@/lib/activate-therapist";
+import { googleCalendarScopesOk } from "@/lib/google-scopes";
 import { NextResponse, type NextRequest } from "next/server";
 
 // Recibe el redirect de Google OAuth, intercambia el código por sesión
@@ -66,15 +67,24 @@ export async function GET(request: NextRequest) {
       // poder crear eventos en su Google Calendar más adelante sin pedirle
       // que inicie sesión de nuevo. Con service_role porque la tabla/función
       // están bloqueadas incluso para el propio usuario.
+      // Antes de guardarlo se revisa que haya concedido los permisos de calendario: Google deja
+      // desmarcarlos uno por uno y, sin ellos, las citas quedaban sin evento (ver google-scopes.ts).
+      // Si faltan, NO se guarda ni se marca como conectado, y al terapeuta se le avisa abajo.
       const refreshToken = data.session?.provider_refresh_token;
+      let googleScopesMissing = false;
       if (refreshToken) {
-        const serviceClient = createServiceClient();
-        const { error: tokenError } = await serviceClient.rpc("save_google_refresh_token", {
-          p_user_id: data.user.id,
-          p_refresh_token: refreshToken,
-        });
-        if (tokenError) {
-          console.error("No se pudo guardar el refresh token de Google:", tokenError.message);
+        if (await googleCalendarScopesOk(data.session?.provider_token)) {
+          const serviceClient = createServiceClient();
+          const { error: tokenError } = await serviceClient.rpc("save_google_refresh_token", {
+            p_user_id: data.user.id,
+            p_refresh_token: refreshToken,
+          });
+          if (tokenError) {
+            console.error("No se pudo guardar el refresh token de Google:", tokenError.message);
+          }
+        } else {
+          googleScopesMissing = true;
+          console.error(`[google-permisos] ${data.user.id} inició con Google sin conceder todos los permisos de calendario.`);
         }
       }
 
@@ -111,6 +121,13 @@ export async function GET(request: NextRequest) {
         // guardar sus datos regresa ahí y no se le vuelve a preguntar el rol.
         const toWizard = next.startsWith("/bienvenida") ? `?next=${encodeURIComponent(next)}` : "";
         return NextResponse.redirect(`${origin}/completar-perfil${toWizard}`);
+      }
+
+      // Terapeuta que no concedió los permisos: se le avisa en su panel (solo a terapeutas;
+      // un paciente no necesita el calendario).
+      if (googleScopesMissing && isTherapistNow && !next.includes("google_permisos")) {
+        const sep = next.includes("?") ? "&" : "?";
+        return NextResponse.redirect(`${origin}${next}${sep}google_permisos=1`);
       }
 
       return NextResponse.redirect(`${origin}${next}`);

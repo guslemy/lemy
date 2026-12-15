@@ -304,6 +304,15 @@ export default async function DashboardPage({
             </div>
           </div>
 
+          {isTherapist && sp.google_permisos && (
+            <div className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">
+              <p className="text-[0.9rem] text-rose-deep">
+                No se conectó tu Google Calendar: faltó aceptar algún permiso. Vuelve a conectarlo y deja
+                marcadas todas las casillas de calendario en la pantalla de Google.
+              </p>
+            </div>
+          )}
+
           {googlePendiente && (
             <div className="mt-4 flex flex-wrap items-center justify-between gap-3 rounded-2xl border border-forest/30 bg-forest/5 px-5 py-4">
               <p className="text-[0.9rem] text-forest">
@@ -336,6 +345,7 @@ export default async function DashboardPage({
               <PanelTabs
                 tabs={therapistTabs}
                 initialTabKey={initialTabKey}
+                softUrl
                 helpSlugs={{
                   citas: ayudaHref("confirmar-reagendar-cancelar-citas"),
                   perfil: ayudaHref("configurar-perfil-terapeuta-lemy"),
@@ -347,7 +357,7 @@ export default async function DashboardPage({
             </div>
           ) : (
             <div id="panel-tabs" className="mt-8 scroll-mt-24">
-              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} helpSlugs={{ citas: ayudaHref("agendar-cita-con-un-psicologo") }} />
+              <PanelTabs tabs={patientTabs} initialTabKey={initialTabKey} softUrl helpSlugs={{ citas: ayudaHref("agendar-cita-con-un-psicologo") }} />
             </div>
           )}
 
