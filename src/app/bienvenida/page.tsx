@@ -8,6 +8,7 @@ import { Button } from "@/components/ui/button";
 import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
 import { syncGoogleConnectedFlag } from "@/lib/activate-therapist";
 import { becomeTherapist } from "@/app/dashboard/actions";
+import { switchBackToPatient } from "@/app/dashboard/volver-a-paciente";
 import {
   saveOrigin,
   saveBasicProfile,
@@ -725,6 +726,15 @@ export default async function BienvenidaPage({
             </p>
           )}
           <div className="text-left">{body}</div>
+          {/* Salida sin fricción: quien se activó como terapeuta sin querer (y aún no construye
+              nada) vuelve a paciente con un clic; si ya hizo algo, no se borra nada. */}
+          {state.role === "therapist" && (
+            <form action={switchBackToPatient} className="mt-6">
+              <button type="submit" className="cursor-pointer text-[0.82rem] text-[#7C877F] underline underline-offset-2 hover:text-forest">
+                ¿Buscas terapia, no ofrecerla? Cambiar a paciente
+              </button>
+            </form>
+          )}
         </div>
       </main>
       <SiteFooter />

@@ -1,6 +1,6 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestAccount } from "@/lib/admin-insights";
-import { STAGES, type PipelineRow, type PipelineSummary, type StageKey } from "@/lib/pipeline-stages";
+import { STAGES, STAGE_LABEL, type PipelineRow, type PipelineSummary, type StageKey } from "@/lib/pipeline-stages";
 
 export { STAGES, STAGE_LABEL } from "@/lib/pipeline-stages";
 export type { PipelineRow, PipelineSummary, StageKey } from "@/lib/pipeline-stages";
@@ -42,6 +42,7 @@ async function fetchAll(build: (a: number, b: number) => PromiseLike<{ data: Row
 }
 
 type Computed = Omit<PipelineRow, "since" | "daysInStage" | "resurrected"> & { sinceGuess: number };
+type Ambiguous = { id: string; name: string; patientAppointments: number; createdAt: string };
 
 // Calcula la etapa de cada terapeuta (sin guardar nada).
 async function computeStages(db: ReturnType<typeof createServiceClient>) {
@@ -51,7 +52,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       db
         .from("therapists")
         .select(
-          "id, display_name, created_at, subscription_status, subscription_plan, trial_ends_at, is_published, verification_status, verified_at, subscription_cancel_at, subscription_past_due_since, subscription_current_period_end, referred_by, photo_url, bio, tagline"
+          "id, display_name, created_at, subscription_status, subscription_plan, trial_ends_at, is_published, verification_status, verified_at, subscription_cancel_at, subscription_past_due_since, subscription_current_period_end, referred_by, photo_url, bio, tagline, profession"
         )
         .range(a, b)
     ),
@@ -63,7 +64,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
     ),
     fetchAll((a, b) => db.from("therapist_credentials").select("therapist_id, tipo, documento_url").in("tipo", ["cedula", "identificacion"]).not("documento_url", "is", null).range(a, b)),
     fetchAll((a, b) => db.from("availability_slots").select("therapist_id").range(a, b)),
-    fetchAll((a, b) => db.from("appointments").select("therapist_id, status, created_at, scheduled_at").range(a, b)),
+    fetchAll((a, b) => db.from("appointments").select("therapist_id, patient_id, status, created_at, scheduled_at").range(a, b)),
     db.auth.admin.listUsers({ perPage: 1000 }),
   ]);
 
@@ -78,6 +79,10 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
   const hasSlots = new Set(slots.map((s) => String(s.therapist_id)));
 
   // Citas "reales": no canceladas ni con el pago sin completar.
+  const patientAppts = new Map<string, number>(); // citas que la cuenta agendó COMO PACIENTE
+  for (const a of appts) {
+    patientAppts.set(String(a.patient_id), (patientAppts.get(String(a.patient_id)) ?? 0) + 1);
+  }
   const firstAppt = new Map<string, number>();
   const lastHeld = new Map<string, number>();
   for (const a of appts) {
@@ -95,6 +100,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
   const referrers = new Set(therapists.map((t) => String(t.referred_by ?? "")).filter(Boolean));
 
   const out: Computed[] = [];
+  const ambiguous: Ambiguous[] = [];
   const meta = new Map<string, { createdAt: number; verifiedAt: number; firstAppt: number | null; trialEnds: number; subscribedLike: boolean; paid: boolean }>();
 
   for (const t of therapists) {
@@ -112,11 +118,35 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
     const d = docs.get(id);
     const hasDocs = Boolean(d?.has("cedula") && d?.has("identificacion"));
     const onboardingDone = Boolean(p.onboarding_completed_at);
-    const hasProfileData = Boolean(t.photo_url || t.bio || t.tagline);
+    // onboarding_completed_at se rellenó en bloque al crear esa función (migración 0058), así que
+    // por sí solo NO prueba que la persona haya avanzado: se exige además algún dato de perfil.
+    const hasProfileData = Boolean(t.photo_url || t.bio || t.tagline || t.profession);
     const hasAppt = firstAppt.has(id);
     const planActive = status === "active" || status === "past_due";
     const closed = Boolean(p.deactivated_at || p.account_closed_at);
     const plan = planActive ? (t.subscription_plan === "plus" ? "plus" : "base") : "sin plan";
+
+    // Cuenta "ambigua": se activó como terapeuta pero no construyó NADA (sin perfil, documentos,
+    // disponibilidad, plan ni citas) y SÍ usó Lemy como paciente. Lo más probable es que sea un
+    // paciente con el rol equivocado: no cuenta en el embudo y se ofrece convertirla a paciente.
+    // Una cuenta vacía SIN citas como paciente sí cuenta (puede ser un prospecto que abandonó).
+    const isEmptyShell = !hasProfileData && !hasDocs && !hasAppt && !planActive && !hasSlots.has(id);
+    if (isEmptyShell && (patientAppts.get(id) ?? 0) > 0) {
+      ambiguous.push({ id, name, patientAppointments: patientAppts.get(id) ?? 0, createdAt: new Date(created).toISOString() });
+      continue;
+    }
+    // Hasta dónde llegó, sin contar el plan: sirve para saber DÓNDE abandonó quien sale.
+    const progress: StageKey = hasAppt
+      ? "activado"
+      : verified && t.is_published && hasSlots.has(id)
+        ? "listo"
+        : verified
+          ? "verificado"
+          : hasDocs || (onboardingDone && hasProfileData)
+            ? "documentos"
+            : hasProfileData
+              ? "onboarding"
+              : "registrado";
 
     let stage: StageKey;
     let sinceGuess = created;
@@ -128,7 +158,11 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
 
     if (closed || status === "canceled" || (!planActive && !trialActive)) {
       stage = "salida";
-      exitReason = closed ? "Cuenta archivada o cerrada" : status === "canceled" ? "Canceló su plan" : "Prueba vencida sin plan";
+      exitReason = closed
+        ? "Cuenta archivada o cerrada"
+        : status === "canceled"
+          ? "Canceló su plan"
+          : `Prueba vencida sin plan · se quedó en ${STAGE_LABEL[progress]}`;
       sinceGuess = closed
         ? ts(p.deactivated_at ?? p.account_closed_at)
         : status === "canceled"
@@ -167,7 +201,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
         missing = "Configurar su disponibilidad";
         if (daysSince(sinceGuess) >= 3) stuck = "Verificado sin disponibilidad a los 3 días";
       }
-    } else if (hasDocs || onboardingDone) {
+    } else if (hasDocs || (onboardingDone && hasProfileData)) {
       stage = "documentos";
       sinceGuess = created;
       if (hasDocs) {
@@ -203,6 +237,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       missing,
       ambassador: referrers.has(id),
       exitReason,
+      abandonedAt: stage === "salida" ? progress : null,
       plan,
       origin: utm || "Directo",
       createdAt: new Date(created).toISOString(),
@@ -217,13 +252,13 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       paid: (planActive && !trialActive) || status === "canceled",
     });
   }
-  return { computed: out, meta, now };
+  return { computed: out, meta, now, ambiguous };
 }
 
 // Calcula las etapas, guarda los cambios (historial) y arma el resumen para el panel y el correo.
 export async function loadPipeline(opts: { sync?: boolean } = {}): Promise<PipelineSummary> {
   const db = createServiceClient();
-  const { computed, meta, now } = await computeStages(db);
+  const { computed, meta, now, ambiguous } = await computeStages(db);
 
   const [stored, hist] = await Promise.all([
     fetchAll((a, b) => db.from("therapist_pipeline").select("therapist_id, stage, stage_since, exit_reason, resurrected_at").range(a, b)),
@@ -302,6 +337,7 @@ export async function loadPipeline(opts: { sync?: boolean } = {}): Promise<Pipel
       ambassador: c.ambassador,
       resurrected: resurrectedById.get(c.id) ?? false,
       exitReason: c.exitReason,
+      abandonedAt: c.abandonedAt,
       plan: c.plan,
       origin: c.origin,
       createdAt: c.createdAt,
@@ -376,8 +412,15 @@ export async function loadPipeline(opts: { sync?: boolean } = {}): Promise<Pipel
     },
   };
 
+  // Dónde se quedaron quienes están en Salida (por la etapa más avanzada que alcanzaron).
+  const exitsByStage = STAGES.filter((s) => s.key !== "salida")
+    .map((s) => ({ stage: s.key as StageKey, n: rows.filter((r) => r.stage === "salida" && r.abandonedAt === s.key).length }))
+    .filter((x) => x.n > 0);
+
   return {
     generatedAt: new Date(now).toISOString(),
+    ambiguous,
+    exitsByStage,
     rows,
     counts,
     reached,

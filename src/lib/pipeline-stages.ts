@@ -28,6 +28,7 @@ export type PipelineRow = {
   ambassador: boolean;
   resurrected: boolean;
   exitReason: string | null;
+  abandonedAt: StageKey | null; // en Salida: la etapa más avanzada que alcanzó
   plan: string; // base | plus | sin plan
   origin: string;
   createdAt: string;
@@ -35,6 +36,9 @@ export type PipelineRow = {
 
 export type PipelineSummary = {
   generatedAt: string;
+  // Cuentas de terapeuta vacías que usaron Lemy como paciente: fuera del embudo, por revisar.
+  ambiguous: { id: string; name: string; patientAppointments: number; createdAt: string }[];
+  exitsByStage: { stage: StageKey; n: number }[];
   rows: PipelineRow[];
   counts: Record<string, number>;
   reached: { label: string; n: number }[]; // cuántos han llegado al menos a cada paso

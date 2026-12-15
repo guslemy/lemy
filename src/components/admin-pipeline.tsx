@@ -3,6 +3,7 @@
 import { useMemo, useState } from "react";
 import Link from "next/link";
 import { STAGES, STAGE_LABEL, type PipelineSummary } from "@/lib/pipeline-stages";
+import { AdminConvertToPatient } from "@/components/admin-convert-patient";
 
 // Embudo de terapeutas dentro de Insights: franja de KPIs siempre visible arriba, conversión
 // y tiempos por etapa, y lista filtrable de terapeutas. Las cuentas de prueba nunca entran.
@@ -87,11 +88,34 @@ export function AdminPipeline({ data }: { data: PipelineSummary }) {
             <span className="hidden w-28 flex-none sm:inline" />
           </button>
         </div>
+        {data.exitsByStage.length > 0 && (
+          <p className="mt-3 text-[0.78rem] text-[#3E4B44]">
+            <span className="font-medium text-forest">Dónde se quedaron los que salieron:</span>{" "}
+            {data.exitsByStage.map((x) => `${STAGE_LABEL[x.stage]} ${x.n}`).join(" · ")}. Los de Registrado y Onboarding son prospectos que no terminaron su perfil.
+          </p>
+        )}
         <p className="mt-3 text-[0.74rem] text-[#9AA59D]">
           Embajadores: {k.ambassadors} · Resurrecciones (30 días): {k.resurrections30} · Salidas (30 días): {k.exits30.total}
           {k.exits30.byReason.length > 0 && ` (${k.exits30.byReason.map((r) => `${r.reason}: ${r.n}`).join(" · ")})`}
         </p>
       </section>
+
+      {data.ambiguous.length > 0 && (
+        <section className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">
+          <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Cuentas por revisar ({data.ambiguous.length})</h2>
+          <p className="mt-1 text-[0.78rem] text-[#3E4B44]">
+            Se activaron como terapeuta pero no llenaron nada y reservaron citas como paciente. No cuentan en el embudo. Si es un paciente con el rol equivocado, conviértelo.
+          </p>
+          <ul className="mt-2 space-y-1.5">
+            {data.ambiguous.map((a) => (
+              <li key={a.id} className="flex flex-wrap items-center justify-between gap-2 text-[0.84rem] text-[#3E4B44]">
+                <span>{a.name || "—"} · {a.patientAppointments} cita(s) como paciente</span>
+                <AdminConvertToPatient id={a.id} name={a.name} />
+              </li>
+            ))}
+          </ul>
+        </section>
+      )}
 
       <section className="mt-4 rounded-2xl border border-line bg-card px-5 py-4">
         <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Conversión (han llegado al menos a…)</h2>

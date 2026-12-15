@@ -5,6 +5,7 @@ import { WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
 import { sendPasswordResetForUser } from "@/app/dashboard/admin/actions";
 import { cardPaymentStatusLabelAdmin } from "@/lib/card-payment-status";
 import { AdminCreditsCard } from "@/components/admin-credits-card";
+import { AdminConvertToPatient } from "@/components/admin-convert-patient";
 
 // Ficha de un usuario en el panel de admin. Solo lectura. No muestra nada
 // clínico (notas, expediente, evaluaciones): ver comentario en
@@ -115,6 +116,7 @@ export function AdminUserDetail({ data, backHref, resetpw }: { data: UserDetail;
               </button>
             </form>
           )}
+          {data.role === "therapist" && <AdminConvertToPatient id={data.id} name={data.fullName || t?.displayName || data.email} />}
           {resetpw === "ok" && <span className="text-[0.8rem] text-forest">Enlace enviado a {data.email}.</span>}
           {resetpw === "error" && (
             <span className="text-[0.8rem] text-rose-deep">No se pudo enviar el enlace. Intenta de nuevo.</span>

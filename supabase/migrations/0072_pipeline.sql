@@ -1,3 +1,4 @@
+-- (0072; la 0071_embudo_terapeutas.sql la creó otra sesión y define antes therapist_stage_history)
 -- Pipeline de terapeutas: etapa actual de cada terapeuta (se recalcula a diario y al abrir
 -- Insights) e historial de cambios de etapa. Todo se calcula con datos que Lemy ya tiene;
 -- nadie mueve nada a mano. Solo service_role (RLS activo y sin políticas).
