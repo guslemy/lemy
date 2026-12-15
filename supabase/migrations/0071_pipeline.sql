@@ -23,3 +23,7 @@ create index if not exists therapist_stage_history_at_idx on public.therapist_st
 
 alter table public.therapist_pipeline enable row level security;
 alter table public.therapist_stage_history enable row level security;
+
+-- (2026-12-15) Otra migración (0071_embudo_terapeutas) creó antes therapist_stage_history sin esta
+-- columna; se agrega para que el historial pueda guardar el detalle (motivo, resurrección…).
+alter table public.therapist_stage_history add column if not exists details jsonb not null default '{}'::jsonb;
