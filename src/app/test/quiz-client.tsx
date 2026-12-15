@@ -372,7 +372,7 @@ export function QuizClient({
                   Todavía no tenemos una opción ideal por aquí
                 </p>
                 <p className="mx-auto mt-2.5 max-w-[420px] text-[0.92rem] text-[#42504A]">
-                  Seguimos sumando terapeutas verificados en Oaxaca. Puedes ver el directorio
+                  Seguimos sumando terapeutas verificados. Puedes ver el directorio
                   completo mientras tanto.
                 </p>
                 <Button href="/buscar" variant="primary" className="mt-6">

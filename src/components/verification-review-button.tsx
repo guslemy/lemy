@@ -122,9 +122,17 @@ export function VerificationReviewButton({
                 <form action={setVerificationStatus} className="mt-4">
                   <input type="hidden" name="therapist_id" value={therapistId} />
                   <input type="hidden" name="status" value="verified" />
+                  {/* Obligatorio: quien aprueba confirma que revisó que los documentos
+                      sean válidos Y estén vigentes. El servidor lo vuelve a exigir. */}
+                  <label className="flex cursor-pointer items-start gap-2 text-[0.82rem] leading-snug text-[#3E4B44]">
+                    <input type="checkbox" name="docs_vigentes" required className="mt-0.5 h-4 w-4 flex-none accent-[#21382b]" />
+                    <span>
+                      Revisé los documentos y confirmo que son <strong>válidos y están vigentes</strong>.
+                    </span>
+                  </label>
                   <button
                     type="submit"
-                    className="w-full rounded-full bg-forest px-4 py-2 text-[0.85rem] font-semibold text-sage-white hover:bg-forest-deep"
+                    className="mt-3 w-full rounded-full bg-forest px-4 py-2 text-[0.85rem] font-semibold text-sage-white hover:bg-forest-deep"
                   >
                     Aprobar verificación
                   </button>

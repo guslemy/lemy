@@ -886,6 +886,21 @@ export function referralBonusGranted(params: { name: string; referredName: strin
   };
 }
 
+// Cuando un admin le asigna un crédito Lemy a un terapeuta (src/lib/lemy-credits.ts).
+// El crédito se descuenta solo en su siguiente cobro de suscripción y vence a los 3 meses.
+export function creditGranted(params: { name: string; amountLabel: string; reason: string; expiresLabel: string }) {
+  const { name, amountLabel, reason, expiresLabel } = params;
+  return {
+    subject: `Tienes un crédito de ${amountLabel} en Lemy`,
+    html: wrap(`
+      <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
+      <p>Te dimos un <strong>crédito de ${amountLabel}</strong> en Lemy. Motivo: ${reason}.</p>
+      <p>No tienes que hacer nada: se descuenta solo de tu siguiente cobro de suscripción. Si no alcanzas a usarlo, vence el ${expiresLabel}.</p>
+      <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=suscripcion" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mi suscripción →</a></p>
+    `),
+  };
+}
+
 // Bienvenida a un PACIENTE que se acaba de registrar (ensure-profile.ts) —
 // antes solo existía este correo para terapeutas (therapistWelcome); un
 // paciente que se registraba sin agendar de inmediato no recibía nada.

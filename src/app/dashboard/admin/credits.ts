@@ -3,7 +3,13 @@
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { logAdminAction } from "@/lib/admin-audit";
+import { createServiceClient } from "@/lib/supabase/service";
 import { assignCredit, cancelCredit } from "@/lib/lemy-credits";
+import { dispatch, emailOf } from "@/lib/notifications/engine";
+import { creditGranted } from "@/lib/notifications/emailTemplates";
+
+const escapeHtml = (s: string) =>
+  s.replace(/&/g, "&amp;").replace(/</g, "&lt;").replace(/>/g, "&gt;").replace(/"/g, "&quot;");
 
 // Créditos Lemy: cualquier admin puede asignarlos o cancelarlos (todo queda en la bitácora).
 
@@ -35,6 +41,36 @@ export async function assignLemyCredit(
     targetId: therapistId,
     details: { creditId: res.credit.id, amountMxn: res.credit.amount_cents / 100, reason: res.credit.reason, expiresAt: res.credit.expires_at },
   });
+  // Aviso al terapeuta (mejor esfuerzo: si falla, el crédito ya quedó asignado).
+  try {
+    const service = createServiceClient();
+    const [{ data: t }, email] = await Promise.all([
+      service.from("therapists").select("display_name").eq("id", therapistId).maybeSingle(),
+      emailOf(service, therapistId),
+    ]);
+    if (email) {
+      const { subject, html } = creditGranted({
+        name: (t?.display_name as string | undefined) || "ahí",
+        amountLabel: `$${(res.credit.amount_cents / 100).toLocaleString("es-MX")}`,
+        reason: escapeHtml(res.credit.reason),
+        expiresLabel: new Date(res.credit.expires_at).toLocaleDateString("es-MX", { day: "numeric", month: "long", year: "numeric", timeZone: "America/Mexico_City" }),
+      });
+      await dispatch({
+        supabase: service,
+        type: "credit_granted",
+        relatedId: res.credit.id,
+        recipientId: therapistId,
+        email,
+        phone: null,
+        subject,
+        html,
+        emailOnly: true,
+      });
+    }
+  } catch (err) {
+    console.error("[creditos] no se pudo mandar el correo de aviso:", err);
+  }
+
   revalidatePath("/dashboard/admin");
   return { ok: true, message: `Crédito de $${(res.credit.amount_cents / 100).toLocaleString("es-MX")} asignado. Se descontará solo en su siguiente cobro.` };
 }

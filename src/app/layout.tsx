@@ -18,7 +18,7 @@ export const metadata: Metadata = {
     template: "%s — Lemy",
   },
   description:
-    "Directorio de psicoterapeutas verificados en Oaxaca. Perfiles claros, en lenguaje humano, sin jerga clínica.",
+    "Directorio de psicoterapeutas verificados en México. Perfiles claros, en lenguaje humano, sin jerga clínica.",
   metadataBase: new URL(process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"),
   openGraph: {
     siteName: "Lemy",
@@ -45,10 +45,10 @@ const organizationJsonLd = {
   name: "Lemy",
   url: process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx",
   description:
-    "Directorio de psicoterapeutas verificados en Oaxaca, México. Perfiles claros, en lenguaje humano, sin jerga clínica.",
+    "Directorio de psicoterapeutas verificados en México. Perfiles claros, en lenguaje humano, sin jerga clínica.",
   areaServed: {
-    "@type": "City",
-    name: "Oaxaca",
+    "@type": "Country",
+    name: "México",
   },
 };
 

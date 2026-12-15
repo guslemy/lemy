@@ -65,18 +65,25 @@ function pillHref(selected: string[], toggleSlug: string) {
 // Cada especialidad filtrada es una URL propia e indexable — el título y la
 // descripción cambian según lo que se busque, en el mismo lenguaje coloquial
 // que usa la gente real al buscar en Google (no jerga clínica).
+// Lugar que se nombra en el título y la descripción: la ciudad que la persona está
+// buscando (?ciudad=...) o, si no hay, "México". Nunca se fija una ciudad en el código.
+function placeFromParam(raw: string | undefined): string {
+  const c = (raw ?? "").trim().replace(/\s+/g, " ").slice(0, 60);
+  return c && c.toLowerCase() !== "todas" ? c : "México";
+}
+
 export async function generateMetadata({
   searchParams,
 }: {
-  searchParams: Promise<{ especialidad?: string }>;
+  searchParams: Promise<{ especialidad?: string; ciudad?: string }>;
 }): Promise<Metadata> {
-  const { especialidad = "" } = await searchParams;
+  const { especialidad = "", ciudad: ciudadParam } = await searchParams;
+  const place = placeFromParam(ciudadParam);
   const slugs = parseSlugs(especialidad);
   if (slugs.length === 0) {
     return {
-      title: "Buscar terapeuta en Oaxaca",
-      description:
-        "Filtra terapeutas verificados en Oaxaca por lo que necesitas trabajar: ansiedad, pareja, duelo, autoestima y más.",
+      title: `Buscar terapeuta en ${place}`,
+      description: `Filtra terapeutas verificados en ${place} por lo que necesitas trabajar: ansiedad, pareja, duelo, autoestima y más.`,
     };
   }
 
@@ -88,20 +95,20 @@ export async function generateMetadata({
   if (slugs.length > 1) {
     const names = catalog.filter((x) => slugs.includes(x.slug)).map((x) => x.nombre_coloquial);
     return {
-      title: `Terapeuta para ${names.join(" + ").toLowerCase()} en Oaxaca`,
+      title: `Terapeuta para ${names.join(" + ").toLowerCase()} en ${place}`,
       robots: { index: false, follow: true },
     };
   }
 
   const specialty = catalog.find((x) => x.slug === slugs[0]);
 
-  if (!specialty) return { title: "Buscar terapeuta en Oaxaca" };
+  if (!specialty) return { title: `Buscar terapeuta en ${place}` };
 
   return {
-    title: `Terapeuta para ${specialty.nombre_coloquial.toLowerCase()} en Oaxaca`,
+    title: `Terapeuta para ${specialty.nombre_coloquial.toLowerCase()} en ${place}`,
     description:
       specialty.descripcion_coloquial ??
-      `Encuentra terapeutas verificados en Oaxaca especializados en ${specialty.nombre_coloquial.toLowerCase()}.`,
+      `Encuentra terapeutas verificados en ${place} especializados en ${specialty.nombre_coloquial.toLowerCase()}.`,
   };
 }
 
@@ -217,7 +224,7 @@ export default async function BuscarPage({
               Encuentra a quien sí va a <em className="not-italic italic text-rose-deep">escucharte</em>
             </h1>
             <p className="mt-3.5 max-w-[560px] text-[1.02rem] text-[#3E4B44]">
-              Filtra por lo que necesitas trabajar. Cada perfil incluye formación, enfoque y modalidad.
+              Filtra por lo que necesitas trabajar. Cada perfil incluye formación, enfoque y modalidad. Todos los terapeutas del directorio están verificados: revisamos su cédula, identificación y título antes de publicarlos.
             </p>
 
             <form

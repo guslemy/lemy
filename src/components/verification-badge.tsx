@@ -8,7 +8,7 @@ import { useState } from "react";
 // perfil público) o sobre el sello azul (ver VerificationSeal más abajo,
 // estilo Instagram/Meta, sobre la foto en tarjetas y en esta misma página).
 const VERIFICATION_EXPLANATION =
-  "En Lemy nos importa tu seguridad. Por eso pedimos a las y los terapeutas que se verifiquen con nosotros — así te damos más garantía sobre la calidad de tus consultas.";
+  "En Lemy nos importa tu seguridad. Todos los terapeutas del directorio están verificados: revisamos su cédula profesional, identificación y título — así tienes más garantía sobre la calidad de tus consultas.";
 
 function Tooltip({ open, align = "center" }: { open: boolean; align?: "center" | "right" }) {
   if (!open) return null;

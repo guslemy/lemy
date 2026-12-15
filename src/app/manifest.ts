@@ -19,7 +19,7 @@ export default function manifest(): MetadataRoute.Manifest {
   return {
     name: "Lemy — Encuentra a quien sí va a escucharte",
     short_name: "Lemy",
-    description: "Directorio de psicoterapeutas verificados en Oaxaca.",
+    description: "Directorio de psicoterapeutas verificados en México.",
     start_url: "/dashboard",
     display: "standalone",
     background_color: "#f2f5ef",

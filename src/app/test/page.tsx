@@ -20,7 +20,7 @@ import { QuizClient } from "./quiz-client";
 export const metadata: Metadata = {
   title: "Encuentra a tu terapeuta ideal",
   description:
-    "Un cuestionario corto y anónimo para ayudarte a encontrar al terapeuta correcto en Oaxaca. Sin cuenta, sin datos, sin complicaciones.",
+    "Un cuestionario corto y anónimo para ayudarte a encontrar al terapeuta correcto para ti. Sin cuenta, sin datos, sin complicaciones.",
 };
 
 type RawTherapist = {

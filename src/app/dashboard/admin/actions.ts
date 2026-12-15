@@ -196,6 +196,10 @@ export async function setVerificationStatus(formData: FormData) {
   if (!targetId || !["verified", "pending", "rejected"].includes(status)) {
     redirect("/dashboard/admin?tab=usuarios&error=1");
   }
+  // Aprobar exige confirmar que los documentos están vigentes (casilla del popup).
+  if (status === "verified" && formData.get("docs_vigentes") !== "on") {
+    redirect("/dashboard/admin?tab=usuarios&error=1");
+  }
 
   const serviceClient = createServiceClient();
   await serviceClient
@@ -210,6 +214,7 @@ export async function setVerificationStatus(formData: FormData) {
     actorId: user.id,
     action: status === "verified" ? "verification_approved" : status === "rejected" ? "verification_rejected" : "verification_reset",
     targetId,
+    details: status === "verified" ? { documentosVigentesConfirmados: true } : undefined,
   });
 
   // A petición de Gustavo (2026-09-27): antes solo existía el correo de
