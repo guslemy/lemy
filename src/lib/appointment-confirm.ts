@@ -21,16 +21,25 @@ import { googleCalendarReconnectNeeded } from "@/lib/notifications/emailTemplate
 // automático en cuanto se cobra con tarjeta) — y el webhook no tiene ningún
 // usuario autenticado de por medio, así que esto corre siempre con el
 // cliente de servicio.
-export async function confirmAppointmentAndCreateEvent(appointmentId: string): Promise<boolean> {
+//
+// `recover: true` (solo lo usa el admin, ver dashboard/admin/recover-appointment.ts) permite
+// repetir el proceso en una cita que ya quedó "confirmada" pero sin evento de Google (por ejemplo,
+// cuando se corrigió a mano en la base de datos): crea el evento con Meet y manda los avisos de
+// confirmación normales a ambos. Nunca se aplica a una cita que ya tiene evento.
+export async function confirmAppointmentAndCreateEvent(appointmentId: string, opts?: { recover?: boolean }): Promise<boolean> {
   const supabase = createServiceClient();
+  const recover = opts?.recover === true;
 
   const { data: appointment } = await supabase
     .from("appointments")
-    .select("id, therapist_id, patient_id, scheduled_at, duration_min, status, modality")
+    .select("id, therapist_id, patient_id, scheduled_at, duration_min, status, modality, google_calendar_event_id")
     .eq("id", appointmentId)
     .maybeSingle();
 
-  if (!appointment || appointment.status !== "pending_payment") return false;
+  if (!appointment) return false;
+  const allowed = recover ? ["pending_payment", "confirmed"] : ["pending_payment"];
+  if (!allowed.includes(appointment.status as string)) return false;
+  if (recover && appointment.google_calendar_event_id) return false;
 
   const modality: "online" | "presencial" = appointment.modality === "presencial" ? "presencial" : "online";
 
@@ -137,7 +146,7 @@ export async function confirmAppointmentAndCreateEvent(appointmentId: string): P
       therapist_confirmation_expires_at: null,
     })
     .eq("id", appointmentId)
-    .eq("status", "pending_payment");
+    .in("status", allowed);
 
   if (error) return false;
 

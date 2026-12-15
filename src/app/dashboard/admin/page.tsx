@@ -20,6 +20,7 @@ import { ADMIN_ACTION_LABEL } from "@/lib/admin-audit";
 import { collectHealthSections } from "@/lib/daily-health";
 import { loadFinance } from "@/lib/finance-auto";
 import { AdminFinanzasTab } from "@/components/admin-finanzas-tab";
+import { AdminRecoverAppointment } from "@/components/admin-recover-appointment";
 import { computeRetention, formatRetentionDate, type RetentionInfo } from "@/lib/account-retention";
 import { addEducationalContent, deleteEducationalContent } from "../contenido/actions";
 
@@ -1221,6 +1222,7 @@ function ComunicacionesTab({
 }) {
   return (
     <div>
+      <AdminRecoverAppointment />
       <p className="text-[0.95rem] text-[#3E4B44]">
         Busca a un usuario para ver los correos que le hemos mandado, con el contenido exacto de cada
         uno.
