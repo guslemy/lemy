@@ -158,8 +158,8 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       "Para vacaciones o días libres puntuales usa **Bloquear fechas**, en la misma pestaña.",
     ],
     cuerpo: [
-      "## Cómo se calculan los horarios que ven tus pacientes",
-      "Los horarios que se ofrecen avanzan según la duración de la sesión más el descanso. Por ejemplo, sesiones de 50 minutos con 10 de descanso dan un horario cada 60 minutos: la cita dura 50 minutos y el descanso es para cerrar la sesión.",
+      "## ¿Cómo se calculan los horarios disponibles para tus pacientes?",
+      "Los horarios se generan de acuerdo con la duración de tus sesiones y el tiempo de descanso que, de manera opcional, configures entre consultas. Por ejemplo, si estableces sesiones de 50 minutos con 10 minutos de descanso, se ofrecerá una cita cada 60 minutos. Puedes configurar este intervalo según tus necesidades y dinámica de trabajo.",
       "## Si usas Google Calendar",
       "Lemy no ofrece los horarios en los que ya tienes algo ocupado en Google. Para entender qué se controla desde Lemy y qué desde Google, lee [Cómo manejar tus horarios en Lemy y en Google Calendar](/ayuda/terapeutas/horarios-en-lemy-y-google-calendar).",
     ],
@@ -174,7 +174,44 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
         respuesta: "Sí. En el descanso hay una opción «Sin descanso, citas seguidas».",
       },
     ],
-    relacionados: ["horarios-en-lemy-y-google-calendar", "conectar-google-calendar-terapeutas"],
+    relacionados: ["bloquear-fechas-vacaciones-dias-libres", "horarios-en-lemy-y-google-calendar", "conectar-google-calendar-terapeutas"],
+  },
+  {
+    slug: "bloquear-fechas-vacaciones-dias-libres",
+    publico: "terapeutas",
+    categoria: "Agenda y citas",
+    titulo: "Cómo bloquear fechas en Lemy para tus vacaciones, días festivos o días libres",
+    seoTitulo: "Bloquear fechas en Lemy: vacaciones y días libres",
+    resumen:
+      "Cierra tu agenda en los días que no vas a atender, ya sean vacaciones, días festivos o descansos puntuales, sin modificar tus horarios semanales.",
+    pasos: [
+      "Abre la pestaña [Disponibilidad](/dashboard?tab=disponibilidad) de tu panel.",
+      "Ve a la sección **Bloquear fechas**.",
+      "Elige el día o el rango de fechas en que no vas a atender.",
+      "Guarda el bloqueo. Mientras dure, Lemy no ofrecerá horarios a tus pacientes.",
+    ],
+    cuerpo: [
+      "## Qué pasa con tus horarios semanales",
+      "Nada. Tus bloques semanales se conservan tal como están y se reanudan automáticamente al terminar el bloqueo.",
+      "## Y si ya tienes citas en esas fechas",
+      "El bloqueo evita nuevas reservas, pero no cancela las citas que ya están agendadas. Si necesitas moverlas, usa **Reagendar** en la pestaña Consultas para avisar a tu paciente. Más detalle en [Confirmar, reagendar y cancelar citas](/ayuda/terapeutas/confirmar-reagendar-cancelar-citas).",
+      "## Si usas Google Calendar",
+      "También puedes bloquear con un evento de varios días marcado como **Ocupado** en Google Calendar. Para entender qué se controla desde cada lugar, lee [Cómo manejar tus horarios en Lemy y en Google Calendar](/ayuda/terapeutas/horarios-en-lemy-y-google-calendar).",
+      "## Un buen hábito",
+      "Antes de los días festivos o puentes, revisa tu calendario y bloquea las fechas en que no atenderás para evitar solicitudes que no podrás recibir.",
+    ],
+    faq: [
+      {
+        pregunta: "¿Cómo bloqueo un día de vacaciones o un día libre en Lemy?",
+        respuesta:
+          "En la pestaña Disponibilidad, sección Bloquear fechas. Eliges el día o el rango y, mientras dure, no se ofrecen horarios; tus bloques semanales no cambian.",
+      },
+      {
+        pregunta: "¿Se cancelan las citas que ya tengo en las fechas bloqueadas?",
+        respuesta: "No. El bloqueo solo evita nuevas reservas. Las citas ya agendadas debes reagendarlas o cancelarlas desde Consultas.",
+      },
+    ],
+    relacionados: ["configurar-disponibilidad-horarios", "horarios-en-lemy-y-google-calendar", "confirmar-reagendar-cancelar-citas"],
   },
   {
     slug: "conectar-google-calendar-terapeutas",
@@ -236,14 +273,15 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       "- **Un bloqueo de una hora suelta:** lo más rápido es un evento Ocupado en Google.",
       "- **Mover una cita ya agendada, plan Empieza:** solo desde Lemy, con «Reagendar».",
       "- **Mover una cita ya agendada, plan Gestiona:** desde Lemy («Reagendar») o directamente en el evento de Google; Lemy actualiza la cita y avisa al paciente.",
-      "- **Cancelar una cita:** desde Lemy. Si borras el evento en Google (Gestiona), Lemy te pide decidir en la pestaña Consultas y no cancela sola. En Empieza, Lemy no se entera.",
+      "- **Cancelación de citas:** debe realizarse desde Lemy. En el plan Gestiona, si eliminas un evento de Google Calendar, deberás confirmar su cancelación en la pestaña Consultas. En el plan Empieza, Lemy no detecta esta eliminación.",
       "## Si no ves un horario que esperabas",
       "Revisa dos cosas: tus bloques en Lemy y si tienes algo marcado como Ocupado en Google a esa hora.",
     ],
     faq: [
       {
         pregunta: "¿Tengo que conectar Google Calendar para usar Lemy?",
-        respuesta: "No, es opcional. Sin Google, Lemy usa solo los horarios que definiste en Disponibilidad.",
+        respuesta:
+          "No, la vinculación es opcional, pero te recomendamos realizarla para aprovechar al máximo las funcionalidades de Lemy. Integrar tu calendario te permite agilizar la gestión de tus citas, optimizar tus procesos y fortalecer tu imagen profesional mediante el uso de la tecnología. Si decides no vincularlo, Lemy utilizará únicamente los horarios que hayas configurado en el apartado de Disponibilidad.",
       },
     ],
     relacionados: ["configurar-disponibilidad-horarios", "conectar-google-calendar-terapeutas", "confirmar-reagendar-cancelar-citas"],
