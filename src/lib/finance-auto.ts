@@ -26,8 +26,51 @@ export type FinanceData = {
   settings: FinanceSettings;
   discounts: DiscountRow[];
   mrr: { base: number; plus: number };
+  credits: CreditReportRow[];
   autoNotes: string[];
 };
+
+// Créditos Lemy (tabla lemy_credits): se asignan desde Admin → Usuarios; aquí solo se reportan.
+export type CreditReportRow = {
+  id: string;
+  therapistId: string;
+  therapist: string;
+  amount: number;
+  remaining: number;
+  reason: string;
+  status: "active" | "exhausted" | "expired" | "cancelled";
+  createdAt: string;
+  expiresAt: string;
+};
+
+async function loadCredits(db: ReturnType<typeof createServiceClient>, notes: string[]): Promise<CreditReportRow[]> {
+  const { data, error } = await db
+    .from("lemy_credits")
+    .select("id, therapist_id, amount_cents, remaining_cents, reason, status, created_at, expires_at")
+    .order("created_at", { ascending: false })
+    .limit(1000);
+  if (error) {
+    notes.push("Falta correr la migración 0070 en Supabase (créditos Lemy).");
+    return [];
+  }
+  const ids = [...new Set((data ?? []).map((r) => r.therapist_id as string))];
+  const names = new Map<string, string>();
+  if (ids.length) {
+    const { data: ts } = await db.from("therapists").select("id, display_name").in("id", ids);
+    for (const t of ts ?? []) names.set(t.id as string, (t.display_name as string) || "—");
+  }
+  return (data ?? []).map((r) => ({
+    id: r.id as string,
+    therapistId: r.therapist_id as string,
+    therapist: names.get(r.therapist_id as string) ?? "—",
+    amount: (r.amount_cents as number) / 100,
+    remaining: (r.remaining_cents as number) / 100,
+    reason: r.reason as string,
+    status: r.status as CreditReportRow["status"],
+    createdAt: mxDate(new Date(r.created_at as string)),
+    expiresAt: mxDate(new Date(r.expires_at as string)),
+  }));
+}
 
 const mxDate = (d: Date) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(d);
@@ -178,11 +221,12 @@ async function cardCommissions(db: ReturnType<typeof createServiceClient>, notes
 export async function loadFinance(): Promise<FinanceData> {
   const db = createServiceClient();
   const notes: string[] = [];
-  const [records, subs, fees, therapists] = await Promise.all([
+  const [records, subs, fees, therapists, credits] = await Promise.all([
     db.from("finance_records").select("kind, id, data, revision"),
     subscriptionIncome(notes),
     cardCommissions(db, notes),
     db.from("therapists").select("subscription_plan, subscription_status"),
+    loadCredits(db, notes),
   ]);
   if (records.error) notes.push("Falta correr la migración 0068 en Supabase (tabla de finanzas).");
 
@@ -207,6 +251,7 @@ export async function loadFinance(): Promise<FinanceData> {
       base: active.filter((t) => t.subscription_plan !== "plus").length,
       plus: active.filter((t) => t.subscription_plan === "plus").length,
     },
+    credits,
     autoNotes: notes,
   };
 }

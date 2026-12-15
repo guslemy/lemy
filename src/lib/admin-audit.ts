@@ -15,7 +15,9 @@ export type AdminAction =
   | "export_records"
   | "finance_save"
   | "finance_delete"
-  | "recover_appointment";
+  | "recover_appointment"
+  | "credit_assign"
+  | "credit_cancel";
 
 export const ADMIN_ACTION_LABEL: Record<string, string> = {
   deactivate_user: "Archivó la cuenta (desactivar)",
@@ -29,6 +31,8 @@ export const ADMIN_ACTION_LABEL: Record<string, string> = {
   finance_save: "Guardó un registro en Finanzas",
   finance_delete: "Eliminó un registro en Finanzas",
   recover_appointment: "Recuperó una cita (evento de Google y avisos de confirmación)",
+  credit_assign: "Asignó un crédito Lemy a un terapeuta",
+  credit_cancel: "Canceló un crédito Lemy",
 };
 
 export async function logAdminAction(params: {

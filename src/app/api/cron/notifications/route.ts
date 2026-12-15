@@ -5,6 +5,7 @@ import { sendCancelReminders } from "@/lib/cancel-reminders";
 import { sendOnboardingNudges } from "@/lib/onboarding-nudges";
 import { sendTrialUpsell } from "@/lib/trial-upsell";
 import { syncGoogleCalendars } from "@/lib/google-sync";
+import { expireDueCredits } from "@/lib/lemy-credits";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -62,6 +63,12 @@ export async function GET(req: Request) {
       console.log("Sync Google → Lemy:", JSON.stringify(await syncGoogleCalendars()));
     } catch (err) {
       console.error("Sync Google → Lemy:", err);
+    }
+    try {
+      const credits = await expireDueCredits();
+      if (credits.expired || credits.failed) console.log("Créditos Lemy vencidos:", JSON.stringify(credits));
+    } catch (err) {
+      console.error("Créditos Lemy: error al vencer:", err);
     }
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
     const health = await runDailyHealthReport();

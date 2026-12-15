@@ -4,6 +4,7 @@ import type { UserDetail } from "@/lib/admin-user-detail";
 import { WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
 import { sendPasswordResetForUser } from "@/app/dashboard/admin/actions";
 import { cardPaymentStatusLabelAdmin } from "@/lib/card-payment-status";
+import { AdminCreditsCard } from "@/components/admin-credits-card";
 
 // Ficha de un usuario en el panel de admin. Solo lectura. No muestra nada
 // clínico (notas, expediente, evaluaciones): ver comentario en
@@ -177,6 +178,8 @@ export function AdminUserDetail({ data, backHref, resetpw }: { data: UserDetail;
             <Item label="Documentos subidos">{t.documentsUploaded.length ? t.documentsUploaded.join(", ") : "Ninguno"}</Item>
             <Item label="Cobro con tarjeta (Stripe Connect)">{t.stripeConnectEnabled ? "Conectado" : "No conectado"}</Item>
           </Card>
+
+          <AdminCreditsCard therapistId={data.id} />
 
           <Card title="Perfil y herramientas">
             <Item label="Perfil público">

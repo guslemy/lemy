@@ -16,7 +16,7 @@ import { xlsx } from "@/lib/xlsx-lite";
 // plataformas, presupuestos y configuración se capturan aquí.
 
 const SECTIONS = [
-  ["resumen", "Resumen"], ["ingresos", "Ingresos"], ["descuentos", "Descuentos"], ["gastos", "Gastos"], ["capital", "Capital"], ["plataformas", "Plataformas"],
+  ["resumen", "Resumen"], ["ingresos", "Ingresos"], ["descuentos", "Descuentos"], ["creditos", "Créditos"], ["gastos", "Gastos"], ["capital", "Capital"], ["plataformas", "Plataformas"],
   ["presupuesto", "Presupuesto"], ["proyecciones", "Proyecciones"], ["reportes", "Reportes"], ["config", "Configuración"],
 ] as const;
 type Section = (typeof SECTIONS)[number][0];
@@ -519,6 +519,36 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
                 rows={rows.map((d) => [pretty(d.date), d.party || "—", d.coupon, mx(d.list), <span key="d" className="text-rose-deep">-{mx(d.discount)}</span>, mx(d.paid)])} />
             </Panel>
             <p className="mt-2 text-[0.75rem] text-[#9AA59D]">Se leen solos de las facturas de Stripe (fundadores, referidos y cualquier cupón). Un cobro en $0 por descuento del 100 % también aparece aquí.</p>
+          </>
+        );
+      })()}
+      {section === "creditos" && (() => {
+        const all = data.credits ?? [];
+        const labels = { active: "Vigente", exhausted: "Usado", expired: "Vencido", cancelled: "Cancelado" } as const;
+        const issued = sumBy(all, (c) => c.amount);
+        const open = sumBy(all.filter((c) => c.status === "active"), (c) => c.remaining);
+        // Al vencer o cancelarse, "queda" conserva lo que no se alcanzó a usar.
+        const lost = sumBy(all.filter((c) => c.status === "expired" || c.status === "cancelled"), (c) => c.remaining);
+        const applied = cents(issued - open - lost);
+        const byTherapist = new Map<string, { name: string; open: number }>();
+        for (const c of all) if (c.status === "active") byTherapist.set(c.therapistId, { name: c.therapist, open: cents((byTherapist.get(c.therapistId)?.open ?? 0) + c.remaining) });
+        return (
+          <>
+            <div className="mt-3 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
+              <Metric label="Créditos asignados" value={mx(issued)} note={`${all.length} crédito(s) en total`} />
+              <Metric label="Aplicados en cobros" value={mx(applied)} note="Ya descontados de una factura" />
+              <Metric label="Saldo vigente" value={mx(open)} note="Pendiente de aplicarse (pasivo con terapeutas)" emphasis />
+              <Metric label="Vencidos o cancelados" value={mx(lost)} note="No se usaron" />
+            </div>
+            <Panel title="Saldo vigente por terapeuta">
+              <Table heads={["Terapeuta", "Saldo"]} empty="No hay créditos vigentes."
+                rows={[...byTherapist.values()].sort((a, b) => b.open - a.open).map((v) => [v.name, mx(v.open)])} />
+            </Panel>
+            <Panel title="Detalle">
+              <Table heads={["Asignado", "Terapeuta", "Monto", "Queda", "Motivo", "Estado", "Vence"]} empty="Todavía no se asigna ningún crédito."
+                rows={all.map((c) => [pretty(c.createdAt), c.therapist, mx(c.amount), mx(c.remaining), c.reason, labels[c.status], pretty(c.expiresAt)])} />
+            </Panel>
+            <p className="mt-2 text-[0.75rem] text-[#9AA59D]">Los créditos se asignan y cancelan desde Admin → Usuarios → ficha del terapeuta. Duran 3 meses y se descuentan solos en su siguiente cobro; esto es solo el reporte.</p>
           </>
         );
       })()}
