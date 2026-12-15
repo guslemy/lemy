@@ -114,8 +114,17 @@ const Inp = ({ name, value, type = "text", ...rest }: { name: string; value?: un
   <input name={name} type={type} defaultValue={value == null ? "" : String(value)} className={inputCls} {...rest} />
 );
 
-function RecordDialog({ dialog, onClose, onSaved, onRefresh }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void; onRefresh: () => void }) {
+function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {} }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void; onRefresh: () => void; providers?: Record<string, Record<string, unknown>> }) {
   const { kind, record: r } = dialog;
+  // Al elegir un proveedor ya registrado en un movimiento nuevo, se rellenan los datos generales de su último registro.
+  function pickParty(form: HTMLFormElement | null, name: string) {
+    const last = providers[name.trim().toLocaleLowerCase("es-MX")];
+    if (!form || !last || r.revision) return;
+    for (const k of ["category", "method", "currency", "cost"]) {
+      const el = form.elements.namedItem(k) as HTMLInputElement | HTMLSelectElement | null;
+      if (el && last[k]) el.value = String(last[k]);
+    }
+  }
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(String(r.status ?? "Aplicado"));
@@ -185,7 +194,10 @@ function RecordDialog({ dialog, onClose, onSaved, onRefresh }: { dialog: NonNull
               {r.platform ? <p className="rounded-lg bg-sage-white px-3 py-2 text-[0.82rem] text-forest sm:col-span-2">Cargo previsto el {pretty(String(r.occurrence))}</p> : null}
               <Field label="Concepto" wide><Inp name="concept" value={r.concept} required maxLength={160} /></Field>
               <Field label="Categoría"><Sel name="category" values={CATEGORIES[type]} value={r.category} /></Field>
-              <Field label={type === "income" ? "Cliente" : type === "expense" ? "Proveedor o persona" : "Persona o institución"}><Inp name="party" value={r.party} maxLength={160} /></Field>
+              <Field label={type === "income" ? "Cliente" : type === "expense" ? "Proveedor o persona" : "Persona o institución"}><Inp name="party" value={r.party} maxLength={160} list={`proveedores-${type}`} autoComplete="off" onChange={(e: { currentTarget: HTMLInputElement }) => pickParty(e.currentTarget.form, e.currentTarget.value)} /></Field>
+              <datalist id={`proveedores-${type}`}>
+                {Object.values(providers).filter((p) => p.type === type).map((p) => <option key={String(p.party)} value={String(p.party)} />)}
+              </datalist>
               <Field label="Estado">
                 <select name="status" value={status} onChange={(e) => setStatus(e.target.value)} className={inputCls}>{STATUSES.map((s) => <option key={s}>{s}</option>)}</select>
               </Field>
@@ -289,6 +301,22 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
   const yearTotal = totals(applied.filter((r) => r.paid.startsWith(year)));
   const platformDue = platforms.filter((p) => p.active).map((p) => ({ p, due: nextPlatform(p, ledger) }));
 
+  // Proveedores/clientes ya registrados (último movimiento de cada uno) para sugerirlos al capturar.
+  const providers = useMemo(() => {
+    const map: Record<string, Record<string, unknown>> = {};
+    for (const r of [...ledger].sort((a, b) => (a.paid || a.due).localeCompare(b.paid || b.due))) {
+      const name = (r.party ?? "").trim();
+      if (name) map[name.toLocaleLowerCase("es-MX")] = { ...r, party: name };
+    }
+    return map;
+  }, [ledger]);
+
+  function duplicate(r: (typeof ledger)[number]) {
+    const { id: _id, revision: _rev, files: _files, paid: _paid, reference: _ref, real: _real, fee: _fee, tax: _tax, platform: _pl, occurrence: _oc, auto: _auto, ...rest } = r as Record<string, unknown>;
+    void [_id, _rev, _files, _paid, _ref, _real, _fee, _tax, _pl, _oc, _auto];
+    setDialog({ kind: "ledger", record: { ...rest, status: "Pendiente", due: today, paid: "" } });
+  }
+
   const openLedger = (type: MovementType, extra: Record<string, unknown> = {}) =>
     setDialog({ kind: "ledger", record: { type, category: CATEGORIES[type][0], status: "Aplicado", due: today, paid: today, currency: "MXN", cost: "Variable", ...extra } });
 
@@ -341,6 +369,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
               r.auto ? null : (
                 <span key="e" className="flex gap-2">
                   <button className={btn} onClick={() => setDialog({ kind: "ledger", record: { ...r } })}>Editar</button>
+                  <button className={btn} title="Crear un registro nuevo con los mismos datos" onClick={() => duplicate(r)}>Duplicar</button>
                   {(r.files?.length ?? 0) > 0 && (
                     <button className={btn} onClick={async () => { const res = await getFinanceReceiptUrl(r.id, r.files![0].path); if (res.ok) window.open(res.url, "_blank", "noopener"); }}>Comprobante</button>
                   )}
@@ -621,7 +650,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         </div>
       )}
 
-      {dialog && <RecordDialog dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
+      {dialog && <RecordDialog providers={providers} dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
     </div>
   );
 }
