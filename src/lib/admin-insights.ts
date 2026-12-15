@@ -21,6 +21,15 @@ export const TEST_EMAIL_DOMAINS = ["@lemy.mx"];
 export const TEST_EMAIL_FRAGMENTS = ["test", "prueba", "stingray", "gztarlol"];
 export const TEST_NAME_FRAGMENTS = ["(prueba)", "(test)", "prueba", "test"];
 
+// Misma regla que usa Insights para detectar una cuenta de prueba (correo y nombre en minúsculas).
+export function isTestAccount(email: string, name: string): boolean {
+  return (
+    TEST_EMAIL_DOMAINS.some((d) => email.endsWith(d)) ||
+    TEST_EMAIL_FRAGMENTS.some((f) => email.includes(f)) ||
+    TEST_NAME_FRAGMENTS.some((f) => name.includes(f))
+  );
+}
+
 const DAY_MS = 24 * 60 * 60 * 1000;
 const MAX_ROWS = 50_000; // tope de seguridad por tabla al paginar
 

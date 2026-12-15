@@ -19,6 +19,8 @@ import { deactivateUser, reactivateUser, cancelUserSubscription } from "./action
 import { ADMIN_ACTION_LABEL } from "@/lib/admin-audit";
 import { collectHealthSections } from "@/lib/daily-health";
 import { loadFinance } from "@/lib/finance-auto";
+import { loadPipeline } from "@/lib/pipeline";
+import { AdminPipeline } from "@/components/admin-pipeline";
 import { AdminFinanzasTab } from "@/components/admin-finanzas-tab";
 import { AdminRecoverAppointment } from "@/components/admin-recover-appointment";
 import { computeRetention, formatRetentionDate, type RetentionInfo } from "@/lib/account-retention";
@@ -102,6 +104,16 @@ async function InsightsLoader({ promise, periodKey }: { promise: Promise<Awaited
     return <AdminInsightsTab data={data} periodKey={periodKey} />;
   } catch {
     return <TabError what="Insights" />;
+  }
+}
+
+// Embudo de terapeutas: va arriba de Insights, así sus KPIs son lo primero que se ve al entrar.
+async function PipelineLoader({ promise }: { promise: ReturnType<typeof loadPipeline> }) {
+  try {
+    return <AdminPipeline data={await promise} />;
+  } catch (err) {
+    console.error("Error cargando el embudo:", err);
+    return <TabError what="el embudo" />;
   }
 }
 
@@ -460,6 +472,9 @@ export default async function AdminPage({
           })),
         }));
 
+  // Embudo de terapeutas (siempre sin cuentas de prueba). Guarda los cambios de etapa al calcularse.
+  const pipelinePromise = timed("embudo", loadPipeline({ sync: true }));
+
   // Pestaña Bitácora: solo se consulta al abrirla (?tab=bitacora).
   const auditPromise = Promise.resolve(
     serviceClient
@@ -480,9 +495,15 @@ export default async function AdminPage({
       key: "insights",
       label: "Insights",
       content: (
-        <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>}>
-          <InsightsLoader promise={insightsPromise} periodKey={insightsPeriodKey} />
-        </Suspense>
+        <>
+          <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando embudo…</p>}>
+            <PipelineLoader promise={pipelinePromise} />
+          </Suspense>
+          <h2 className="mb-3 mt-10 font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Insights generales</h2>
+          <Suspense fallback={<p className="text-[0.9rem] text-[#7C877F]">Cargando insights…</p>}>
+            <InsightsLoader promise={insightsPromise} periodKey={insightsPeriodKey} />
+          </Suspense>
+        </>
       ),
     },
     {
@@ -580,7 +601,7 @@ export default async function AdminPage({
     },
   ];
 
-  const initialTabKey =tabs.some((t) => t.key === tab) ? (tab as string) : "contenido";
+  const initialTabKey =tabs.some((t) => t.key === tab) ? (tab as string) : "insights";
 
   return (
     <>

@@ -6,6 +6,7 @@ import { sendOnboardingNudges } from "@/lib/onboarding-nudges";
 import { sendTrialUpsell } from "@/lib/trial-upsell";
 import { syncGoogleCalendars } from "@/lib/google-sync";
 import { expireDueCredits } from "@/lib/lemy-credits";
+import { runDailyPipelineReport } from "@/lib/pipeline-report";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -70,6 +71,9 @@ export async function GET(req: Request) {
     } catch (err) {
       console.error("Créditos Lemy: error al vencer:", err);
     }
+    // Correo diario del embudo para RevOps (desde las 7:30 CDMX, una vez al día; nunca lanza).
+    const pipeline = await runDailyPipelineReport();
+    if (pipeline.ran) console.log("Correo diario del embudo enviado");
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
     const health = await runDailyHealthReport();
     if (health.ran) console.log("Reporte diario de salud:", JSON.stringify(health));

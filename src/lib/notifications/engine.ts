@@ -74,6 +74,7 @@ const ESSENTIAL_EMAIL_WHATSAPP_TYPES = new Set([
   "subscription_ended_payment_failed",
   "subscription_payment_failed",
   "daily_health_report", // reporte interno para admins
+  "daily_pipeline_report", // correo diario del embudo (RevOps)
   "onboarding_nudge_1", // a la hora de registrarse
   "onboarding_nudge_2", // a las 24 h
   "onboarding_nudge_3", // a las 36 h
