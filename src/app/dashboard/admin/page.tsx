@@ -242,7 +242,7 @@ export default async function AdminPage({
   ] = await Promise.all([
     serviceClient
       .from("profiles")
-      .select("id, role, full_name, phone, deactivated_at, created_at")
+      .select("id, role, full_name, phone, deactivated_at, account_closed_at, created_at")
       .order("created_at", { ascending: false }),
     serviceClient
       .from("therapists")
@@ -392,8 +392,8 @@ export default async function AdminPage({
     .filter((r) => {
       // Filtros por característica (selects de la sección "Usuarios").
       if (rol && r.role !== rol) return false;
-      if (estado === "activa" && r.deactivated_at) return false;
-      if (estado === "archivada" && !r.deactivated_at) return false;
+      if (estado === "activa" && (r.deactivated_at || r.account_closed_at)) return false;
+      if (estado === "archivada" && !r.deactivated_at && !r.account_closed_at) return false;
       if (arch === "retencion" && !(r.deactivated_at && !r.retention?.readyForReview)) return false;
       if (arch === "lista" && !(r.deactivated_at && r.retention?.readyForReview)) return false;
       if (sus) {
@@ -877,6 +877,7 @@ function UsuariosTab({
     role: string;
     full_name: string | null;
     deactivated_at: string | null;
+    account_closed_at?: string | null;
     retention: RetentionInfo | null;
     email: string;
     therapist: {
@@ -1090,6 +1091,11 @@ function UsuariosTab({
                         </span>
                       )}
                     </>
+                  ) : r.account_closed_at ? (
+                    <>
+                      <span className="text-rose-deep">Cerrada por el usuario</span>
+                      <span className="mt-0.5 block text-[0.72rem] text-[#8B978F]">No puede iniciar sesión · se purga a los 90 días</span>
+                    </>
                   ) : (
                     <span className="text-forest">Activa</span>
                   )}
@@ -1135,7 +1141,7 @@ function UsuariosTab({
                   </Link>
                   {r.role === "admin" ? (
                     <span className="text-[#B7C0BB]">—</span>
-                  ) : r.deactivated_at ? (
+                  ) : r.deactivated_at || r.account_closed_at ? (
                     <form action={reactivateUser}>
                       <input type="hidden" name="user_id" value={r.id} />
                       <button

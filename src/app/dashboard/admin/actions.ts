@@ -145,7 +145,8 @@ export async function reactivateUser(formData: FormData) {
   if (!targetId) redirect("/dashboard/admin?tab=usuarios&error=1");
 
   const serviceClient = createServiceClient();
-  await serviceClient.from("profiles").update({ deactivated_at: null }).eq("id", targetId);
+  // Quita tanto el archivado (admin) como el cierre hecho por el propio usuario.
+  await serviceClient.from("profiles").update({ deactivated_at: null, account_closed_at: null, closure_reason: null }).eq("id", targetId);
   await logAdminAction({ actorId: user.id, action: "reactivate_user", targetId });
 
   // Aviso por correo (mejor esfuerzo). relatedId aleatorio: se avisa cada vez.
