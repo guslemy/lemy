@@ -227,8 +227,9 @@ export function normalize(kind: FinanceKind, x: Raw, old: Raw | null): Raw {
     cost: type === "expense" ? choice(x.cost, COST_TYPES, "el tipo de gasto") : "",
     notes: str(x.notes, 1200),
     reference: str(x.reference, 250),
-    platform: str((old?.platform as string) ?? x.platform, 60),
-    occurrence: (old?.occurrence as string) ?? iso(x.occurrence, true),
+    // Un movimiento ya vinculado conserva su recurrencia; uno sin vínculo puede vincularse al editarlo.
+    platform: str((old?.platform as string) || x.platform, 60),
+    occurrence: (old?.occurrence as string) || iso(x.occurrence, true),
     // Los comprobantes solo se cambian desde receipts.ts; editar el registro no los toca.
     files: (old?.files as ReceiptFile[] | undefined) ?? [],
   };

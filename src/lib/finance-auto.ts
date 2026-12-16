@@ -1,7 +1,7 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe } from "@/lib/stripe";
 import {
-  DEFAULT_SETTINGS, cents, type BudgetRow, type FinanceSettings, type LedgerRow, type PlatformRow,
+  DEFAULT_SETTINGS, cents, monthAdd, type BudgetRow, type FinanceSettings, type LedgerRow, type PlatformRow,
 } from "@/lib/finance-model";
 
 export type DiscountRow = {
@@ -27,7 +27,8 @@ export type FinanceData = {
   discounts: DiscountRow[];
   mrr: { base: number; plus: number };
   credits: CreditReportRow[];
-  upcoming: { name: string; plan: "base" | "plus"; next: string; cancelAt: string | null }[];
+  // Próximos cobros por terapeuta, ya con descuentos y créditos (neto estimado de la comisión de Stripe).
+  upcoming: { name: string; charges: { date: string; gross: number; net: number; note: string }[] }[];
   autoNotes: string[];
 };
 
@@ -237,7 +238,7 @@ export async function loadFinance(): Promise<FinanceData> {
     db.from("finance_records").select("kind, id, data, revision"),
     subscriptionIncome(notes),
     cardCommissions(db, notes),
-    db.from("therapists").select("display_name, subscription_plan, subscription_status, subscription_current_period_end, subscription_cancel_at"),
+    db.from("therapists").select("display_name, subscription_plan, subscription_status, subscription_current_period_end, subscription_cancel_at, stripe_billing_subscription_id"),
     loadCredits(db, notes),
   ]);
   if (records.error) notes.push("Falta correr la migración 0068 en Supabase (tabla de finanzas).");
@@ -263,20 +264,92 @@ export async function loadFinance(): Promise<FinanceData> {
       base: active.filter((t) => t.subscription_plan !== "plus").length,
       plus: active.filter((t) => t.subscription_plan === "plus").length,
     },
-    // Próximo cobro de cada suscripción vigente (fecha del fin del periodo actual, hora de México).
-    upcoming: active
-      .concat((therapists.data ?? []).filter((t) => t.subscription_status === "trialing"))
-      .filter((t) => t.subscription_current_period_end)
-      .map((t) => ({
-        name: (t.display_name as string | null) || "Terapeuta",
-        plan: t.subscription_plan === "plus" ? ("plus" as const) : ("base" as const),
-        next: mxDay(t.subscription_current_period_end as string),
-        cancelAt: t.subscription_cancel_at ? mxDay(t.subscription_cancel_at as string) : null,
-      })),
+    upcoming: await upcomingRenewals(
+      active.concat((therapists.data ?? []).filter((t) => t.subscription_status === "trialing")),
+      settings,
+      notes,
+    ),
     credits,
     autoNotes: notes,
   };
 }
+
+const PREVIEW_MONTHS = 12;
+// Comisión de Stripe estimada por cobro (3.6 % + $3 + IVA) para llevar lo proyectado a neto, como lo cobrado.
+const stripeNet = (gross: number) => (gross > 0 ? cents(gross - (gross * 0.036 + 3) * 1.16) : 0);
+
+// Próximos cobros de cada suscripción vigente, tal como los calcula Stripe: ya con cupones
+// (fundador, referido, 100 %) y con el saldo a favor (Créditos Lemy) aplicado al siguiente cobro.
+// Los cobros posteriores repiten el precio de lista, salvo que el cupón sea permanente o aún dure.
+// Si Stripe no responde para alguien, se usa la tarifa de lista de Configuración.
+async function upcomingRenewals(
+  rows: { display_name: unknown; subscription_plan: unknown; subscription_current_period_end: unknown; subscription_cancel_at: unknown; stripe_billing_subscription_id?: unknown }[],
+  settings: FinanceSettings,
+  notes: string[],
+): Promise<FinanceData["upcoming"]> {
+  const stripe = getStripe();
+  const coupons = new Map<string, { duration: string; percent: number | null }>();
+  let failed = 0;
+  const out = await Promise.all(
+    rows.filter((t) => t.subscription_current_period_end).map(async (t) => {
+      const name = (t.display_name as string | null) || "Terapeuta";
+      const listPrice = t.subscription_plan === "plus" ? settings.gestiona : settings.empieza;
+      const next = mxDay(t.subscription_current_period_end as string);
+      const cancelAt = t.subscription_cancel_at ? mxDay(t.subscription_cancel_at as string) : null;
+      let first = listPrice;
+      let later = listPrice;
+      let laterUntil: string | null = null; // el descuento sigue hasta esta fecha (o "forever")
+      let laterDiscounted = false;
+      let note = "";
+      const subId = t.stripe_billing_subscription_id as string | null | undefined;
+      if (subId) {
+        try {
+          const inv = await stripe.invoices.createPreview({ subscription: subId, expand: ["total_discount_amounts.discount"] });
+          const total = (inv.total ?? 0) / 100;
+          const due = (inv.amount_due ?? 0) / 100;
+          const subtotal = (inv.subtotal ?? 0) / 100;
+          first = due;
+          const credit = cents(total - due);
+          const disc = cents(subtotal - total);
+          const bits: string[] = [];
+          if (disc > 0) bits.push(subtotal > 0 && disc >= subtotal ? "100 % de descuento" : `descuento ${mx(disc)}`);
+          if (credit > 0) bits.push(`crédito ${mx(credit)}`);
+          note = bits.join(" · ");
+          const d = (inv.total_discount_amounts ?? [])[0]?.discount;
+          if (d && typeof d !== "string") {
+            const src = (d as { source?: { coupon?: unknown }; end?: number | null }).source?.coupon;
+            const id = typeof src === "string" ? src : ((src as { id?: string } | null)?.id ?? "");
+            let c = coupons.get(id);
+            if (!c && id) {
+              const full = await stripe.coupons.retrieve(id);
+              c = { duration: full.duration, percent: full.percent_off ?? null };
+              coupons.set(id, c);
+            }
+            const end = (d as { end?: number | null }).end;
+            if (c?.duration === "forever") { laterDiscounted = true; laterUntil = "forever"; }
+            else if (c?.duration === "repeating" && end) { laterDiscounted = true; laterUntil = mxDay(new Date(end * 1000).toISOString()); }
+            if (laterDiscounted) later = c?.percent ? cents(listPrice * (1 - c.percent / 100)) : cents(Math.max(0, total));
+          }
+        } catch (e) {
+          failed++;
+          console.error("[finanzas] preview de factura:", e instanceof Error ? e.message : e);
+        }
+      }
+      const charges: { date: string; gross: number; net: number; note: string }[] = [];
+      for (let n = 0; n < PREVIEW_MONTHS; n++) {
+        const date = monthAdd(next, n);
+        if (cancelAt && date >= cancelAt) break; // cancelada: no se renueva
+        const gross = n === 0 ? first : laterDiscounted && (laterUntil === "forever" || (laterUntil != null && date < laterUntil)) ? later : listPrice;
+        charges.push({ date, gross, net: stripeNet(gross), note: n === 0 ? note : gross < listPrice ? "con descuento" : "" });
+      }
+      return { name, charges };
+    }),
+  );
+  if (failed) notes.push(`No se pudo leer el próximo cobro de ${failed} suscripción(es) en Stripe; se proyectan a tarifa de lista.`);
+  return out;
+}
+
+const mx = (n: number) => new Intl.NumberFormat("es-MX", { style: "currency", currency: "MXN" }).format(n);
 
 const mxDay = (iso: string) =>
   new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));

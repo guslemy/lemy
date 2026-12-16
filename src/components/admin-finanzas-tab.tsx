@@ -114,8 +114,9 @@ const Inp = ({ name, value, type = "text", ...rest }: { name: string; value?: un
   <input name={name} type={type} defaultValue={value == null ? "" : String(value)} className={inputCls} {...rest} />
 );
 
-function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {} }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void; onRefresh: () => void; providers?: Record<string, Record<string, unknown>> }) {
+function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {}, platforms = [], nextCharge }: { dialog: NonNullable<Dialog>; onClose: () => void; onSaved: () => void; onRefresh: () => void; providers?: Record<string, Record<string, unknown>>; platforms?: PlatformRow[]; nextCharge?: (p: PlatformRow) => string }) {
   const { kind, record: r } = dialog;
+  const linked = platforms.find((p) => p.id === r.platform);
   // Al elegir un proveedor ya registrado en un movimiento nuevo, se rellenan los datos generales de su último registro.
   function pickParty(form: HTMLFormElement | null, name: string) {
     const last = providers[name.trim().toLocaleLowerCase("es-MX")];
@@ -128,7 +129,8 @@ function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {} }: {
   const [error, setError] = useState("");
   const [busy, setBusy] = useState(false);
   const [status, setStatus] = useState(String(r.status ?? "Aplicado"));
-  const [recurring, setRecurring] = useState(false);
+  // "" = no recurrente · "new" = crear recurrencia · otro valor = id de una recurrencia existente (Plataformas).
+  const [recMode, setRecMode] = useState("");
   const createdPlatform = useRef<string | null>(null); // si falla el guardado y se reintenta, no se duplica la plantilla
   const type = (r.type as MovementType) ?? "expense";
   const title =
@@ -150,7 +152,10 @@ function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {} }: {
     setError("");
     // Gasto nuevo marcado como recurrente: se crea la plantilla en Plataformas y este
     // movimiento queda como su primer cargo. Los siguientes se piden con el aviso de confirmación.
-    if (kind === "ledger" && type === "expense" && !r.revision && !r.platform && payload.recurring) {
+    if (kind === "ledger" && type === "expense" && !r.platform && recMode && recMode !== "new") {
+      payload.platform = recMode; // se vincula a una recurrencia que ya existe
+      payload.occurrence = payload.due;
+    } else if (kind === "ledger" && type === "expense" && !r.platform && recMode === "new") {
       if (!createdPlatform.current) {
         const pr = await saveFinanceRecord("platforms", null, {
           name: String(payload.party || payload.concept || ""), category: payload.category, currency: payload.currency,
@@ -233,12 +238,21 @@ function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {} }: {
               <Field label="Total real en MXN" help="Si capturas el total del banco, ese importe se usa en el saldo."><Inp name="real" type="number" step="0.01" min="0" value={r.real} /></Field>
               <Field label="Método de pago"><Inp name="method" value={r.method} maxLength={160} placeholder="Tarjeta, transferencia…" /></Field>
               {type === "expense" && <Field label="Tipo de gasto"><Sel name="cost" values={COST_TYPES} value={r.cost || "Variable"} /></Field>}
-              {type === "expense" && !r.revision && !r.platform && (
+              {type === "expense" && linked && (
+                <p className="rounded-lg bg-sage-white px-3 py-2.5 text-[0.82rem] text-forest sm:col-span-2">
+                  <strong>Recurrente</strong> · {linked.name} · {linked.frequency}{nextCharge ? ` · próximo cargo ${pretty(nextCharge(linked))}` : ""}. La periodicidad, el importe y las pausas se editan en Plataformas.
+                </p>
+              )}
+              {type === "expense" && !r.platform && (
                 <div className="rounded-lg bg-sage-white px-3 py-2.5 sm:col-span-2">
-                  <label className="flex cursor-pointer items-center gap-2 text-[0.82rem] font-medium text-forest">
-                    <input type="checkbox" name="recurring" checked={recurring} onChange={(e) => setRecurring(e.target.checked)} /> Recurrente (suscripción o pago que se repite)
+                  <label className="block text-[0.82rem] font-medium text-forest">Recurrencia
+                    <select value={recMode} onChange={(e) => setRecMode(e.target.value)} className={inputCls}>
+                      <option value="">No es recurrente</option>
+                      <option value="new">Recurrente: crear una nueva (suscripción o pago que se repite)</option>
+                      {platforms.map((p) => <option key={p.id} value={p.id}>Es un cargo de: {p.name} ({p.frequency})</option>)}
+                    </select>
                   </label>
-                  {recurring && (
+                  {recMode === "new" && (
                     <div className="mt-2 grid gap-3 sm:grid-cols-2">
                       <Field label="Periodicidad" help="Quedará en Plataformas. Ese día te pediremos confirmar el pago con el monto exacto en MXN."><Sel name="frequency" values={FREQUENCIES} value="Mensual" /></Field>
                     </div>
@@ -574,16 +588,9 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
 
   // Proyección del periodo: lo ya cobrado + renovaciones de suscripciones vigentes que aún no se cobran
   // (a tarifa de lista) + cargos recurrentes y movimientos pendientes que caen dentro del rango.
-  const upcomingCharges = (data.upcoming ?? []).flatMap((u) => {
-    const out: { name: string; date: string; amount: number }[] = [];
-    for (let n = 0; n < 60; n++) {
-      const d = monthAdd(u.next, n);
-      if (d > to) break;
-      if (u.cancelAt && d >= u.cancelAt) break; // cancelada: no se renueva
-      if (d >= from && d >= today) out.push({ name: u.name, date: d, amount: u.plan === "plus" ? s.gestiona : s.empieza });
-    }
-    return out;
-  }).sort((a, b) => a.date.localeCompare(b.date));
+  const upcomingCharges = (data.upcoming ?? [])
+    .flatMap((u) => u.charges.filter((c) => c.date >= from && c.date >= today && c.date <= to).map((c) => ({ name: u.name, date: c.date, amount: c.net, note: c.note })))
+    .sort((a, b) => a.date.localeCompare(b.date));
   const projRenewals = sumBy(upcomingCharges, (c) => c.amount);
   const projPlatforms = sumBy(
     platforms.filter((p) => p.active).flatMap((p) => platformOccurrences(p, ledger, to).filter((d) => d >= from).map(() => p)),
@@ -628,7 +635,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
       ]),
       ...toCollect.map((c, i): ReactNode[] => [
         pretty(c.date),
-        <span key={`u${i}`}><strong className="font-medium">Renovación · {c.name}</strong><small className="block text-[0.75rem] text-[#7C877F]">Suscripción vigente · tarifa de lista, aún sin cobrar</small></span>,
+        <span key={`u${i}`}><strong className="font-medium">Renovación · {c.name}</strong><small className="block text-[0.75rem] text-[#7C877F]">Suscripción vigente · neto estimado{c.note ? ` · ${c.note}` : ""}</small></span>,
         <Pill key={`s${i}`} tone="warn">Por cobrar</Pill>,
         <span key={`t${i}`} className="whitespace-nowrap">{mx(c.amount)}</span>,
       ]),
@@ -728,10 +735,10 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
               <summary className="cursor-pointer font-medium">Renovaciones de suscripción por cobrar en el periodo ({mx(projRenewals)})</summary>
               <ul className="mt-2 flex flex-col gap-1">
                 {upcomingCharges.map((c, i) => (
-                  <li key={i} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0"><span>{pretty(c.date)} · {c.name}</span><span>{mx(c.amount)}</span></li>
+                  <li key={i} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0"><span>{pretty(c.date)} · {c.name}{c.note ? <small className="ml-1 text-[#7C877F]">({c.note})</small> : null}</span><span>{mx(c.amount)}</span></li>
                 ))}
               </ul>
-              <p className="mt-2 text-[0.75rem] text-[#9AA59D]">A tarifa de lista de Configuración: no descuenta la comisión de Stripe ni cupones (fundadores, referidos, créditos). Las suscripciones canceladas no se renuevan.</p>
+              <p className="mt-2 text-[0.75rem] text-[#9AA59D]">Lo calcula Stripe para la próxima factura de cada terapeuta (con sus cupones y créditos aplicados) y se resta la comisión de Stripe estimada, igual que en lo cobrado. Los meses posteriores repiten el precio de lista, salvo cupones permanentes o que aún duren. Las suscripciones canceladas no se renuevan.</p>
             </details>
           )}
           <div className="mt-1 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
@@ -873,7 +880,11 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
             const pending = ledger.filter((r) => r.status === "Pendiente" && !r.platform && r.due <= until);
             let acc = 0;
             const rows = keys.map((k) => {
-              const recurringIncome = k === curMonth ? 0 : mrr; // el mes en curso ya está en lo cobrado
+              // Renovaciones de Stripe del mes (con descuentos y créditos); en el mes en curso, solo las que faltan.
+              const recurringIncome = sumBy(
+                (data.upcoming ?? []).flatMap((u) => u.charges).filter((c) => monthOf(c.date) === k && (k !== curMonth || c.date >= today)),
+                (c) => c.net,
+              );
               const pIn = sumBy(pending.filter((r) => r.type === "income" && bucket(r.due) === k), (r) => cash(r) ?? 0);
               const recurringOut = sumBy(occ.filter(({ d }) => bucket(d) === k), ({ p }) => estimateMxn(p, s.fx) ?? 0);
               const pOut = sumBy(pending.filter((r) => r.type === "expense" && bucket(r.due) === k), (r) => cash(r) ?? 0);
@@ -889,7 +900,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
                 </label>
               }>
                 <div className="mb-3 grid gap-3 sm:grid-cols-3">
-                  <Metric label="Ingresos proyectados" value={mx(sumBy(rows, (r) => r.income))} note={`Suscripciones activas × tarifa de lista (${mx(mrr)} al mes)`} />
+                  <Metric label="Ingresos proyectados" value={mx(sumBy(rows, (r) => r.income))} note="Renovaciones según Stripe, con descuentos y créditos, netas de comisión" />
                   <Metric label="Gastos proyectados" value={mx(sumBy(rows, (r) => r.expense))} note="Recurrentes + pendientes del libro" />
                   <Metric emphasis label="Resultado proyectado" value={mx(cents(sumBy(rows, (r) => r.income) - sumBy(rows, (r) => r.expense)))} />
                 </div>
@@ -900,7 +911,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
                     <span key="a" className={r.acc < 0 ? "text-rose-deep" : ""}>{mx(r.acc)}</span>,
                   ])} />
                 <p className="mt-2 text-[0.75rem] text-[#9AA59D]">
-                  Supone que las suscripciones activas hoy se mantienen (no modela bajas, pruebas ni altas nuevas) y que los cargos recurrentes siguen su periodicidad. El mes en curso solo suma lo pendiente.
+                  Supone que las suscripciones activas hoy se mantienen (no modela pruebas ni altas nuevas; las canceladas dejan de renovarse) y que los cargos recurrentes siguen su periodicidad. El mes en curso solo suma lo pendiente. Los gastos que no están marcados como recurrentes no se proyectan.
                   {missingFx > 0 ? ` ${missingFx} cargo(s) en USD no se cuentan porque falta el tipo de cambio en Configuración.` : ""}
                 </p>
               </Panel>
@@ -953,7 +964,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
       )}
 
       <ChargeConfirm items={confirmItems} fx={s.fx} onDone={refresh} />
-      {dialog && <RecordDialog providers={providers} dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
+      {dialog && <RecordDialog providers={providers} platforms={platforms} nextCharge={(p) => nextPlatform(p, ledger)} dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
     </div>
   );
 }
