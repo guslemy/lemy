@@ -201,8 +201,19 @@ async function cardCommissions(db: ReturnType<typeof createServiceClient>, notes
     notes.push("No se pudieron leer las comisiones de pagos con tarjeta.");
     return [];
   }
+  // Terapeuta al que pertenece el paciente que pagó (cita → terapeuta).
+  const apptIds = [...new Set((data ?? []).map((r) => r.appointment_id as string).filter(Boolean))];
+  const therapistByAppt = new Map<string, string>();
+  for (let i = 0; i < apptIds.length; i += 200) {
+    const { data: appts } = await db.from("appointments").select("id, therapist_id").in("id", apptIds.slice(i, i + 200));
+    const ids = [...new Set((appts ?? []).map((a) => a.therapist_id as string))];
+    const { data: ths } = ids.length ? await db.from("therapists").select("id, display_name").in("id", ids) : { data: [] };
+    const names = new Map((ths ?? []).map((t) => [t.id as string, (t.display_name as string) || "Terapeuta"]));
+    for (const a of appts ?? []) therapistByAppt.set(a.id as string, names.get(a.therapist_id as string) ?? "");
+  }
   return (data ?? []).map((r) => {
     const day = mxDate(new Date(r.paid_at as string));
+    const therapist = therapistByAppt.get(r.appointment_id as string);
     return {
       ...blank,
       id: `auto-fee-${r.appointment_id}`,
@@ -210,8 +221,8 @@ async function cardCommissions(db: ReturnType<typeof createServiceClient>, notes
       category: "Comisión de cobros",
       due: day,
       paid: day,
-      concept: "Comisión por cobro con tarjeta",
-      party: "Pago de consulta",
+      concept: therapist ? `Comisión por cobro con tarjeta · paciente de ${therapist}` : "Comisión por cobro con tarjeta",
+      party: therapist || "Pago de consulta",
       amount: (r.lemy_fee_cents as number) / 100,
       reference: r.appointment_id as string,
       auto: true,

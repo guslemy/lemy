@@ -602,7 +602,9 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
     const groups = new Map<string, LedgerRow[]>();
     for (const r of rows.filter((x) => x.auto)) groups.set(r.category, [...(groups.get(r.category) ?? []), r]);
     const paidTotal = sumBy(rows.filter((r) => r.status === "Aplicado"), (r) => (type === "income" ? netOf(r) : cash(r) ?? 0));
-    const pendingTotal = sumBy(rows.filter((r) => r.status === "Pendiente"), (r) => cash(r) ?? 0);
+    // Ingresos: también las renovaciones de suscripciones vigentes que aún no se cobran, con su fecha.
+    const toCollect = type === "income" ? upcomingCharges : [];
+    const pendingTotal = cents(sumBy(rows.filter((r) => r.status === "Pendiente"), (r) => cash(r) ?? 0) + sumBy(toCollect, (c) => c.amount));
     const total = (list: LedgerRow[]) => sumBy(list, (r) => (type === "income" ? netOf(r) : cash(r) ?? 0));
     const tableRows: ReactNode[][] = [
       ...[...groups.entries()].map(([category, list]): ReactNode[] => [
@@ -623,6 +625,12 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         <span key="c"><strong className="font-medium">{r.concept}</strong><small className="block text-[0.75rem] text-[#7C877F]">{[r.category, r.party].filter(Boolean).join(" · ")}</small></span>,
         <Pill key="s" tone={r.status === "Pendiente" ? (r.due < today ? "late" : "warn") : undefined}>{r.status}</Pill>,
         <span key="t" className="whitespace-nowrap">{cash(r) === null ? "—" : mx(type === "income" ? netOf(r) : cash(r))}</span>,
+      ]),
+      ...toCollect.map((c, i): ReactNode[] => [
+        pretty(c.date),
+        <span key={`u${i}`}><strong className="font-medium">Renovación · {c.name}</strong><small className="block text-[0.75rem] text-[#7C877F]">Suscripción vigente · tarifa de lista, aún sin cobrar</small></span>,
+        <Pill key={`s${i}`} tone="warn">Por cobrar</Pill>,
+        <span key={`t${i}`} className="whitespace-nowrap">{mx(c.amount)}</span>,
       ]),
     ];
     return (
