@@ -565,6 +565,28 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
     );
   }
 
+  // Proyección del periodo: lo ya cobrado + renovaciones de suscripciones vigentes que aún no se cobran
+  // (a tarifa de lista) + cargos recurrentes y movimientos pendientes que caen dentro del rango.
+  const upcomingCharges = (data.upcoming ?? []).flatMap((u) => {
+    const out: { name: string; date: string; amount: number }[] = [];
+    for (let n = 0; n < 60; n++) {
+      const d = monthAdd(u.next, n);
+      if (d > to) break;
+      if (u.cancelAt && d >= u.cancelAt) break; // cancelada: no se renueva
+      if (d >= from && d >= today) out.push({ name: u.name, date: d, amount: u.plan === "plus" ? s.gestiona : s.empieza });
+    }
+    return out;
+  }).sort((a, b) => a.date.localeCompare(b.date));
+  const projRenewals = sumBy(upcomingCharges, (c) => c.amount);
+  const projPlatforms = sumBy(
+    platforms.filter((p) => p.active).flatMap((p) => platformOccurrences(p, ledger, to).filter((d) => d >= from).map(() => p)),
+    (p) => estimateMxn(p, s.fx) ?? 0,
+  );
+  const projPending = ledger.filter((r) => r.status === "Pendiente" && !r.platform && inRange(r.due));
+  const projPendingIn = sumBy(projPending.filter((r) => r.type === "income"), (r) => cash(r) ?? 0);
+  const projPendingOut = sumBy(projPending.filter((r) => r.type === "expense"), (r) => cash(r) ?? 0);
+  const projResult = cents(sel.result + projRenewals + projPendingIn - projPlatforms - projPendingOut);
+
   // Desglose del Resumen: movimientos del periodo (pagados y pendientes). Los automáticos van
   // agrupados por categoría y se despliegan cobro por cobro.
   function Breakdown(type: "income" | "expense", title: string) {
@@ -677,11 +699,23 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
             <button className={btnPrimary} onClick={() => openLedger("income")}>Registrar ingreso</button>
             <button className={btn} onClick={() => openLedger("expense")}>Registrar gasto</button>
           </div>
-          <div className="mt-4 grid gap-3 sm:grid-cols-3">
+          <div className="mt-4 grid gap-3 sm:grid-cols-2 lg:grid-cols-4">
             <Metric label="Ingresos netos" value={mx(sel.income)} note={`Del ${pretty(from)} al ${pretty(to)}`} />
             <Metric label="Gastos pagados" value={mx(sel.expense)} note="Total real en MXN" />
             <Metric emphasis label="Resultado del periodo" value={mx(sel.result)} note={`Margen de flujo ${pct(sel.income > 0 ? sel.result / sel.income : null)}`} />
+            <Metric label="Proyección de periodo" value={mx(projResult)} note={`Al ${pretty(to)}: suma ${mx(cents(projRenewals + projPendingIn))} por cobrar (${upcomingCharges.length} renovación(es)) y resta ${mx(cents(projPlatforms + projPendingOut))} por pagar`} />
           </div>
+          {upcomingCharges.length > 0 && (
+            <details className="mt-3 rounded-2xl border border-line bg-card px-5 py-3 text-[0.84rem] text-forest">
+              <summary className="cursor-pointer font-medium">Renovaciones de suscripción por cobrar en el periodo ({mx(projRenewals)})</summary>
+              <ul className="mt-2 flex flex-col gap-1">
+                {upcomingCharges.map((c, i) => (
+                  <li key={i} className="flex justify-between gap-3 border-b border-line py-1.5 last:border-0"><span>{pretty(c.date)} · {c.name}</span><span>{mx(c.amount)}</span></li>
+                ))}
+              </ul>
+              <p className="mt-2 text-[0.75rem] text-[#9AA59D]">A tarifa de lista de Configuración: no descuenta la comisión de Stripe ni cupones (fundadores, referidos, créditos). Las suscripciones canceladas no se renuevan.</p>
+            </details>
+          )}
           <div className="mt-1 grid gap-4 lg:grid-cols-[1.55fr_1fr]">
             <Panel title="Ingresos y gastos del periodo">
               <div className="mb-2 flex gap-4 text-[0.75rem] text-[#7C877F]"><span><b className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#bcd5cf]" />Ingresos netos</span><span><b className="mr-1 inline-block h-2.5 w-2.5 rounded-sm bg-[#e4d5c5]" />Gastos</span></div>

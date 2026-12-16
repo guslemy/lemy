@@ -27,6 +27,7 @@ export type FinanceData = {
   discounts: DiscountRow[];
   mrr: { base: number; plus: number };
   credits: CreditReportRow[];
+  upcoming: { name: string; plan: "base" | "plus"; next: string; cancelAt: string | null }[];
   autoNotes: string[];
 };
 
@@ -225,7 +226,7 @@ export async function loadFinance(): Promise<FinanceData> {
     db.from("finance_records").select("kind, id, data, revision"),
     subscriptionIncome(notes),
     cardCommissions(db, notes),
-    db.from("therapists").select("subscription_plan, subscription_status"),
+    db.from("therapists").select("display_name, subscription_plan, subscription_status, subscription_current_period_end, subscription_cancel_at"),
     loadCredits(db, notes),
   ]);
   if (records.error) notes.push("Falta correr la migración 0068 en Supabase (tabla de finanzas).");
@@ -251,7 +252,20 @@ export async function loadFinance(): Promise<FinanceData> {
       base: active.filter((t) => t.subscription_plan !== "plus").length,
       plus: active.filter((t) => t.subscription_plan === "plus").length,
     },
+    // Próximo cobro de cada suscripción vigente (fecha del fin del periodo actual, hora de México).
+    upcoming: active
+      .concat((therapists.data ?? []).filter((t) => t.subscription_status === "trialing"))
+      .filter((t) => t.subscription_current_period_end)
+      .map((t) => ({
+        name: (t.display_name as string | null) || "Terapeuta",
+        plan: t.subscription_plan === "plus" ? ("plus" as const) : ("base" as const),
+        next: mxDay(t.subscription_current_period_end as string),
+        cancelAt: t.subscription_cancel_at ? mxDay(t.subscription_cancel_at as string) : null,
+      })),
     credits,
     autoNotes: notes,
   };
 }
+
+const mxDay = (iso: string) =>
+  new Intl.DateTimeFormat("en-CA", { timeZone: "America/Mexico_City", year: "numeric", month: "2-digit", day: "2-digit" }).format(new Date(iso));
