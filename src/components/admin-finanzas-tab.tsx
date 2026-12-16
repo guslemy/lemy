@@ -172,7 +172,8 @@ function RecordDialog({ dialog, onClose, onSaved, onRefresh, providers = {}, pla
       payload.occurrence = payload.due;
     }
     delete payload.recurring;
-    delete payload.frequency;
+    // La periodicidad solo se descarta en gastos (ahí es de la plantilla nueva); en Plataformas sí se guarda.
+    if (kind === "ledger") delete payload.frequency;
     const res = await saveFinanceRecord(kind, (r.id as string) ?? null, payload, (r.revision as number) ?? null);
     if (!res.ok) {
       setBusy(false);
@@ -592,10 +593,13 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
     .flatMap((u) => u.charges.filter((c) => c.date >= from && c.date >= today && c.date <= to).map((c) => ({ name: u.name, date: c.date, amount: c.net, note: c.note })))
     .sort((a, b) => a.date.localeCompare(b.date));
   const projRenewals = sumBy(upcomingCharges, (c) => c.amount);
-  const projPlatforms = sumBy(
-    platforms.filter((p) => p.active).flatMap((p) => platformOccurrences(p, ledger, to).filter((d) => d >= from).map(() => p)),
-    (p) => estimateMxn(p, s.fx) ?? 0,
-  );
+  // Tipo de cambio para cargos en USD: el de Configuración o, si falta, el del último gasto en USD con total real.
+  const lastUsd = [...applied].filter((r) => r.currency === "USD" && r.real !== "" && Number(r.amount) > 0).sort((a, b) => b.paid.localeCompare(a.paid))[0];
+  const fxUse: number | "" = s.fx || (lastUsd ? Math.round((Number(lastUsd.real) / Number(lastUsd.amount)) * 1e4) / 1e4 : "");
+  // Cargos recurrentes por pagar dentro del periodo (incluye los vencidos sin confirmar).
+  const recurringDue = platforms.filter((p) => p.active).flatMap((p) => platformOccurrences(p, ledger, to).filter((d) => d >= from).map((d) => ({ p, d })));
+  const recurringNoFx = recurringDue.filter(({ p }) => estimateMxn(p, fxUse) === null).length;
+  const projPlatforms = sumBy(recurringDue, ({ p }) => estimateMxn(p, fxUse) ?? 0);
   const projPending = ledger.filter((r) => r.status === "Pendiente" && !r.platform && inRange(r.due));
   const projPendingIn = sumBy(projPending.filter((r) => r.type === "income"), (r) => cash(r) ?? 0);
   const projPendingOut = sumBy(projPending.filter((r) => r.type === "expense"), (r) => cash(r) ?? 0);
@@ -611,7 +615,10 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
     const paidTotal = sumBy(rows.filter((r) => r.status === "Aplicado"), (r) => (type === "income" ? netOf(r) : cash(r) ?? 0));
     // Ingresos: también las renovaciones de suscripciones vigentes que aún no se cobran, con su fecha.
     const toCollect = type === "income" ? upcomingCharges : [];
-    const pendingTotal = cents(sumBy(rows.filter((r) => r.status === "Pendiente"), (r) => cash(r) ?? 0) + sumBy(toCollect, (c) => c.amount));
+    const toPay = type === "expense" ? recurringDue : [];
+    const pendingTotal = cents(
+      sumBy(rows.filter((r) => r.status === "Pendiente"), (r) => cash(r) ?? 0) + sumBy(toCollect, (c) => c.amount) + sumBy(toPay, ({ p }) => estimateMxn(p, fxUse) ?? 0),
+    );
     const total = (list: LedgerRow[]) => sumBy(list, (r) => (type === "income" ? netOf(r) : cash(r) ?? 0));
     const tableRows: ReactNode[][] = [
       ...[...groups.entries()].map(([category, list]): ReactNode[] => [
@@ -632,6 +639,12 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         <span key="c"><strong className="font-medium">{r.concept}</strong><small className="block text-[0.75rem] text-[#7C877F]">{[r.category, r.party].filter(Boolean).join(" · ")}</small></span>,
         <Pill key="s" tone={r.status === "Pendiente" ? (r.due < today ? "late" : "warn") : undefined}>{r.status}</Pill>,
         <span key="t" className="whitespace-nowrap">{cash(r) === null ? "—" : mx(type === "income" ? netOf(r) : cash(r))}</span>,
+      ]),
+      ...toPay.map(({ p, d }, i): ReactNode[] => [
+        pretty(d),
+        <span key={`p${i}`}><strong className="font-medium">{p.name}</strong><small className="block text-[0.75rem] text-[#7C877F]">Recurrente · {p.frequency} · {mx(p.amount)} {p.currency}{p.currency === "USD" && fxUse ? ` × ${fxUse}` : ""}</small></span>,
+        <Pill key={`ps${i}`} tone={d < today ? "late" : "warn"}>{d < today ? "Por confirmar" : "Por pagar"}</Pill>,
+        <span key={`pt${i}`} className="whitespace-nowrap">{estimateMxn(p, fxUse) === null ? "Falta tipo de cambio" : mx(estimateMxn(p, fxUse))}</span>,
       ]),
       ...toCollect.map((c, i): ReactNode[] => [
         pretty(c.date),
@@ -728,7 +741,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
             <Metric label="Ingresos netos" value={mx(sel.income)} note={`Del ${pretty(from)} al ${pretty(to)}`} />
             <Metric label="Gastos pagados" value={mx(sel.expense)} note="Total real en MXN" />
             <Metric emphasis label="Resultado del periodo" value={mx(sel.result)} note={`Margen de flujo ${pct(sel.income > 0 ? sel.result / sel.income : null)}`} />
-            <Metric label="Proyección de periodo" value={mx(projResult)} note={`Al ${pretty(to)}: suma ${mx(cents(projRenewals + projPendingIn))} por cobrar (${upcomingCharges.length} renovación(es)) y resta ${mx(cents(projPlatforms + projPendingOut))} por pagar`} />
+            <Metric label="Proyección de periodo" value={mx(projResult)} note={`Al ${pretty(to)}: suma ${mx(cents(projRenewals + projPendingIn))} por cobrar (${upcomingCharges.length} renovación(es)) y resta ${mx(cents(projPlatforms + projPendingOut))} por pagar${recurringNoFx ? ` (${recurringNoFx} cargo(s) en USD sin tipo de cambio no se cuentan)` : ""}`} />
           </div>
           {upcomingCharges.length > 0 && (
             <details className="mt-3 rounded-2xl border border-line bg-card px-5 py-3 text-[0.84rem] text-forest">
@@ -854,7 +867,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
               const due = nextPlatform(p, ledger);
               return [
                 <span key="n"><strong className="font-medium">{p.name}</strong><small className="block text-[0.75rem] text-[#7C877F]">{p.category}</small></span>,
-                p.frequency, `${mx(p.amount)} ${p.currency}`, mx(estimateMxn(p, s.fx)),
+                p.frequency, `${mx(p.amount)} ${p.currency}`, mx(estimateMxn(p, fxUse)),
                 p.active ? <span key="d">{pretty(due)} {due < today && <Pill tone="late">Vencido</Pill>}</span> : <Pill>Inactiva</Pill>,
                 <span key="a" className="flex gap-2">{p.active && <button className={btnPrimary} onClick={() => payPlatform(p)}>Registrar cargo</button>}<button className={btn} onClick={() => setDialog({ kind: "platforms", record: { ...p } })}>Editar</button></span>,
               ];
@@ -874,7 +887,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
             const keys: string[] = [];
             for (let k = curMonth; k <= monthOf(until); k = monthOf(monthAdd(`${k}-01`, 1))) keys.push(k);
             const occ = platforms.filter((p) => p.active).flatMap((p) => platformOccurrences(p, ledger, until).map((d) => ({ p, d })));
-            const missingFx = occ.filter(({ p }) => estimateMxn(p, s.fx) === null).length;
+            const missingFx = occ.filter(({ p }) => estimateMxn(p, fxUse) === null).length;
             // Lo vencido y aún sin confirmar se cuenta en el mes en curso.
             const bucket = (d: string) => (monthOf(d) < curMonth ? curMonth : monthOf(d));
             const pending = ledger.filter((r) => r.status === "Pendiente" && !r.platform && r.due <= until);
@@ -886,7 +899,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
                 (c) => c.net,
               );
               const pIn = sumBy(pending.filter((r) => r.type === "income" && bucket(r.due) === k), (r) => cash(r) ?? 0);
-              const recurringOut = sumBy(occ.filter(({ d }) => bucket(d) === k), ({ p }) => estimateMxn(p, s.fx) ?? 0);
+              const recurringOut = sumBy(occ.filter(({ d }) => bucket(d) === k), ({ p }) => estimateMxn(p, fxUse) ?? 0);
               const pOut = sumBy(pending.filter((r) => r.type === "expense" && bucket(r.due) === k), (r) => cash(r) ?? 0);
               const income = cents(recurringIncome + pIn);
               const expense = cents(recurringOut + pOut);
@@ -963,7 +976,7 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
         </div>
       )}
 
-      <ChargeConfirm items={confirmItems} fx={s.fx} onDone={refresh} />
+      <ChargeConfirm items={confirmItems} fx={fxUse} onDone={refresh} />
       {dialog && <RecordDialog providers={providers} platforms={platforms} nextCharge={(p) => nextPlatform(p, ledger)} dialog={dialog} onClose={() => setDialog(null)} onSaved={saved} onRefresh={refresh} />}
     </div>
   );
