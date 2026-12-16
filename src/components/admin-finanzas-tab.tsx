@@ -398,6 +398,13 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
   // Periodo libre (fecha inicial y final). Por defecto, el mes en curso.
   const [range, setRange] = useState({ from: `${today.slice(0, 7)}-01`, to: dayAdd(monthAdd(`${today.slice(0, 7)}-01`, 1), -1) });
   const toRef = useRef<HTMLInputElement>(null);
+  const openToNext = useRef(false);
+  // Al terminar con la fecha inicial (Enter o salir del campo) se abre el calendario de la final.
+  const goToEnd = () => {
+    if (!openToNext.current) return;
+    openToNext.current = false;
+    setTimeout(() => { toRef.current?.focus(); try { toRef.current?.showPicker?.(); } catch { /* el navegador no lo permite */ } }, 50);
+  };
   const { from, to } = range;
   const month = to.slice(0, 7); // mes de referencia (presupuestos nuevos, estimado mensual)
   const [dialog, setDialog] = useState<Dialog>(null);
@@ -679,12 +686,15 @@ export function AdminFinanzasTab({ data }: { data: FinanceData }) {
           <label className="flex items-center gap-2">Del
             <input type="date" value={from} min="2000-01-01" max="2099-12-31" className="rounded-lg border border-line bg-white px-2 py-1.5"
               onChange={(e) => {
+                // El navegador también avisa de un "cambio" al usar las flechas de mes, así que aquí
+                // solo se guarda la fecha; abrir el calendario de la final cerraría el de la inicial.
                 const v = e.target.value;
                 if (!v) return;
                 setRange({ from: v, to: to < v ? v : to });
-                // Al elegir la fecha inicial se abre el calendario de la final.
-                setTimeout(() => { toRef.current?.focus(); try { toRef.current?.showPicker?.(); } catch { /* el navegador no lo permite */ } }, 50);
-              }} />
+                openToNext.current = true;
+              }}
+              onKeyDown={(e) => { if (e.key === "Enter") goToEnd(); }}
+              onBlur={goToEnd} />
           </label>
           <label className="flex items-center gap-2">al
             <input ref={toRef} type="date" value={to} min={from} max="2099-12-31" className="rounded-lg border border-line bg-white px-2 py-1.5"
