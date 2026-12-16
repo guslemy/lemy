@@ -110,7 +110,20 @@ export function nextPlatform(p: PlatformRow, ledger: LedgerRow[]): string {
   return occurrence;
 }
 
-export const estimateMxn = (p: PlatformRow, fx: number | "") =>
+// Cargos futuros de una plataforma recurrente hasta una fecha (solo cálculo; no se guardan registros).
+export function platformOccurrences(p: PlatformRow, ledger: LedgerRow[], until: string): string[] {
+  const step = { Mensual: 1, Trimestral: 3, Semestral: 6, Anual: 12 }[p.frequency];
+  const first = nextPlatform(p, ledger);
+  const out: string[] = [];
+  for (let n = 0; n < 600; n++) {
+    const d = monthAdd(first, n * step);
+    if (d > until) break;
+    out.push(d);
+  }
+  return out;
+}
+
+export const estimateMxn =(p: PlatformRow, fx: number | "") =>
   p.currency === "USD" ? (fx ? cents(p.amount * Number(fx)) : null) : p.amount;
 
 export const sumBy = <T,>(rows: T[], fn: (r: T) => number) => cents(rows.reduce((t, r) => t + fn(r), 0));

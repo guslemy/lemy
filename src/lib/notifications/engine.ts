@@ -883,7 +883,7 @@ export async function runNotificationSweep(): Promise<{
   // 5 y 6. Recordatorio de sesión para el paciente: 1 día y 1 hora antes.
   const { data: appointments } = await supabase
     .from("appointments")
-    .select("id, scheduled_at, meeting_link, patient_id, therapist_id")
+    .select("id, scheduled_at, meeting_link, patient_id, therapist_id, created_at, cash_confirmed_at")
     .eq("status", "confirmed")
     .gte("scheduled_at", new Date(now - HOUR_MS).toISOString())
     .lte("scheduled_at", new Date(now + 2 * DAY_MS).toISOString());
@@ -922,6 +922,16 @@ export async function runNotificationSweep(): Promise<{
         const target = scheduledAt - offsetMs;
         const tolerance = offsetMs === HOUR_MS ? 2 * HOUR_MS : DAY_MS;
         if (!isDue(target, tolerance, now)) continue;
+
+        // Recordatorio de "mañana": si la cita se agendó (o se confirmó, en efectivo) con menos de
+        // 24 h de anticipación, ya recibió la confirmación y el recordatorio sería redundante.
+        if (type === "appointment_1d") {
+          const bookedAt = Math.max(
+            Date.parse(a.created_at as string) || 0,
+            Date.parse((a.cash_confirmed_at as string | null) ?? "") || 0,
+          );
+          if (bookedAt && scheduledAt - bookedAt < DAY_MS) continue;
+        }
 
         const { subject, html } = appointmentReminder({
           name: patient?.full_name ?? "paciente",
