@@ -26,7 +26,7 @@ export function ResetPasswordForm() {
       return;
     }
     setStatus("loading");
-    const { error } = await supabase.auth.updateUser({ password });
+    const { error } = await supabase.auth.updateUser({ password, data: { password_set: true } });
     if (error) {
       setErrorMsg(
         error.message.includes("different from the old password")

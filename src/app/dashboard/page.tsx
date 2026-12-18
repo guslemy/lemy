@@ -19,6 +19,7 @@ import { NotificationsToggles } from "@/components/notifications-toggle";
 import { InstallAppButton } from "@/components/install-app-button";
 import { ProfileHiddenDialog } from "@/components/profile-hidden-dialog";
 import { PaymentGraceDialog } from "@/components/payment-grace-dialog";
+import { PasswordNudge } from "@/components/password-nudge";
 import { graceDaysLeft } from "@/lib/subscription-grace";
 import { becomeTherapist } from "./actions";
 import { getOnboardingState } from "@/lib/onboarding";
@@ -241,9 +242,14 @@ export default async function DashboardPage({
       : sp.tab || "citas";
   const hasFlash = Object.keys(sp).some((k) => k !== "tab" && Boolean(sp[k]));
 
+  // Paciente que llegó por una invitación (cuenta importada) y todavía no define contraseña.
+  const needsPassword = !isTherapist && Boolean(importedRow?.is_imported) && !user.user_metadata?.password_set;
+
   return (
     <>
       <SiteHeader />
+
+      {needsPassword && <PasswordNudge />}
 
       {pagoAtrasado ? (
         <PaymentGraceDialog daysLeft={diasDeGracia} />
