@@ -26,6 +26,11 @@ export async function GET(request: NextRequest) {
         ? await supabase.auth.verifyOtp({ type, token_hash })
         : await supabase.auth.exchangeCodeForSession(code as string);
 
+    if (error) {
+      // Diagnóstico: por qué falló el link (token usado/vencido, tipo distinto, etc.).
+      console.error(`[auth/confirm] falló (${type ?? "code"}):`, error.code ?? error.status, error.message);
+    }
+
     if (!error && data.user) {
       await ensureProfile(supabase, data.user);
 
