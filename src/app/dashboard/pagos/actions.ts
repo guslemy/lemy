@@ -5,6 +5,7 @@ import { redirect } from "next/navigation";
 import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { getStripe } from "@/lib/stripe";
+import { ensureLemyBranding } from "@/lib/stripe-branding";
 import { hasGestionaPlan } from "@/lib/plan-features";
 
 async function requireTherapist() {
@@ -106,6 +107,7 @@ export async function connectStripeAccount(formData?: FormData) {
       metadata: { lemy_user_id: user.id },
     });
     accountId = account.id;
+    await ensureLemyBranding(stripe, accountId, therapist?.display_name);
     await supabase
       .from("therapists")
       .update({ stripe_connect_account_id: accountId })

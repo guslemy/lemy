@@ -1,6 +1,7 @@
 import { headers } from "next/headers";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getStripe, calculateApplicationFeeCents } from "@/lib/stripe";
+import { ensureLemyBranding } from "@/lib/stripe-branding";
 
 // Arranca el cobro real de una cita recién creada (status pending_payment) —
 // Direct charge: la Checkout Session se crea EN la cuenta conectada del
@@ -39,6 +40,8 @@ export async function startAppointmentCheckout(appointmentId: string): Promise<s
 
   const priceMxn = Number(appointment.price) || 0;
   const feeCents = calculateApplicationFeeCents(priceMxn);
+
+  await ensureLemyBranding(stripe, therapist.stripe_connect_account_id, therapist.display_name);
 
   const session = await stripe.checkout.sessions.create(
     {
