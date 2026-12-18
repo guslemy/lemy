@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { ensurePatientShell } from "@/lib/supabase/ensure-patient";
 import { requestAppointmentForUser } from "@/lib/appointments";
@@ -48,6 +49,13 @@ export async function requestAppointment(formData: FormData) {
         modality,
         payment_method: paymentMethod,
         ...(therapistServiceId ? { service_id: therapistServiceId } : {}),
+      });
+      // Respaldo: si la persona crea la cuenta por otro camino (p. ej. "Crear cuenta" del
+      // menú), el cuestionario de bienvenida la regresa a confirmar esta reserva.
+      (await cookies()).set("lemy_volver_a", `/reservar/continuar?${resume.toString()}`, {
+        path: "/",
+        maxAge: 6 * 3600,
+        sameSite: "lax",
       });
       redirect(`/login?next=${encodeURIComponent(`/reservar/continuar?${resume.toString()}`)}&flujo=reserva`);
     }

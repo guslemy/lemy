@@ -17,6 +17,7 @@ import { hasGestionaPlan } from "@/lib/plan-features";
 import { LEMY_POLICY_SHORT } from "@/lib/cancellation-policy";
 import { BookingCalendar, type DaySlots } from "./booking-calendar";
 import { requestAppointment } from "./actions";
+import { RememberTherapist } from "@/components/remember-therapist";
 
 // Perfil público de un terapeuta, en la raíz del dominio (lemy.mx/[slug])
 // para que sea un link corto y "de bio" — tipo linktr.ee/usuario — en vez
@@ -227,10 +228,12 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
 
   // Ciudad del paciente (si inició sesión) para avisar al reservar presencial en otra ciudad.
   let patientCity: string | null = null;
+  let viewerLoggedOut = false;
   {
     const {
       data: { user: viewer },
     } = await supabase.auth.getUser();
+    viewerLoggedOut = !viewer;
     if (viewer) {
       const { data: me } = await supabase.from("profiles").select("city").eq("id", viewer.id).maybeSingle();
       patientCity = (me?.city as string | null) ?? null;
@@ -373,6 +376,7 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
         dangerouslySetInnerHTML={{ __html: JSON.stringify(personJsonLd) }}
       />
       <SiteHeader />
+      {viewerLoggedOut && <RememberTherapist slug={slug} />}
 
       <main>
         <section className="px-6 pt-8 pb-16 sm:px-8 sm:pt-10 md:pb-20">

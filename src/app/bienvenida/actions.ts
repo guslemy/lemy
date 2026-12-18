@@ -2,6 +2,7 @@
 
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
+import { cookies } from "next/headers";
 import { createClient } from "@/lib/supabase/server";
 import { cleanCityInput, ESTADOS, CIUDADES_POR_ESTADO } from "@/lib/ciudades";
 import { getOnboardingState, SKIPPABLE_STEPS, type TherapistStepKey } from "@/lib/onboarding";
@@ -61,7 +62,17 @@ export async function saveOrigin(formData: FormData) {
     revalidatePath("/dashboard");
     // Si venía de una reserva a medias, regresa a confirmarla (solo rutas internas).
     const next = String(formData.get("next") || "");
-    redirect(next.startsWith("/reservar/continuar") ? next : "/dashboard");
+    if (next.startsWith("/reservar/continuar")) redirect(next);
+    // Si creó la cuenta por otro camino (p. ej. "Crear cuenta" del menú estando en el
+    // perfil de un terapeuta), se le regresa ahí: la reserva a medias o el perfil que veía.
+    const jar = await cookies();
+    const back = decodeURIComponent(jar.get("lemy_volver_a")?.value ?? "");
+    if (back) {
+      jar.delete("lemy_volver_a");
+      if (back.startsWith("/reservar/continuar")) redirect(back);
+      if (/^\/[a-z0-9-]+$/i.test(back)) redirect(`${back}#agenda`);
+    }
+    redirect("/dashboard");
   }
   redirect("/bienvenida");
 }
