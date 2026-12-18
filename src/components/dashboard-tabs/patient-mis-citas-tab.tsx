@@ -272,7 +272,9 @@ export async function PatientMisCitasTab({
                       </button>
                     </form>
                   </div>
-                ) : (
+                ) : !["completed", "cancelled", "no_show", "no_show_patient", "no_show_therapist"].includes(a.status) &&
+                  // eslint-disable-next-line react-hooks/purity
+                  new Date(a.scheduled_at).getTime() > Date.now() ? (
                   <form action={cancelAppointmentPatient} className="flex items-center gap-2">
                     <input type="hidden" name="appointment_id" value={a.id} />
                     <input
@@ -288,7 +290,7 @@ export async function PatientMisCitasTab({
                       Cancelar
                     </button>
                   </form>
-                )}
+                ) : null}
               </div>
             );
           })}

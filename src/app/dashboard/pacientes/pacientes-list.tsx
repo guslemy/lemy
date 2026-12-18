@@ -39,11 +39,36 @@ export function PatientsList({
   patients,
   inviteCandidates,
   alreadyInvited,
+  therapistSlug = null,
+  therapistName = "",
+  tutorialUrl = null,
 }: {
   patients: PatientListItem[];
   inviteCandidates: InviteCandidate[];
   alreadyInvited: number;
+  therapistSlug?: string | null;
+  therapistName?: string;
+  tutorialUrl?: string | null;
 }) {
+  const [waName, setWaName] = useState("");
+  const [waPhone, setWaPhone] = useState("");
+  const [waMsg, setWaMsg] = useState<string | null>(null);
+
+  // Abre WhatsApp con el mensaje listo (nada se guarda en Lemy). Lleva el enlace del terapeuta
+  // y, si ya existe, el video tutorial. Teléfonos de 10 dígitos se toman como México (+52).
+  function onWhatsAppInvite() {
+    setWaMsg(null);
+    if (!therapistSlug) return setWaMsg("Primero completa tu perfil para tener tu enlace público.");
+    const digits = waPhone.replace(/\D/g, "");
+    const full = digits.length === 10 ? `52${digits}` : digits.length === 12 && digits.startsWith("52") ? digits : "";
+    if (!full) return setWaMsg("Escribe el teléfono a 10 dígitos (por ejemplo 5512345678).");
+    const first = waName.trim().split(" ")[0];
+    const text =
+      `Hola${first ? ` ${first}` : ""}, soy ${therapistName || "tu terapeuta"}. Ya puedes agendar tu consulta conmigo en Lemy: ` +
+      `https://lemy.mx/${therapistSlug}` +
+      (tutorialUrl ? `\n\nAquí un video corto que te explica cómo hacerlo: ${tutorialUrl}` : "");
+    window.open(`https://wa.me/${full}?text=${encodeURIComponent(text)}`, "_blank", "noopener");
+  }
   const [query, setQuery] = useState("");
   const [showInvite, setShowInvite] = useState(false);
   const [sel, setSel] = useState<Set<string>>(new Set());
@@ -184,6 +209,19 @@ export function PatientsList({
               {manualMsg.text}
             </p>
           )}
+
+          <h2 className="mt-6 border-t border-line pt-5 font-display text-[1.1rem] text-forest">Invitar a un paciente por WhatsApp</h2>
+          <p className="mt-1.5 text-[0.85rem] text-[#3E4B44]">
+            Se abre WhatsApp con un mensaje listo que lleva tu enlace para agendar contigo{tutorialUrl ? " y el video tutorial" : ""}. Tú solo das enviar.
+          </p>
+          <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
+            <input value={waName} onChange={(e) => setWaName(e.target.value)} placeholder="Nombre del paciente (opcional)" className="input-lemy" />
+            <input type="tel" value={waPhone} onChange={(e) => setWaPhone(e.target.value)} placeholder="WhatsApp a 10 dígitos" className="input-lemy" />
+            <Button type="button" variant="primary" disabled={!waPhone.trim()} onClick={onWhatsAppInvite}>
+              Abrir WhatsApp
+            </Button>
+          </div>
+          {waMsg && <p className="mt-3 rounded-xl bg-rose/10 px-3 py-2 text-[0.85rem] text-rose-deep">{waMsg}</p>}
 
           <h2 className="mt-6 border-t border-line pt-5 font-display text-[1.1rem] text-forest">
             Invitar a mis pacientes importados

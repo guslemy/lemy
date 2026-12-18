@@ -76,7 +76,7 @@ export async function processPatientInvitations(supabase: SupabaseClient): Promi
       }
       const { data: therapist } = await supabase
         .from("therapists")
-        .select("display_name")
+        .select("display_name, slug")
         .eq("id", inv.therapist_id)
         .maybeSingle();
 
@@ -84,6 +84,8 @@ export async function processPatientInvitations(supabase: SupabaseClient): Promi
         patientName: (prof.full_name as string | null) ?? "",
         therapistName: (therapist?.display_name as string | null) ?? "Tu terapeuta",
         activationUrl: `${site}/invitacion/${inv.token}`,
+        therapistUrl: therapist?.slug ? `${site}/${therapist.slug}` : null,
+        tutorialUrl: process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null,
       });
 
       await getResendClient().emails.send({

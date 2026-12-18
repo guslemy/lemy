@@ -14,7 +14,7 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const supabase = createServiceClient();
   const { data: inv } = await supabase
     .from("patient_invitations")
-    .select("id, email, status, patient_id")
+    .select("id, email, status, patient_id, therapist_id")
     .eq("token", token)
     .maybeSingle();
   if (!inv || (inv.status !== "sent" && inv.status !== "pending")) {
@@ -28,7 +28,14 @@ export async function GET(request: NextRequest, { params }: { params: Promise<{ 
   const hashed = data?.properties?.hashed_token;
   if (error || !hashed) return NextResponse.redirect(`${origin}/auth/error`);
 
+  // Destino: el perfil de quien los invitó, con la agenda a la vista. Ya entran con sesión (el enlace
+  // los autentica), y el onboarding y la contraseña se piden al reservar, no antes. Si el terapeuta ya
+  // no tiene perfil público, se cae al flujo anterior (definir contraseña).
+  const { data: th } = await supabase.from("therapists").select("slug").eq("id", inv.therapist_id).maybeSingle();
+  const slug = th?.slug as string | null | undefined;
+  const next = slug && /^[a-z0-9-]+$/i.test(slug) ? `/${slug}?invitado=1#agenda` : "/restablecer-contrasena";
+
   return NextResponse.redirect(
-    `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=recovery&next=${encodeURIComponent("/restablecer-contrasena")}`
+    `${origin}/auth/confirm?token_hash=${encodeURIComponent(hashed)}&type=recovery&next=${encodeURIComponent(next)}`
   );
 }

@@ -331,8 +331,11 @@ async function upcomingRenewals(
             if (laterDiscounted) later = c?.percent ? cents(listPrice * (1 - c.percent / 100)) : cents(Math.max(0, total));
           }
         } catch (e) {
+          const msg = e instanceof Error ? e.message : String(e);
+          // Stripe no tiene próxima factura (suscripción ya terminada o por terminar): no hay renovación que proyectar.
+          if (/no upcoming invoices/i.test(msg)) return { name, charges: [] };
           failed++;
-          console.error("[finanzas] preview de factura:", e instanceof Error ? e.message : e);
+          console.error("[finanzas] preview de factura:", msg);
         }
       }
       const charges: { date: string; gross: number; net: number; note: string }[] = [];

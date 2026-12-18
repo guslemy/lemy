@@ -42,6 +42,13 @@ export default async function MisPacientesPage() {
     .maybeSingle();
   if (profile?.role !== "therapist") redirect("/dashboard");
 
+  // Enlace público del terapeuta, para el mensaje de invitación por WhatsApp.
+  const { data: myTherapist } = await supabase
+    .from("therapists")
+    .select("slug, display_name")
+    .eq("id", user.id)
+    .maybeSingle();
+
   const { data: rawAppointments } = await supabase
     .from("appointments")
     .select("patient_id")
@@ -183,6 +190,9 @@ export default async function MisPacientesPage() {
               patients={listItems}
               inviteCandidates={inviteCandidates}
               alreadyInvited={invitedIds.size}
+              therapistSlug={(myTherapist?.slug as string | null) ?? null}
+              therapistName={(myTherapist?.display_name as string | null) ?? ""}
+              tutorialUrl={process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null}
             />
           )}
         </div>

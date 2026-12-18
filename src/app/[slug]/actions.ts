@@ -91,6 +91,15 @@ export async function requestAppointment(formData: FormData) {
 
   await ensurePatientShell(supabase, user.id);
 
+  // Paciente importado que llegó por una invitación directo al perfil: al reservar ya
+  // reclamó su cuenta (el terapeuta deja de poder editarle los datos).
+  await supabase
+    .from("profiles")
+    .update({ imported_claimed_at: new Date().toISOString() })
+    .eq("id", user.id)
+    .eq("is_imported", true)
+    .is("imported_claimed_at", null);
+
   const result = await requestAppointmentForUser(
     supabase,
     user.id,
