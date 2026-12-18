@@ -3,9 +3,12 @@ import type Stripe from "stripe";
 // Branding de Lemy en la página de pago de Stripe. Los cobros son Direct charges
 // en la cuenta Express del terapeuta, así que Checkout usa el branding de ESA
 // cuenta (no el de la plataforma). Si está vacío, Stripe muestra el texto del
-// estado de cuenta (p. ej. "Gema Gabri"). Aquí se le pone logo, color y nombre.
+// estado de cuenta (p. ej. "Gema Gabri"). Aquí se le pone logo, ícono, color y nombre.
 // Idempotente y nunca lanza: si falla, el pago sigue funcionando sin branding.
-const LOGO_PATH = "/brand/stripe-logo.png";
+// Para cambiar el logo: reemplaza los PNG de /public/brand y sube BRANDING_VERSION.
+const BRANDING_VERSION = "v2";
+const LOGO_PATH = "/brand/stripe-logo.png"; // horizontal, crema con transparencia (sale sobre el verde)
+const ICON_PATH = "/brand/stripe-icon.png"; // isotipo cuadrado sobre verde
 const PRIMARY = "#172620";
 const SECONDARY = "#A38373";
 
@@ -15,38 +18,27 @@ export async function ensureLemyBranding(stripe: Stripe, accountId: string, ther
   if (done.has(accountId)) return;
   try {
     const account = await stripe.accounts.retrieve(accountId);
-    const b = account.settings?.branding;
-    if (b?.logo && b?.icon && account.business_profile?.name) {
+    if (account.metadata?.lemy_branding === BRANDING_VERSION) {
       done.add(accountId);
       return;
     }
 
-    // Stripe exige un archivo distinto por propósito: business_logo e business_icon.
-    let logoId: string | null = null;
-    let iconId: string | null = null;
-    if (!b?.logo || !b?.icon) {
-      const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx";
-      const res = await fetch(`${base}${LOGO_PATH}`);
-      if (!res.ok) throw new Error(`No se pudo leer el logo (${res.status})`);
+    const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx";
+    const upload = async (path: string, purpose: "business_logo" | "business_icon") => {
+      const res = await fetch(`${base}${path}`);
+      if (!res.ok) throw new Error(`No se pudo leer ${path} (${res.status})`);
       const data = Buffer.from(await res.arrayBuffer());
-      const upload = (purpose: "business_logo" | "business_icon") =>
-        stripe.files.create({
-          purpose,
-          file: { data, name: `lemy-${purpose}.png`, type: "application/octet-stream" },
-        });
-      if (!b?.logo) logoId = (await upload("business_logo")).id;
-      if (!b?.icon) iconId = (await upload("business_icon")).id;
-    }
+      const file = await stripe.files.create({
+        purpose,
+        file: { data, name: `lemy-${purpose}.png`, type: "application/octet-stream" },
+      });
+      return file.id;
+    };
+    const logo = await upload(LOGO_PATH, "business_logo");
+    const icon = await upload(ICON_PATH, "business_icon");
 
     await stripe.accounts.update(accountId, {
-      settings: {
-        branding: {
-          ...(logoId ? { logo: logoId } : {}),
-          ...(iconId ? { icon: iconId } : {}),
-          primary_color: PRIMARY,
-          secondary_color: SECONDARY,
-        },
-      },
+      settings: { branding: { logo, icon, primary_color: PRIMARY, secondary_color: SECONDARY } },
     });
 
     // Nombre comercial: por separado, porque en cuentas Express puede estar restringido.
@@ -59,6 +51,8 @@ export async function ensureLemyBranding(stripe: Stripe, accountId: string, ther
         console.error("[branding] no se pudo fijar el nombre comercial:", err instanceof Error ? err.message : err);
       }
     }
+
+    await stripe.accounts.update(accountId, { metadata: { ...account.metadata, lemy_branding: BRANDING_VERSION } });
     done.add(accountId);
   } catch (err) {
     console.error("[branding] no se pudo aplicar el branding de Lemy:", err instanceof Error ? err.message : err);
