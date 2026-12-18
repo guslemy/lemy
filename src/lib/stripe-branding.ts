@@ -21,23 +21,28 @@ export async function ensureLemyBranding(stripe: Stripe, accountId: string, ther
       return;
     }
 
-    let fileId: string | null = null;
+    // Stripe exige un archivo distinto por propósito: business_logo e business_icon.
+    let logoId: string | null = null;
+    let iconId: string | null = null;
     if (!b?.logo || !b?.icon) {
       const base = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx";
       const res = await fetch(`${base}${LOGO_PATH}`);
       if (!res.ok) throw new Error(`No se pudo leer el logo (${res.status})`);
       const data = Buffer.from(await res.arrayBuffer());
-      const file = await stripe.files.create({
-        purpose: "business_logo",
-        file: { data, name: "lemy-logo.png", type: "application/octet-stream" },
-      });
-      fileId = file.id;
+      const upload = (purpose: "business_logo" | "business_icon") =>
+        stripe.files.create({
+          purpose,
+          file: { data, name: `lemy-${purpose}.png`, type: "application/octet-stream" },
+        });
+      if (!b?.logo) logoId = (await upload("business_logo")).id;
+      if (!b?.icon) iconId = (await upload("business_icon")).id;
     }
 
     await stripe.accounts.update(accountId, {
       settings: {
         branding: {
-          ...(fileId ? { logo: fileId, icon: fileId } : {}),
+          ...(logoId ? { logo: logoId } : {}),
+          ...(iconId ? { icon: iconId } : {}),
           primary_color: PRIMARY,
           secondary_color: SECONDARY,
         },
