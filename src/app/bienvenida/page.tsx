@@ -9,6 +9,7 @@ import { getOnboardingState, type TherapistStepKey } from "@/lib/onboarding";
 import { syncGoogleConnectedFlag } from "@/lib/activate-therapist";
 import { becomeTherapist } from "@/app/dashboard/actions";
 import { switchBackToPatient } from "@/app/dashboard/volver-a-paciente";
+import { SwitchToPatient } from "@/components/switch-to-patient";
 import {
   saveOrigin,
   saveBasicProfile,
@@ -713,7 +714,7 @@ export default async function BienvenidaPage({
           {error && (
             <p className="mt-5 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.88rem] text-rose-deep">
               {error === "no_cambio"
-                ? "Tu perfil de terapeuta ya tiene avance, así que no lo cambiamos a paciente para no borrar lo que ya llenaste. Sigue con tu perfil; si de verdad quieres cambiarte, escríbenos a hola@lemy.mx."
+                ? "No pudimos cambiarte a paciente porque tu perfil de terapeuta ya tiene algo activo (suscripción, perfil publicado, cobros, citas o pacientes). Si necesitas cambiarlo, escríbenos a hola@lemy.mx."
                 : error === "ciudad"
                 ? "Elige tu estado y tu ciudad para continuar."
                 : error === "horario"
@@ -734,13 +735,7 @@ export default async function BienvenidaPage({
           <div className="text-left">{body}</div>
           {/* Salida sin fricción: quien se activó como terapeuta sin querer (y aún no construye
               nada) vuelve a paciente con un clic; si ya hizo algo, no se borra nada. */}
-          {state.role === "therapist" && (
-            <form action={switchBackToPatient} className="mt-6">
-              <button type="submit" className="cursor-pointer text-[0.82rem] text-[#7C877F] underline underline-offset-2 hover:text-forest">
-                ¿Buscas terapia, no ofrecerla? Cambiar a paciente
-              </button>
-            </form>
-          )}
+          {state.role === "therapist" && <SwitchToPatient action={switchBackToPatient} />}
         </div>
       </main>
       <SiteFooter />

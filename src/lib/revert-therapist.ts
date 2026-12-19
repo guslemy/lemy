@@ -9,7 +9,15 @@ import { createServiceClient } from "@/lib/supabase/service";
 // Efecto: se borra su fila en `therapists` (y lo que cuelga de ella) y su rol vuelve a
 // "patient". Sus citas como paciente no se tocan. Libera además su lugar de "fundador".
 
-export async function revertEmptyTherapistToPatient(userId: string): Promise<{ ok: boolean; message: string }> {
+// `force` (autoservicio desde el asistente, con confirmación explícita de la persona): además de
+// lo anterior, se permite borrar lo que ya llenó del perfil (datos, documentos, horarios, servicios).
+// Aun con force NO procede si hay algo con efectos reales: suscripción, cobros con tarjeta, perfil
+// publicado, citas, pacientes o terapeutas referidos.
+export async function revertEmptyTherapistToPatient(
+  userId: string,
+  opts: { force?: boolean } = {}
+): Promise<{ ok: boolean; message: string }> {
+  const force = Boolean(opts.force);
   const db = createServiceClient();
   const { data: profile } = await db.from("profiles").select("role").eq("id", userId).maybeSingle();
   if (!profile) return { ok: false, message: "No encontré la cuenta." };
@@ -36,18 +44,21 @@ export async function revertEmptyTherapistToPatient(userId: string): Promise<{ o
   ]);
 
   const has: string[] = [];
-  if (t?.bio || t?.photo_url || t?.tagline || t?.profession || t?.professional_license_number) has.push("datos de perfil");
+  if (!force && (t?.bio || t?.photo_url || t?.tagline || t?.profession || t?.professional_license_number)) has.push("datos de perfil");
   if (t?.is_published) has.push("perfil publicado");
-  if (t?.verification_status && t.verification_status !== "pending") has.push("verificación");
+  if (!force && t?.verification_status && t.verification_status !== "pending") has.push("verificación");
   if (t?.stripe_billing_subscription_id) has.push("suscripción");
   if (t?.stripe_connect_account_id) has.push("cobros con tarjeta");
   if (appts) has.push("citas como terapeuta");
-  if (slots) has.push("disponibilidad");
-  if (services) has.push("servicios");
-  if (docs) has.push("documentos");
+  if (!force && slots) has.push("disponibilidad");
+  if (!force && services) has.push("servicios");
+  if (!force && docs) has.push("documentos");
   if (patients) has.push("pacientes");
   if (referred) has.push("terapeutas referidos");
   if (has.length) return { ok: false, message: `No se convirtió: ya tiene ${has.join(", ")}.` };
+
+  // Quita el permiso de Google Calendar (y su secreto) para que no quede un token huérfano.
+  await db.rpc("delete_google_refresh_token", { p_user_id: userId });
 
   if (t) {
     const { error } = await db.from("therapists").delete().eq("id", userId);

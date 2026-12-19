@@ -293,7 +293,7 @@ export function PatientsList({
       )}
 
       {filtered.length === 0 ? (
-        <p className="mt-6 text-[0.95rem] text-[#3E4B44]">No encontramos pacientes con esa búsqueda.</p>
+        query.trim() ? <p className="mt-6 text-[0.95rem] text-[#3E4B44]">No encontramos pacientes con esa búsqueda.</p> : null
       ) : (
         <div className="mt-6 grid grid-cols-1 gap-4 sm:grid-cols-2">
           {filtered.map((p, i) => (

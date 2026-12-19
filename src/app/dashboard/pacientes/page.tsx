@@ -180,21 +180,23 @@ export default async function MisPacientesPage() {
             )}
           </div>
 
-          {patients.length === 0 ? (
+          {patients.length === 0 && (
             <p className="mt-3.5 max-w-[440px] text-[0.95rem] text-[#3E4B44]">
               En cuanto alguien agende una consulta contigo, va a aparecer aquí con su ficha e
-              historial de sesiones. También puedes traer a tus pacientes de otra agenda.
+              historial de sesiones. También puedes invitar a quien quieras a agendar contigo, o traer a tus
+              pacientes de otra agenda.
             </p>
-          ) : (
-            <PatientsList
-              patients={listItems}
-              inviteCandidates={inviteCandidates}
-              alreadyInvited={invitedIds.size}
-              therapistSlug={(myTherapist?.slug as string | null) ?? null}
-              therapistName={(myTherapist?.display_name as string | null) ?? ""}
-              tutorialUrl={process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null}
-            />
           )}
+          {/* La lista (con el botón de invitar por correo o WhatsApp) se muestra siempre: antes, sin
+              pacientes, solo aparecía "Importar" y no había forma de invitar a la primera persona. */}
+          <PatientsList
+            patients={listItems}
+            inviteCandidates={inviteCandidates}
+            alreadyInvited={invitedIds.size}
+            therapistSlug={(myTherapist?.slug as string | null) ?? null}
+            therapistName={(myTherapist?.display_name as string | null) ?? ""}
+            tutorialUrl={process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null}
+          />
         </div>
       </main>
 

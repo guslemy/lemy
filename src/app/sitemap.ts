@@ -29,7 +29,6 @@ export default async function sitemap(): Promise<MetadataRoute.Sitemap> {
     { url: BASE_URL, changeFrequency: "weekly", priority: 1 },
     { url: `${BASE_URL}/test`, changeFrequency: "weekly", priority: 0.9 },
     { url: `${BASE_URL}/buscar`, changeFrequency: "daily", priority: 0.9 },
-    { url: `${BASE_URL}/login`, changeFrequency: "monthly", priority: 0.3 },
     { url: `${BASE_URL}/ayuda`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/ayuda/terapeutas`, changeFrequency: "monthly", priority: 0.6 },
     { url: `${BASE_URL}/ayuda/pacientes`, changeFrequency: "monthly", priority: 0.6 },
