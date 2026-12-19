@@ -4,7 +4,7 @@ import { createClient } from "@/lib/supabase/server";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
-import { CopyLinkBox } from "@/components/copy-link-box";
+import { ReferralBanner } from "@/components/referral-banner";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
 import { SelectTabButton } from "@/components/select-tab-button";
 import { ShareProfileBar } from "@/components/share-profile-bar";
@@ -22,6 +22,7 @@ import { PaymentGraceDialog } from "@/components/payment-grace-dialog";
 import { PasswordNudge } from "@/components/password-nudge";
 import { graceDaysLeft } from "@/lib/subscription-grace";
 import { becomeTherapist } from "./actions";
+import { savePatientBirthDate } from "./cumpleanos-actions";
 import { getOnboardingState } from "@/lib/onboarding";
 import { ensureProfile } from "@/lib/supabase/ensure-profile";
 
@@ -242,6 +243,11 @@ export default async function DashboardPage({
       : sp.tab || "citas";
   const hasFlash = Object.keys(sp).some((k) => k !== "tab" && Boolean(sp[k]));
 
+  // Cumpleaños (opcional) del paciente, para la felicitación automática de Lemy.
+  const { data: patientRow } = !isTherapist
+    ? await supabase.from("patients").select("birth_date").eq("id", user.id).maybeSingle()
+    : { data: null };
+
   // Paciente que llegó por una invitación (cuenta importada) y todavía no define contraseña.
   const needsPassword = !isTherapist && Boolean(importedRow?.is_imported) && !user.user_metadata?.password_set;
 
@@ -310,6 +316,10 @@ export default async function DashboardPage({
             </div>
           </div>
 
+          {isTherapist && therapist?.slug && (
+            <ReferralBanner link={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/api/ref?code=${therapist.slug}`} />
+          )}
+
           {isTherapist && sp.google_permisos && (
             <div className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">
               <p className="text-[0.9rem] text-rose-deep">
@@ -367,33 +377,39 @@ export default async function DashboardPage({
             </div>
           )}
 
-          {isTherapist && therapist?.slug && (
-            <div className="signature-corner mt-6 rounded-[28px] border border-line bg-card p-7">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
-                Invita y ahorra
-              </p>
-              <h2 className="mt-2 text-[1.2rem] text-forest">
-                Invita a otras y otros terapeutas a Lemy
-              </h2>
-              <p className="mt-2 text-[0.92rem] text-[#42504A]">
-                Comparte tu link personal. En cuanto la persona que invitaste empiece a pagar su
-                suscripción, tu siguiente mensualidad baja 30%.
-              </p>
-              <p className="mt-2 text-[0.8rem] text-rose-deep">
-                Para poder aprovechar este descuento, tu propia suscripción debe estar activa (no
-                solo en periodo de prueba) en el momento en que tu invitado se suscriba.
-              </p>
-              <CopyLinkBox
-                link={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/api/ref?code=${therapist.slug}`}
-              />
-            </div>
-          )}
-
           {sp.activar_error === "1" && (
             <p className="mt-6 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.9rem] text-rose-deep">
               No pudimos activar tu cuenta de terapeuta. Cierra sesión, vuelve a entrar e inténtalo de
               nuevo; si sigue igual, escríbenos a hola@lemy.mx.
             </p>
+          )}
+
+          {!isTherapist && (
+            <div className="mt-8 rounded-[28px] border border-line bg-card p-7">
+              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Tu cumpleaños</p>
+              <h2 className="mt-2 text-[1.1rem] text-forest">¿Quieres que te felicitemos?</h2>
+              <p className="mt-2 text-[0.9rem] text-[#42504A]">
+                Es opcional. Si nos dices tu fecha de nacimiento, te mandaremos un mensaje el día de tu cumpleaños. No la
+                compartimos con tu terapeuta.
+              </p>
+              <form action={savePatientBirthDate} className="mt-4 flex flex-wrap items-center gap-2.5">
+                <input
+                  type="date"
+                  name="birth_date"
+                  defaultValue={(patientRow?.birth_date as string | null) ?? ""}
+                  max={new Date().toISOString().slice(0, 10)}
+                  className="input-lemy w-[190px]"
+                />
+                <Button type="submit" variant="primary">
+                  Guardar
+                </Button>
+              </form>
+              {sp.cumple === "ok" && <p className="mt-3 text-[0.85rem] text-forest">Listo, guardamos tu fecha.</p>}
+              {sp.cumple === "borrado" && <p className="mt-3 text-[0.85rem] text-forest">Listo, borramos tu fecha.</p>}
+              {sp.cumple === "error" && (
+                <p className="mt-3 text-[0.85rem] text-rose-deep">Esa fecha no es válida. Revísala e inténtalo de nuevo.</p>
+              )}
+            </div>
           )}
 
           {!isTherapist && (

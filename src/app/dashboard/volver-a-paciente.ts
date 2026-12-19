@@ -13,5 +13,7 @@ export async function switchBackToPatient() {
   if (!user) redirect("/login");
   const res = await revertEmptyTherapistToPatient(user.id);
   revalidatePath("/dashboard");
-  redirect(res.ok ? "/bienvenida?rol=paciente" : "/dashboard");
+  // Si el perfil ya tiene avance no se borra nada: se avisa en el propio asistente (antes
+  // mandaba al dashboard sin explicar nada y parecía que el botón no hacía nada).
+  redirect(res.ok ? "/bienvenida?rol=paciente" : "/bienvenida?error=no_cambio");
 }

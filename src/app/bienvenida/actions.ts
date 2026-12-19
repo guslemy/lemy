@@ -21,6 +21,7 @@ const HEARD = [
   "Instagram / redes sociales",
   "Recomendación de un(a) amigo(a) o familiar",
   "Recomendación de otro profesional de salud",
+  "Recomendación de mi profesional de la salud", // versión para pacientes
   "Otro",
 ];
 const PATIENT_REASONS = [

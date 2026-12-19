@@ -40,6 +40,10 @@ const HEARD = [
   "Recomendación de otro profesional de salud",
   "Otro",
 ];
+// Un paciente no es "otro" profesional: su versión dice "mi profesional de la salud".
+const HEARD_PATIENT = HEARD.map((h) =>
+  h === "Recomendación de otro profesional de salud" ? "Recomendación de mi profesional de la salud" : h
+);
 const PATIENT_REASONS = [
   "Ansiedad o estrés",
   "Estado de ánimo (tristeza, desánimo)",
@@ -229,7 +233,7 @@ export default async function BienvenidaPage({
               <input type="hidden" name="role" value="patient" />
               {resumeBooking && <input type="hidden" name="next" value={resumeBooking} />}
               <Select name="reason" label="¿Qué te trajo a Lemy?" options={PATIENT_REASONS} />
-              <Select name="heard" label="¿Cómo te enteraste de Lemy?" options={HEARD} />
+              <Select name="heard" label="¿Cómo te enteraste de Lemy?" options={HEARD_PATIENT} />
               <div>
                 <p className="mb-1.5 text-[0.88rem] text-[#3E4B44]">¿En qué ciudad estás? (para mostrarte terapeutas cercanos)</p>
                 <CityPicker stateLabel="Estado" cityLabel="Ciudad" />
@@ -708,7 +712,9 @@ export default async function BienvenidaPage({
           )}
           {error && (
             <p className="mt-5 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-3 text-[0.88rem] text-rose-deep">
-              {error === "ciudad"
+              {error === "no_cambio"
+                ? "Tu perfil de terapeuta ya tiene avance, así que no lo cambiamos a paciente para no borrar lo que ya llenaste. Sigue con tu perfil; si de verdad quieres cambiarte, escríbenos a hola@lemy.mx."
+                : error === "ciudad"
                 ? "Elige tu estado y tu ciudad para continuar."
                 : error === "horario"
                 ? "Elige al menos un día y revisa que cada horario termine después de empezar y que no se encimen."

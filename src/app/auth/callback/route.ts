@@ -81,6 +81,15 @@ export async function GET(request: NextRequest) {
           });
           if (tokenError) {
             console.error("No se pudo guardar el refresh token de Google:", tokenError.message);
+          } else {
+            // Reconexión de un terapeuta que ya tenía cuenta: el token nuevo ya está guardado, así
+            // que también se vuelve a marcar el calendario como conectado. Antes solo se hacía al
+            // activar la cuenta de terapeuta, y quien reconectaba seguía viendo "conéctalo" (bug
+            // reportado con eduardotest93, dic 2026). Si no es terapeuta, el UPDATE no toca nada.
+            await serviceClient
+              .from("therapists")
+              .update({ google_calendar_connected: true, google_calendar_freebusy_ok: true })
+              .eq("id", data.user.id);
           }
         } else {
           googleScopesMissing = true;

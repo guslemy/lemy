@@ -5,6 +5,7 @@ import { verifyCheckoutSessionPaid, expireCheckoutSession } from "@/lib/appointm
 import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
 import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { processPatientInvitations } from "@/lib/patient-invitations";
+import { processBirthdays } from "@/lib/birthdays";
 import { sendWhatsAppTemplate, isWhatsAppConfigured, WhatsAppNotConfiguredError } from "@/lib/whatsapp";
 import { sendPushToUser } from "@/lib/webpush";
 import { WA_TEMPLATES, WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
@@ -707,6 +708,12 @@ export async function runNotificationSweep(): Promise<{
       sent += await processPatientInvitations(supabase);
     } catch (err) {
       console.error("Error en barrido (invitaciones a pacientes importados):", err);
+    }
+    // 2e. (2026-12-18) Felicitación de cumpleaños (solo a quien capturó su fecha de nacimiento).
+    try {
+      sent += await processBirthdays(supabase);
+    } catch (err) {
+      console.error("Error en barrido (cumpleaños):", err);
     }
   }
 

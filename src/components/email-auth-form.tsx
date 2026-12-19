@@ -4,6 +4,7 @@ import { useState } from "react";
 import { useRouter } from "next/navigation";
 import { createClient } from "@/lib/supabase/client";
 import { readOrigenInBrowser } from "@/lib/origen-registro";
+import { loginEmailHasAccount } from "@/app/login/actions";
 
 // Login alterno para quien no tiene (o no quiere usar) cuenta de Google —
 // funciona con cualquier proveedor de correo (Hotmail, Outlook, Yahoo, etc.).
@@ -47,7 +48,19 @@ export function EmailAuthForm({ next, startInSignup = false }: { next?: string; 
     if (mode === "login") {
       const { data, error } = await supabase.auth.signInWithPassword({ email, password });
       if (error) {
-        setErrorMsg(traducirError(error.message));
+        // Mensajes específicos: correo sin cuenta vs contraseña incorrecta.
+        if (error.message.includes("Invalid login credentials")) {
+          const has = await loginEmailHasAccount(email);
+          if (has === false) {
+            setErrorMsg("No encontramos una cuenta con ese correo. Revisa que esté bien escrito o crea tu cuenta.");
+          } else if (has === true) {
+            setErrorMsg("La contraseña es incorrecta. Puedes volver a intentarlo o restablecerla con «¿Olvidaste tu contraseña?». Si creaste tu cuenta con Google, entra con el botón de Google.");
+          } else {
+            setErrorMsg(traducirError(error.message));
+          }
+        } else {
+          setErrorMsg(traducirError(error.message));
+        }
         setStatus("idle");
         return;
       }

@@ -6,6 +6,8 @@ import { revalidatePath } from "next/cache";
 import { createClient } from "@/lib/supabase/server";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getPatientInfoMap } from "@/lib/patient-info";
+import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO } from "@/lib/resend";
+import { bookingInvitation } from "@/lib/notifications/import-templates";
 import {
   PLACEHOLDER_EMAIL_DOMAIN,
   clusterDuplicates,
@@ -323,10 +325,41 @@ export async function inviteByEmail(params: {
 
   const { data: exists } = await service.rpc("lemy_existing_emails", { p_emails: [em.email] });
   if ((exists ?? []).length > 0) {
-    return {
-      ok: false,
-      error: "Esa persona ya tiene cuenta en Lemy. Comparte con ella el enlace de tu perfil para que agende contigo.",
-    };
+    // Ya tiene cuenta: se le manda directo la invitación a agendar con este terapeuta (sin crear
+    // nada). La respuesta al terapeuta es idéntica a la de una invitación nueva, para no revelar
+    // quién tiene cuenta en Lemy.
+    const { data: me } = await service.from("therapists").select("display_name, slug").eq("id", user.id).maybeSingle();
+    if (!me?.slug) return { ok: false, error: "Primero completa tu perfil para tener tu enlace público." };
+    try {
+      const site = process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx";
+      const tpl = bookingInvitation({
+        patientName: name,
+        therapistName: (me.display_name as string | null) ?? "Tu terapeuta",
+        therapistUrl: `${site}/${me.slug}#agenda`,
+        tutorialUrl: process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null,
+      });
+      await getResendClient().emails.send({
+        from: NOTIFICATIONS_FROM_EMAIL,
+        replyTo: NOTIFICATIONS_REPLY_TO,
+        to: em.email,
+        subject: tpl.subject,
+        html: tpl.html,
+      });
+      try {
+        await service.from("email_log").insert({
+          recipient_email: em.email,
+          notification_type: "booking_invitation",
+          subject: tpl.subject,
+          html: tpl.html,
+        });
+      } catch {
+        // el historial es opcional
+      }
+    } catch (err) {
+      console.error("No se pudo enviar la invitación a agendar:", err instanceof Error ? err.message : err);
+      return { ok: false, error: "No se pudo enviar la invitación. Intenta de nuevo." };
+    }
+    return { ok: true };
   }
 
   const { data: created, error: createErr } = await service.auth.admin.createUser({

@@ -85,7 +85,7 @@ export function PatientsList({
     const res = await inviteByEmail({ name: manualName, email: manualEmail });
     setBusy(false);
     if (res.ok) {
-      setManualMsg({ ok: true, text: `Listo: invitamos a ${manualEmail.trim()}. Podrías verlo en tu lista al recargar la página.` });
+      setManualMsg({ ok: true, text: `Listo: le enviamos la invitación para agendar contigo a ${manualEmail.trim()}.` });
       setManualName("");
       setManualEmail("");
     } else {
@@ -184,7 +184,7 @@ export function PatientsList({
         <div className="mt-4 rounded-2xl border border-line bg-card p-5">
           <h2 className="font-display text-[1.1rem] text-forest">Invitar a un paciente por correo</h2>
           <p className="mt-1.5 text-[0.85rem] text-[#3E4B44]">
-            Escribe su nombre y correo. Le llegará una invitación para que cree su cuenta y pueda agendar una sesión contigo.
+            Escribe su nombre y correo. Le llegará una invitación para agendar una sesión contigo, tenga o no cuenta en Lemy.
           </p>
           <div className="mt-3 grid grid-cols-1 gap-2 sm:grid-cols-[1fr_1fr_auto]">
             <input
