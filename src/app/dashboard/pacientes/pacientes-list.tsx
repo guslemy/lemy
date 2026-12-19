@@ -42,6 +42,7 @@ export function PatientsList({
   therapistSlug = null,
   therapistName = "",
   tutorialUrl = null,
+  importSlot = null,
 }: {
   patients: PatientListItem[];
   inviteCandidates: InviteCandidate[];
@@ -49,7 +50,10 @@ export function PatientsList({
   therapistSlug?: string | null;
   therapistName?: string;
   tutorialUrl?: string | null;
+  // Botón "Importar pacientes de otra agenda"; sin pacientes vive dentro de la sección de importados.
+  importSlot?: React.ReactNode;
 }) {
+  const empty = patients.length === 0;
   const [waName, setWaName] = useState("");
   const [waPhone, setWaPhone] = useState("");
   const [waMsg, setWaMsg] = useState<string | null>(null);
@@ -155,6 +159,7 @@ export function PatientsList({
 
   return (
     <div>
+      {!empty && (
       <div className="mt-6 flex flex-wrap items-center gap-3">
         <input
           type="search"
@@ -179,10 +184,12 @@ export function PatientsList({
           {query.trim() ? `Exportar ${filtered.length} resultado(s)` : "Exportar lista"}
         </button>
       </div>
+      )}
 
-      {showInvite && (
+      {(empty || showInvite) && (
         <div className="mt-4 rounded-2xl border border-line bg-card p-5">
-          <h2 className="font-display text-[1.1rem] text-forest">Invitar a un paciente por correo</h2>
+          {empty && <h2 className="font-display text-[1.25rem] text-forest">Invitar a mis pacientes a Lemy</h2>}
+          <h2 className={`font-display text-[1.1rem] text-forest ${empty ? "mt-5 border-t border-line pt-5" : ""}`}>Invitar a un paciente por correo</h2>
           <p className="mt-1.5 text-[0.85rem] text-[#3E4B44]">
             Escribe su nombre y correo. Le llegará una invitación para agendar una sesión contigo, tenga o no cuenta en Lemy.
           </p>
@@ -227,13 +234,15 @@ export function PatientsList({
             Invitar a mis pacientes importados
           </h2>
           <p className="mt-1.5 text-[0.85rem] text-[#3E4B44]">
-            Marca a quienes quieras invitar. Les llegará un correo para que creen su cuenta y puedan agendar contigo. Solo aparecen
-            pacientes importados con correo, que no son menores de edad y a quienes aún no invitaste.
+            {empty
+              ? "Trae a tus pacientes de otra agenda (AgendaPro, Doctoralia…) y después invítalos a todos de una vez desde aquí."
+              : "Marca a quienes quieras invitar. Les llegará un correo para que creen su cuenta y puedan agendar contigo. Solo aparecen pacientes importados con correo, que no son menores de edad y a quienes aún no invitaste."}
           </p>
+          {importSlot && <div className="mt-3">{importSlot}</div>}
           {alreadyInvited > 0 && (
             <p className="mt-1 text-[0.8rem] text-[#7C877F]">Ya invitaste a {alreadyInvited} paciente(s).</p>
           )}
-          {pending.length === 0 ? (
+          {empty ? null : pending.length === 0 ? (
             <p className="mt-3 text-[0.85rem] text-[#7C877F]">No tienes pacientes pendientes de invitar.</p>
           ) : (
             <>

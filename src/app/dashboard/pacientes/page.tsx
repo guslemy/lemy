@@ -143,6 +143,20 @@ export default async function MisPacientesPage() {
     )
     .map((p) => ({ id: p.id, name: p.displayName, email: p.info.email as string }));
 
+  const importButton = (
+    <>
+      <Link
+        href="/dashboard/pacientes/importar"
+        className="inline-block rounded-full border border-forest/30 px-4 py-1.5 text-[0.85rem] font-medium text-forest hover:bg-forest/[0.06]"
+      >
+        Importar pacientes de otra agenda
+      </Link>
+      <span className="ml-2 inline-block align-middle">
+        <HelpTip href={ayudaHref("importar-pacientes-agendapro-doctoralia")} />
+      </span>
+    </>
+  );
+
   return (
     <>
       <SiteHeader />
@@ -160,28 +174,20 @@ export default async function MisPacientesPage() {
               : "Aún no tienes pacientes"}
           </h1>
 
-          <div className="mt-4">
-            <Link
-              href="/dashboard/pacientes/importar"
-              className="inline-block rounded-full border border-forest/30 px-4 py-1.5 text-[0.85rem] font-medium text-forest hover:bg-forest/[0.06]"
-            >
-              Importar pacientes de otra agenda
-            </Link>
-            <span className="ml-2 inline-block align-middle">
-              <HelpTip href={ayudaHref("importar-pacientes-agendapro-doctoralia")} />
-            </span>
-            {patients.length > 0 && (
+          {patients.length > 0 && (
+            <div className="mt-4">
+              {importButton}
               <a
                 href="/api/pacientes/exportar"
                 className="ml-2 inline-block rounded-full border border-forest/30 px-4 py-1.5 text-[0.85rem] font-medium text-forest hover:bg-forest/[0.06]"
               >
                 Descargar todo mi historial (Excel)
               </a>
-            )}
-          </div>
+            </div>
+          )}
 
           {patients.length === 0 && (
-            <p className="mt-3.5 max-w-[440px] text-[0.95rem] text-[#3E4B44]">
+            <p className="mt-3.5 max-w-[520px] text-[0.95rem] text-[#3E4B44]">
               En cuanto alguien agende una consulta contigo, va a aparecer aquí con su ficha e
               historial de sesiones. También puedes invitar a quien quieras a agendar contigo, o traer a tus
               pacientes de otra agenda.
@@ -196,6 +202,7 @@ export default async function MisPacientesPage() {
             therapistSlug={(myTherapist?.slug as string | null) ?? null}
             therapistName={(myTherapist?.display_name as string | null) ?? ""}
             tutorialUrl={process.env.NEXT_PUBLIC_TUTORIAL_PACIENTES_URL ?? null}
+            importSlot={patients.length === 0 ? importButton : null}
           />
         </div>
       </main>
