@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { markLinkShared } from "@/app/dashboard/checklist-actions";
 
 // Barra compacta, arriba del panel del terapeuta: copiar el link de su página, mandarlo por
 // WhatsApp o compartir la imagen para historias. Antes vivía en una tarjeta hasta el final de la página.
@@ -12,6 +13,7 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
   const [menu, setMenu] = useState(false);
 
   async function copy() {
+    void markLinkShared();
     try {
       await navigator.clipboard.writeText(link);
       setCopied(true);
@@ -22,6 +24,7 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
   }
 
   async function story(mode: "share" | "download") {
+    void markLinkShared();
     setMenu(false);
     setBusy(true);
     try {
@@ -65,6 +68,7 @@ export function ShareProfileBar({ slug, siteUrl }: { slug: string; siteUrl: stri
             href={`https://wa.me/?text=${encodeURIComponent(`Hola, aquí puedes ver mi perfil y reservar tu consulta conmigo: ${link}`)}`}
             target="_blank"
             rel="noreferrer"
+            onClick={() => void markLinkShared()}
             className={`${btn} bg-[#25D366] text-white hover:bg-[#1fbd59]`}
           >
             WhatsApp

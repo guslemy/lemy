@@ -74,19 +74,9 @@ type DocLinks = { cedula: string | null; identificacion: string | null; titulo: 
 // streaming (el esqueleto aparece de inmediato).
 export const maxDuration = 60;
 
-// Diagnóstico: deja en los logs de Vercel cuánto tarda cada pestaña pesada ("[diag] ...").
-function timed<T>(label: string, p: Promise<T>): Promise<T> {
-  const t0 = Date.now();
-  return p.then(
-    (v) => {
-      console.log(`[diag] admin ${label} tardó ${Date.now() - t0} ms`);
-      return v;
-    },
-    (e) => {
-      console.error(`[diag] admin ${label} falló tras ${Date.now() - t0} ms`, e);
-      throw e;
-    }
-  );
+// Marca de tiempo conservada por compatibilidad: devuelve la promesa tal cual (se quitaron los logs de diagnóstico).
+function timed<T>(_label: string, p: Promise<T>): Promise<T> {
+  return p;
 }
 
 // Si una pestaña pesada falla, el error se queda en esa pestaña y el resto del panel sigue funcionando.

@@ -48,7 +48,19 @@ function hrefFor(type: string, relatedId: string, role: string | null): string |
   if (type.startsWith("appointment_")) return citas;
   if (type.startsWith("trial_") || type.startsWith("renewal_") || type.startsWith("subscription_")) return "/dashboard?tab=suscripcion";
   if (type.startsWith("card_")) return "/dashboard?tab=pagos";
+  if (type.startsWith("stuck_")) {
+    if (type.includes("sin_documentos") || type.includes("sin_publicar")) return "/dashboard?tab=perfil";
+    if (type.includes("sin_disponibilidad")) return "/dashboard/disponibilidad";
+    if (type.includes("sin_primera_cita")) return "/dashboard/pacientes";
+    if (type.includes("sin_plan")) return "/dashboard?tab=suscripcion";
+    return "/bienvenida";
+  }
   switch (type) {
+    case "holiday_reminder":
+      return "/dashboard/disponibilidad";
+    case "activation_checklist_1":
+    case "activation_checklist_2":
+      return "/dashboard";
     case "google_event_deleted":
     case "google_move_conflict":
       return "/dashboard?tab=citas";
@@ -94,7 +106,15 @@ export async function getNotificationFeed(
     .limit(200);
 
   // Registros internos (candados del cron): no son avisos para nadie.
-  const INTERNAL_TYPES = new Set(["daily_health_run", "reconciliation_run"]);
+  const INTERNAL_TYPES = new Set([
+    "daily_health_run",
+    "reconciliation_run",
+    "daily_pipeline_run",
+    "stuck_followup_run",
+    "stuck_escalated",
+    "holiday_run",
+    "activation_run",
+  ]);
   const rows = ((rawRows ?? []) as RawLogRow[]).filter((r) => !INTERNAL_TYPES.has(r.notification_type));
 
   // Un mismo evento (mismo tipo + mismo related_id) pudo mandarse por dos
@@ -210,6 +230,11 @@ export async function getNotificationFeed(
       case "onboarding_nudge_2":
       case "onboarding_nudge_3":
         return "Te falta poco para terminar de configurar tu cuenta.";
+      case "holiday_reminder":
+        return "Se acerca un día festivo: cierra en tu agenda los días que no vas a atender.";
+      case "activation_checklist_1":
+      case "activation_checklist_2":
+        return "Estos son los siguientes pasos para sacarle provecho a Lemy.";
       case "trial_ended":
         return "Tu prueba gratis terminó. Elige un plan para seguir recibiendo pacientes.";
       case "subscription_welcome":
@@ -262,6 +287,7 @@ export async function getNotificationFeed(
       case "daily_health_report":
         return "Salud del entorno de Lemy: ya está el reporte del día.";
       default:
+        if (r.notification_type.startsWith("stuck_")) return "Te falta un paso para avanzar con tu perfil en Lemy.";
         return "Tienes un aviso nuevo de Lemy.";
     }
   }

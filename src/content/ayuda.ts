@@ -31,7 +31,7 @@ export type AyudaArticulo = {
   relacionados?: string[];
 };
 
-export const AYUDA_ACTUALIZADO = "2026-12-08";
+export const AYUDA_ACTUALIZADO = "2026-12-19";
 
 export const PUBLICO_INFO: Record<Publico, { nombre: string; titulo: string; descripcion: string; categorias: string[] }> = {
   terapeutas: {
@@ -139,7 +139,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
         respuesta: "No. Solo el equipo de verificación de Lemy. Tus pacientes únicamente ven la insignia «Cédula verificada».",
       },
     ],
-    relacionados: ["configurar-perfil-terapeuta-lemy", "perfil-no-aparece-en-el-buscador"],
+    relacionados: ["invitar-pacientes-a-lemy", "configurar-perfil-terapeuta-lemy", "perfil-no-aparece-en-el-buscador"],
   },
   {
     slug: "configurar-disponibilidad-horarios",
@@ -198,7 +198,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       "## Si usas Google Calendar",
       "También puedes bloquear con un evento de varios días marcado como **Ocupado** en Google Calendar. Para entender qué se controla desde cada lugar, lee [Cómo manejar tus horarios en Lemy y en Google Calendar](/ayuda/terapeutas/horarios-en-lemy-y-google-calendar).",
       "## Un buen hábito",
-      "Antes de los días festivos o puentes, revisa tu calendario y bloquea las fechas en que no atenderás para evitar solicitudes que no podrás recibir.",
+      "Antes de los días festivos o puentes, revisa tu calendario y bloquea las fechas en que no atenderás para evitar solicitudes que no podrás recibir. Unos días antes de cada fecha festiva de México, Lemy te envía un recordatorio por correo con las fechas y un acceso directo para cerrarlas; si ya las bloqueaste, no te escribimos.",
     ],
     faq: [
       {
@@ -344,7 +344,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       "## Comisión",
       "Cada vez que se hace un cargo con tarjeta se retienen **$10 MXN + 4 %** (incluye la comisión de Stripe y la de Lemy). Más detalles en los [Términos y condiciones](/terminos).",
       "## Qué recibe cada quien",
-      "El paciente recibe su recibo por correo y tú un aviso por cada pago. También puedes seguir cobrando en efectivo o por transferencia fuera de Lemy: el cobro con tarjeta no es obligatorio.",
+      "Tu paciente paga en una pantalla de Stripe con la marca de Lemy y tu nombre (por ejemplo «Lemy · Tu nombre»). El paciente recibe su recibo por correo y tú un aviso por cada pago. También puedes seguir cobrando en efectivo o por transferencia fuera de Lemy: el cobro con tarjeta no es obligatorio.",
       "## Cancelaciones",
       "Los reembolsos de pagos con tarjeta se explican en [Confirmar, reagendar y cancelar citas](/ayuda/terapeutas/confirmar-reagendar-cancelar-citas).",
     ],
@@ -428,7 +428,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
     ],
     cuerpo: [
       "## Qué pasa con tus pacientes importados",
-      "Los pacientes importados **no reciben ningún aviso de Lemy hasta que activan su cuenta**. Tú decides cuándo invitarlos desde tu panel. Detectamos duplicados para no repetir contactos.",
+      "Los pacientes importados **no reciben ningún aviso de Lemy hasta que activan su cuenta**. Tú decides cuándo invitarlos: en [Mis pacientes](/dashboard/pacientes) pulsa **Invitar a mis pacientes a Lemy** y marca a quienes quieras invitar (aparecen los que tienen correo, no son menores de edad y a quienes aún no invitaste). Detectamos duplicados para no repetir contactos. Más detalle en [Invitar a tus pacientes a Lemy](/ayuda/terapeutas/invitar-pacientes-a-lemy).",
       "## Menores de edad",
       "Si en el archivo viene una fecha de nacimiento de una persona menor de 18 años, Lemy te pide los datos de su tutor.",
       "## Disponible en todos los planes",
@@ -441,7 +441,7 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
           "Sí. Descarga la lista en Excel o CSV desde Doctoralia y súbela en Mis pacientes → Importar pacientes de otra agenda.",
       },
     ],
-    relacionados: ["expediente-clinico-digital-notas", "exportar-expedientes-pacientes"],
+    relacionados: ["invitar-pacientes-a-lemy", "expediente-clinico-digital-notas", "exportar-expedientes-pacientes"],
   },
   {
     slug: "planes-empieza-y-gestiona",
@@ -511,6 +511,41 @@ export const AYUDA_ARTICULOS: AyudaArticulo[] = [
       },
     ],
     relacionados: ["planes-empieza-y-gestiona", "exportar-expedientes-pacientes"],
+  },
+  {
+    slug: "invitar-pacientes-a-lemy",
+    publico: "terapeutas",
+    categoria: "Pacientes y expedientes",
+    titulo: "Invitar a tus pacientes a agendar contigo en Lemy: por correo, WhatsApp o desde tu lista importada",
+    seoTitulo: "Invita a tus pacientes a agendar contigo en Lemy",
+    resumen:
+      "Cómo invitar a tus pacientes a agendar contigo en Lemy por correo o WhatsApp, o invitar a toda tu lista importada, y qué recibe cada persona.",
+    pasos: [
+      "Abre [Mis pacientes](/dashboard/pacientes). Si aún no tienes pacientes, las opciones de invitar ya aparecen abiertas.",
+      "Si ya tienes pacientes en la lista, pulsa **Invitar a mis pacientes a Lemy** para desplegar las opciones.",
+      "**Por correo:** escribe el nombre y el correo de tu paciente y pulsa **Invitar**.",
+      "**Por WhatsApp:** escribe su teléfono a 10 dígitos y pulsa **Abrir WhatsApp**: se abre un mensaje listo con tu enlace para agendar; tú solo das enviar.",
+      "**Tu lista importada:** marca a quienes quieras invitar y pulsa **Enviar invitación**.",
+    ],
+    cuerpo: [
+      "## Qué recibe tu paciente",
+      "Si **no tiene cuenta** en Lemy, le llega una invitación para crear su cuenta y agendar contigo. Si **ya tiene cuenta**, le llega un correo con el enlace directo a tu página para elegir día y hora. En ambos casos tú ves el mismo mensaje de confirmación.",
+      "## Pacientes importados",
+      "Si importaste tu lista de otra agenda, nadie recibe nada hasta que tú lo invites. En la lista de invitación solo aparecen quienes tienen correo, no son menores de edad y aún no han recibido invitación. Las invitaciones salen en tandas, así que pueden tardar un poco en llegar.",
+      "## Qué pasa cuando agenda",
+      "Cuando tu paciente agenda, aparece en Mis pacientes con su ficha e historial de sesiones.",
+    ],
+    faq: [
+      {
+        pregunta: "¿Puedo invitar a alguien que ya tiene cuenta en Lemy?",
+        respuesta: "Sí. Le llega un correo con el enlace directo a tu página para que agende contigo.",
+      },
+      {
+        pregunta: "¿Mis pacientes importados reciben avisos de Lemy sin que yo los invite?",
+        respuesta: "No. Los pacientes importados no reciben ningún aviso hasta que tú los invitas y activan su cuenta.",
+      },
+    ],
+    relacionados: ["importar-pacientes-agendapro-doctoralia", "compartir-tu-pagina-de-reservas"],
   },
   {
     slug: "compartir-tu-pagina-de-reservas",

@@ -5,6 +5,8 @@ import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { ReferralBanner } from "@/components/referral-banner";
+import { ActivationChecklistCard } from "@/components/activation-checklist-card";
+import { getActivationChecklist } from "@/lib/activation-checklist";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
 import { SelectTabButton } from "@/components/select-tab-button";
 import { ShareProfileBar } from "@/components/share-profile-bar";
@@ -127,6 +129,10 @@ export default async function DashboardPage({
     isTherapist &&
     ((skippedRow?.onboarding_skipped as string[] | null) ?? []).includes("google") &&
     !therapist?.google_calendar_connected;
+
+  // Checklist de activación: solo cuando ya terminó el onboarding y le faltan pasos.
+  const activationItems =
+    isTherapist && (onboarding?.completed || (onboarding && !onboarding.blocking)) ? await getActivationChecklist(supabase, user.id) : [];
 
   const sinPlan = isTherapist && therapist?.subscription_status !== "active";
 
@@ -319,6 +325,8 @@ export default async function DashboardPage({
           {isTherapist && therapist?.slug && (
             <ReferralBanner link={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/api/ref?code=${therapist.slug}`} />
           )}
+
+          {activationItems.length > 0 && <ActivationChecklistCard items={activationItems} />}
 
           {isTherapist && sp.google_permisos && (
             <div className="mt-4 rounded-2xl border border-rose-deep/40 bg-rose/10 px-5 py-4">

@@ -7,6 +7,7 @@ import { sendTrialUpsell } from "@/lib/trial-upsell";
 import { syncGoogleCalendars } from "@/lib/google-sync";
 import { expireDueCredits } from "@/lib/lemy-credits";
 import { runDailyPipelineReport } from "@/lib/pipeline-report";
+import { runStuckFollowups, runHolidayReminders, runActivationChecklistEmails } from "@/lib/therapist-lifecycle";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
 export const maxDuration = 300;
@@ -74,6 +75,14 @@ export async function GET(req: Request) {
     // Correo diario del embudo para RevOps (desde las 7:30 CDMX, una vez al día; nunca lanza).
     const pipeline = await runDailyPipelineReport();
     if (pipeline.ran) console.log("Correo diario del embudo enviado");
+    // Comunicaciones del ciclo de vida del terapeuta (10:00–20:00 CDMX, una vez al día; nunca lanzan):
+    // seguimiento a atorados, recordatorio de festivos y checklist de activación.
+    const stuck = await runStuckFollowups();
+    if (stuck.sent || stuck.escalated) console.log("Seguimiento a atorados:", JSON.stringify(stuck));
+    const holidays = await runHolidayReminders();
+    if (holidays.sent) console.log("Recordatorio de festivos:", JSON.stringify(holidays));
+    const activation = await runActivationChecklistEmails();
+    if (activation.sent) console.log("Checklist de activación:", JSON.stringify(activation));
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
     const health = await runDailyHealthReport();
     if (health.ran) console.log("Reporte diario de salud:", JSON.stringify(health));

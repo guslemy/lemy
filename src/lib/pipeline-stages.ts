@@ -16,6 +16,16 @@ export const STAGES = [
 export type StageKey = (typeof STAGES)[number]["key"];
 export const STAGE_LABEL: Record<string, string> = Object.fromEntries(STAGES.map((s) => [s.key, s.label]));
 
+// Paso concreto en el que puede estar detenido un terapeuta (cada uno tiene sus correos de seguimiento).
+export type FollowupKey =
+  | "sin_onboarding"
+  | "onboarding_detenido"
+  | "sin_documentos"
+  | "sin_publicar"
+  | "sin_disponibilidad"
+  | "sin_primera_cita"
+  | "sin_plan";
+
 export type PipelineRow = {
   id: string;
   name: string;
@@ -25,6 +35,7 @@ export type PipelineRow = {
   stuck: string | null; // motivo si está atorado
   atRisk: string | null; // clientes en riesgo
   missing: string | null; // qué le falta para avanzar
+  followupKey: FollowupKey | null; // paso concreto que falta (para los correos escalonados)
   ambassador: boolean;
   resurrected: boolean;
   exitReason: string | null;

@@ -1,9 +1,9 @@
 import { createServiceClient } from "@/lib/supabase/service";
 import { isTestAccount } from "@/lib/admin-insights";
-import { STAGES, STAGE_LABEL, type PipelineRow, type PipelineSummary, type StageKey } from "@/lib/pipeline-stages";
+import { STAGES, STAGE_LABEL, type FollowupKey, type PipelineRow, type PipelineSummary, type StageKey } from "@/lib/pipeline-stages";
 
 export { STAGES, STAGE_LABEL } from "@/lib/pipeline-stages";
-export type { PipelineRow, PipelineSummary, StageKey } from "@/lib/pipeline-stages";
+export type { FollowupKey, PipelineRow, PipelineSummary, StageKey } from "@/lib/pipeline-stages";
 
 // Pipeline de terapeutas (embudo). TODO se calcula con datos que Lemy ya tiene; nadie mueve
 // nada a mano. Las cuentas de prueba se excluyen SIEMPRE (no hay interruptor).
@@ -154,6 +154,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
     let stuck: string | null = null;
     let atRisk: string | null = null;
     let missing: string | null = null;
+    let followupKey: FollowupKey | null = null;
     const daysSince = (from: number) => (now - from) / DAY;
 
     if (closed || status === "canceled" || (!planActive && !trialActive)) {
@@ -186,19 +187,23 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       stage = "activado";
       sinceGuess = firstAppt.get(id)!;
       missing = "Elegir plan y registrar tarjeta";
+      followupKey = "sin_plan";
     } else if (verified && t.is_published && hasSlots.has(id)) {
       stage = "listo";
       sinceGuess = Math.max(ts(t.verified_at) || created, created);
       missing = "Recibir su primera cita";
+      followupKey = "sin_primera_cita";
       if (daysSince(sinceGuess) >= 14) stuck = "Listo para citas, sin ninguna cita en 14 días";
     } else if (verified) {
       stage = "verificado";
       sinceGuess = ts(t.verified_at) || created;
       if (!t.is_published) {
         missing = "Publicar su perfil";
+        followupKey = "sin_publicar";
         if (daysSince(sinceGuess) >= 3) stuck = "Verificado sin publicar en 3 días";
       } else {
         missing = "Configurar su disponibilidad";
+        followupKey = "sin_disponibilidad";
         if (daysSince(sinceGuess) >= 3) stuck = "Verificado sin disponibilidad a los 3 días";
       }
     } else if (hasDocs || (onboardingDone && hasProfileData)) {
@@ -209,15 +214,18 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
         sinceGuess = created;
       } else {
         missing = "Subir cédula e identificación";
+        followupKey = "sin_documentos";
         if (daysSince(created) >= 3) stuck = "Sin documentos a los 3 días";
       }
     } else if (hasProfileData) {
       stage = "onboarding";
       missing = "Terminar el onboarding";
+      followupKey = "onboarding_detenido";
       if (daysSince(created) >= 2) stuck = "Onboarding detenido más de 48 h";
     } else {
       stage = "registrado";
       missing = "Iniciar el onboarding";
+      followupKey = "sin_onboarding";
       if (daysSince(created) >= 1) stuck = "No inicia el onboarding en 24 h";
     }
 
@@ -235,6 +243,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       stuck,
       atRisk,
       missing,
+      followupKey,
       ambassador: referrers.has(id),
       exitReason,
       abandonedAt: stage === "salida" ? progress : null,
@@ -334,6 +343,7 @@ export async function loadPipeline(opts: { sync?: boolean } = {}): Promise<Pipel
       stuck: c.stuck,
       atRisk: c.atRisk,
       missing: c.missing,
+      followupKey: c.followupKey,
       ambassador: c.ambassador,
       resurrected: resurrectedById.get(c.id) ?? false,
       exitReason: c.exitReason,
