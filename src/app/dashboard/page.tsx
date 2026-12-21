@@ -6,7 +6,7 @@ import { SiteFooter } from "@/components/site-footer";
 import { Button } from "@/components/ui/button";
 import { ReferralBanner } from "@/components/referral-banner";
 import { ActivationChecklistCard } from "@/components/activation-checklist-card";
-import { getActivationChecklist } from "@/lib/activation-checklist";
+import { getActivationChecklist, isGoogleAccount } from "@/lib/activation-checklist";
 import { PanelTabs, type PanelTab } from "@/components/panel-tabs";
 import { SelectTabButton } from "@/components/select-tab-button";
 import { ShareProfileBar } from "@/components/share-profile-bar";
@@ -132,7 +132,13 @@ export default async function DashboardPage({
 
   // Checklist de activación: solo cuando ya terminó el onboarding y le faltan pasos.
   const activationItems =
-    isTherapist && (onboarding?.completed || (onboarding && !onboarding.blocking)) ? await getActivationChecklist(supabase, user.id) : [];
+    isTherapist && (onboarding?.completed || (onboarding && !onboarding.blocking))
+      ? await getActivationChecklist(supabase, user.id, isGoogleAccount(user))
+      : [];
+
+  // Tarjeta "¿Eres terapeuta?": solo durante los primeros 7 días de la cuenta.
+  // eslint-disable-next-line react-hooks/purity -- se evalúa una vez por petición
+  const showTherapistCard = !user.created_at || Date.now() - new Date(user.created_at).getTime() < 7 * 24 * 3600 * 1000;
 
   const sinPlan = isTherapist && therapist?.subscription_status !== "active";
 
@@ -393,15 +399,13 @@ export default async function DashboardPage({
           )}
 
           {!isTherapist && (
-            <div className="mt-8 rounded-[28px] border border-line bg-card p-7">
-              <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">Tu cumpleaños</p>
-              <h2 className="mt-2 text-[1.1rem] text-forest">¿Quieres que te felicitemos?</h2>
-              <p className="mt-2 text-[0.9rem] text-[#42504A]">
-                Es opcional. Si nos dices tu fecha de nacimiento, te mandaremos un mensaje el día de tu cumpleaños. No la
-                compartimos con tu terapeuta.
-              </p>
-              <form action={savePatientBirthDate} className="mt-4 flex flex-wrap items-center gap-2.5">
+            <div className="mt-8 rounded-[28px] border border-line bg-card px-7 py-5">
+              <form action={savePatientBirthDate} className="flex flex-wrap items-center gap-x-4 gap-y-2.5">
+                <label htmlFor="birth_date" className="text-[0.95rem] font-medium text-forest">
+                  Agrega tu fecha de nacimiento
+                </label>
                 <input
+                  id="birth_date"
                   type="date"
                   name="birth_date"
                   defaultValue={(patientRow?.birth_date as string | null) ?? ""}
@@ -420,7 +424,9 @@ export default async function DashboardPage({
             </div>
           )}
 
-          {!isTherapist && (
+          {/* "¿Eres terapeuta?": tarjeta completa solo la primera semana de la cuenta (quien es terapeuta suele
+              crear su perfil al inicio); después queda un enlace discreto. El menú superior también lo ofrece. */}
+          {!isTherapist && showTherapistCard && (
             <div className="signature-corner mt-8 rounded-[28px] border border-line bg-card p-7">
               <p className="font-mono text-[0.72rem] uppercase tracking-[0.1em] text-rose-deep">
                 ¿Eres terapeuta?
@@ -438,6 +444,13 @@ export default async function DashboardPage({
                 </form>
               </div>
             </div>
+          )}
+          {!isTherapist && !showTherapistCard && (
+            <form action={becomeTherapist} className="mt-6">
+              <button type="submit" className="cursor-pointer text-[0.8rem] text-[#8B978F] underline underline-offset-2 hover:text-forest">
+                ¿Eres terapeuta? Activa tu perfil profesional
+              </button>
+            </form>
           )}
         </div>
       </main>

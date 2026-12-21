@@ -7,7 +7,13 @@ import type { ChecklistItem } from "@/lib/notifications/lifecycle-templates";
 // Todo se calcula con datos reales, así que cada paso se marca solo al completarse.
 // Pasos: compartir enlace, conectar Google Calendar, invitar pacientes y (solo plan Gestiona) cobros
 // con tarjeta. Los videos aparecen cuando se agrega su URL en src/content/tutoriales.ts.
-export async function getActivationChecklist(supabase: SupabaseClient, therapistId: string): Promise<ChecklistItem[]> {
+// ¿Se registró con Google? Solo a esas cuentas se les pide conectar Google Calendar en el checklist.
+export function isGoogleAccount(user: { app_metadata?: { provider?: string; providers?: string[] } | null } | null | undefined): boolean {
+  const meta = user?.app_metadata;
+  return meta?.provider === "google" || Boolean(meta?.providers?.includes("google"));
+}
+
+export async function getActivationChecklist(supabase: SupabaseClient, therapistId: string, isGoogleUser: boolean): Promise<ChecklistItem[]> {
   const [{ data: t }, { count: patients }, { count: invitations }] = await Promise.all([
     supabase
       .from("therapists")
@@ -19,7 +25,18 @@ export async function getActivationChecklist(supabase: SupabaseClient, therapist
   ]);
   const gestiona = hasGestionaPlan(t?.subscription_plan as string | null, t?.subscription_status as string | null);
 
-  const items: ChecklistItem[] = [
+  const items: ChecklistItem[] = [];
+  if (isGoogleUser) {
+    items.push({
+      key: "conectar-calendar",
+      label: "Conecta tu Google Calendar",
+      hint: "Tus citas se crean con su evento y enlace de Meet, y evitas empalmes con tu agenda.",
+      done: Boolean(t?.google_calendar_connected),
+      href: "https://lemy.mx/dashboard?tab=perfil",
+      videoUrl: tutorialUrl("conectar-calendar"),
+    });
+  }
+  items.push(
     {
       key: "compartir-enlace",
       label: "Comparte tu enlace",
@@ -29,22 +46,14 @@ export async function getActivationChecklist(supabase: SupabaseClient, therapist
       videoUrl: tutorialUrl("compartir-enlace"),
     },
     {
-      key: "conectar-calendar",
-      label: "Conecta tu Google Calendar",
-      hint: "Tus citas se crean con su evento y enlace de Meet, y evitas empalmes con tu agenda.",
-      done: Boolean(t?.google_calendar_connected),
-      href: "https://lemy.mx/dashboard?tab=perfil",
-      videoUrl: tutorialUrl("conectar-calendar"),
-    },
-    {
       key: "invitar-pacientes",
       label: "Invita a tus pacientes",
       hint: "Por correo, WhatsApp o importando tu lista de otra agenda.",
       done: (patients ?? 0) > 0 || (invitations ?? 0) > 0,
       href: "https://lemy.mx/dashboard/pacientes",
       videoUrl: tutorialUrl("invitar-pacientes"),
-    },
-  ];
+    }
+  );
   if (gestiona) {
     items.push({
       key: "cobros-tarjeta",

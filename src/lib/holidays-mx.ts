@@ -4,7 +4,7 @@
 // de febrero, tercer lunes de marzo, 1 de mayo, 16 de septiembre, tercer lunes de noviembre, 25 de
 // diciembre y el 1 de octubre cuando cambia el Poder Ejecutivo Federal (cada 6 años: 2024, 2030…).
 // "costumbre" = días que mucha gente no trabaja aunque no sean de descanso obligatorio (Semana Santa,
-// Día de Muertos, Virgen de Guadalupe, Nochebuena y Fin de Año).
+// Día de Muertos, Nochebuena y Fin de Año).
 //
 // Cada GRUPO es un correo: fechas cercanas se avisan juntas (p. ej. Nochebuena, Navidad, Fin de Año y
 // Año Nuevo salen en un solo recordatorio).
@@ -86,11 +86,6 @@ export function holidayGroupsForYear(year: number): HolidayGroup[] {
       key: `revolucion-${year}`,
       title: "Día de la Revolución",
       dates: [{ iso: nthMonday(year, 11, 3), name: "Día de la Revolución", kind: "oficial" }],
-    },
-    {
-      key: `guadalupe-${year}`,
-      title: "Día de la Virgen de Guadalupe",
-      dates: [{ iso: iso(year, 12, 12), name: "Día de la Virgen de Guadalupe", kind: "costumbre" }],
     },
     {
       key: `fin-de-ano-${year}`,

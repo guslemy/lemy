@@ -20,12 +20,13 @@ const videoLine = (url: string | null | undefined) =>
   url ? `<p style="font-size: 14px;">¿Prefieres verlo? Mira este video corto: <a href="${url}" style="color: #21382b;">ver el video</a>.</p>` : "";
 
 // ── 1. Seguimiento a terapeutas atorados ─────────────────────────────────────────────────────────
-// Paso 1 = a los 3 días en la misma etapa. Paso 2 = a los 10 días. Un solo paso concreto por correo.
+// Paso 1 = 1 hora después de quedarse en el paso. Paso 2 = al día siguiente. Un solo paso concreto por correo.
 export type StuckStep = 1 | 2;
 
 export const STUCK_STEPS_BY_KEY: Record<FollowupKey, StuckStep[]> = {
-  sin_onboarding: [1, 2],
-  onboarding_detenido: [1, 2],
+  // Registro y onboarding ya tienen sus 3 recordatorios (1 h, 24 h y 36 h): aquí solo se avisa al equipo.
+  sin_onboarding: [],
+  onboarding_detenido: [],
   sin_documentos: [1, 2],
   sin_publicar: [1, 2],
   sin_disponibilidad: [1, 2],
@@ -194,8 +195,8 @@ export function stuckAlertDigest(items: StuckDigestItem[], dateLabel: string) {
     html: `<div style="font-family: Arial, sans-serif; color: #21382b; max-width: 600px; margin: 0 auto; padding: 24px;">
       <h2 style="margin: 0 0 4px;">Seguimiento a terapeutas atorados</h2>
       <p style="margin: 0; color: #7C877F; font-size: 13px;">${dateLabel}</p>
-      ${section("Contactar personalmente", "Llevan 21 días o más en el mismo paso y ya recibieron sus 2 correos: escríbeles por WhatsApp o llámales.", escalate)}
-      ${section("Recibieron su segundo correo hoy", "Si no avanzan, entrarán a «Contactar personalmente» a los 21 días.", second)}
+      ${section("Contactar personalmente", "Llevan 3 días en el mismo paso y ya recibieron sus correos: escríbeles por WhatsApp o llámales.", escalate)}
+      ${section("Recibieron su segundo correo hoy", "Si no avanzan, entrarán a «Contactar personalmente» al tercer día.", second)}
       <p style="margin: 26px 0 0;"><a href="https://lemy.mx/dashboard/admin?tab=insights" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Abrir el embudo →</a></p>
     </div>`,
   };
