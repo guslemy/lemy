@@ -64,7 +64,7 @@ export function seasonalGreeting(params: { occasion: GreetingOccasion; audience:
     html: wrap(`
       ${hi}
       <p>Gracias por ser parte de los primeros terapeutas de Lemy. Tu participación nos ha ayudado a construir una herramienta mejor para ti y para tus pacientes.</p>
-      <p>Nuestro objetivo este año nuevo es ayudarte cumplir los tuyos: menos trabajo administrativo, y más pacientes que buscan lo que tú ofreces.</p>
+      <p>Nuestro objetivo este año nuevo es ayudarte a cumplir los tuyos: menos trabajo administrativo, y más pacientes que buscan lo que tú ofreces.</p>
       <p style="${WISH}">¡Feliz año nuevo! 🎆</p>
     `),
   };

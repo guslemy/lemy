@@ -7,6 +7,7 @@ import { sendTrialUpsell } from "@/lib/trial-upsell";
 import { syncGoogleCalendars } from "@/lib/google-sync";
 import { expireDueCredits } from "@/lib/lemy-credits";
 import { runDailyPipelineReport } from "@/lib/pipeline-report";
+import { runSeasonalGreetings } from "@/lib/seasonal-greetings";
 import { runStuckFollowups, runHolidayReminders, runActivationChecklistEmails } from "@/lib/therapist-lifecycle";
 
 // Tiempo máximo que puede seguir corriendo el barrido después de responder.
@@ -83,6 +84,9 @@ export async function GET(req: Request) {
     if (holidays.sent) console.log("Recordatorio de festivos:", JSON.stringify(holidays));
     const activation = await runActivationChecklistEmails();
     if (activation.sent) console.log("Checklist de activación:", JSON.stringify(activation));
+    // Felicitaciones de Navidad y Año Nuevo (en tandas; se apagan con DISABLE_SEASONAL_GREETINGS=1).
+    const greetings = await runSeasonalGreetings();
+    if (greetings.sent) console.log("Felicitaciones de temporada:", JSON.stringify(greetings));
     // Conciliación Stripe↔Lemy: una vez al día (se autolimita), nunca lanza.
     const health = await runDailyHealthReport();
     if (health.ran) console.log("Reporte diario de salud:", JSON.stringify(health));
