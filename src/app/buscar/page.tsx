@@ -1,3 +1,4 @@
+import { TrackSearch } from "@/components/track-search";
 import type { Metadata } from "next";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
@@ -217,6 +218,7 @@ export default async function BuscarPage({
       <QuizFloatingTab />
 
       <main>
+        <TrackSearch motivo={selectedSlugs.length ? selectedSlugs.join(",") : q.trim() ? "texto_libre" : ""} />
         <section className="px-6 pb-10 pt-16 sm:px-8 md:pt-20">
           <div className="mx-auto max-w-[1180px]">
             <p className="font-mono text-[0.72rem] uppercase tracking-[0.14em] text-rose-deep">Directorio</p>

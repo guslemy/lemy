@@ -120,6 +120,7 @@ export async function POST(req: Request) {
               ...(plan ? { subscription_plan: plan } : {}),
             })
             .eq("id", userId);
+          await markFirstPaidIfNeeded(stripe, supabase, userId, subscription);
           // Desde cuándo está en pago atrasado (para la gracia de 4 días en la
           // visibilidad del perfil, ver migración 0054). Solo se fija la primera
           // vez; se limpia al salir de past_due.
@@ -326,5 +327,34 @@ function mapStripeStatus(status: Stripe.Subscription.Status): string {
       return "canceled";
     default:
       return "inactive";
+  }
+}
+
+
+// Primer cobro EXACTO (para el embudo): la primera vez que la suscripción queda "activa" con una factura
+// pagada de monto mayor a cero, se guarda la fecha real de pago de Stripe. Las pruebas gratis y los
+// descuentos del 100% (monto 0) no cuentan. Nunca lanza: medir no debe romper el cobro.
+async function markFirstPaidIfNeeded(
+  stripe: Stripe,
+  supabase: ReturnType<typeof createServiceClient>,
+  userId: string,
+  subscription: Stripe.Subscription
+) {
+  try {
+    if (subscription.status !== "active") return;
+    const { data: row } = await supabase.from("therapists").select("first_paid_at").eq("id", userId).maybeSingle();
+    if (!row || row.first_paid_at) return;
+    const latest = subscription.latest_invoice;
+    if (!latest) return;
+    const invoice = typeof latest === "string" ? await stripe.invoices.retrieve(latest) : latest;
+    if (invoice.status !== "paid" || !(invoice.amount_paid > 0)) return;
+    const paidAt = invoice.status_transitions?.paid_at;
+    await supabase
+      .from("therapists")
+      .update({ first_paid_at: new Date((paidAt ?? Math.floor(Date.now() / 1000)) * 1000).toISOString() })
+      .eq("id", userId)
+      .is("first_paid_at", null);
+  } catch (err) {
+    console.error("No se pudo registrar el primer cobro:", err);
   }
 }

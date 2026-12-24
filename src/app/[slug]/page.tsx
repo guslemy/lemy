@@ -1,3 +1,4 @@
+import { TrackClick } from "@/components/track-click";
 import Link from "next/link";
 import Image from "next/image";
 import { notFound } from "next/navigation";
@@ -495,23 +496,28 @@ export default async function TherapistProfilePage({ params, searchParams }: Pro
                 )}
 
                 <div className="mx-auto mt-6 flex max-w-[300px] flex-col gap-2.5">
-                  <Button href="#agenda" variant="primary" className="w-full">
-                    Agendar consulta
-                  </Button>
+                  <TrackClick event="agendar_click" props={{ perfil: therapist.slug }}>
+                    <Button href="#agenda" variant="primary" className="w-full">
+                      Agendar consulta
+                    </Button>
+                  </TrackClick>
                   {therapist.whatsapp_public && (
-                    <a
-                      href={whatsappLink(therapist.whatsapp_public)}
-                      target="_blank"
-                      rel="noreferrer"
-                      className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#1fbd59] active:scale-95"
-                    >
-                      <WhatsAppIcon />
-                      Contactar por WhatsApp
-                    </a>
+                    <TrackClick event="whatsapp_click" props={{ perfil: therapist.slug }}>
+                      <a
+                        href={whatsappLink(therapist.whatsapp_public)}
+                        target="_blank"
+                        rel="noreferrer"
+                        className="inline-flex w-full items-center justify-center gap-2 rounded-full bg-[#25D366] px-6 py-2.5 text-sm font-semibold text-white transition-all duration-200 hover:bg-[#1fbd59] active:scale-95"
+                      >
+                        <WhatsAppIcon />
+                        Contactar por WhatsApp
+                      </a>
+                    </TrackClick>
                   )}
                   <ShareProfileButton
                     profileUrl={`${process.env.NEXT_PUBLIC_SITE_URL ?? "https://lemy.mx"}/${therapist.slug}`}
                     therapistName={therapist.display_name}
+                    trackSlug={therapist.slug}
                   />
                 </div>
               </div>

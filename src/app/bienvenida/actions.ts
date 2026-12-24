@@ -1,5 +1,6 @@
 "use server";
 
+import { queueEvent } from "@/lib/analytics-server";
 import { revalidatePath } from "next/cache";
 import { redirect } from "next/navigation";
 import { cookies } from "next/headers";
@@ -17,6 +18,12 @@ async function requireUser() {
 }
 
 const HEARD = [
+  "Psicowork",
+  "Google",
+  "Instagram",
+  "Facebook",
+  "TikTok",
+  "ChatGPT u otra IA",
   "Búsqueda en Google / internet",
   "Instagram / redes sociales",
   "Recomendación de un(a) amigo(a) o familiar",
@@ -50,7 +57,10 @@ export async function saveOrigin(formData: FormData) {
   if (!HEARD.includes(heard) || !(isTherapist ? THERAPIST_REASONS : PATIENT_REASONS).includes(reason)) {
     redirect("/bienvenida?error=origen");
   }
+  // Primera vez que contesta las dos preguntas = registro completado (solo se mide una vez por cuenta).
+  const { data: prior } = await supabase.from("profiles").select("how_heard_about_lemy").eq("id", user.id).maybeSingle();
   await supabase.from("profiles").update({ how_heard_about_lemy: heard, visit_reason: reason }).eq("id", user.id);
+  if (!prior?.how_heard_about_lemy) await queueEvent("registro_completado", { rol: isTherapist ? "terapeuta" : "paciente" });
   if (!isTherapist) {
     // Ciudad del paciente (para mostrar terapeutas cercanos y avisar al reservar
     // presencial en otra ciudad).

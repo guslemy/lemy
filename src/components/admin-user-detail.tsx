@@ -179,6 +179,15 @@ export function AdminUserDetail({ data, backHref, resetpw }: { data: UserDetail;
             </Item>
             <Item label="Documentos subidos">{t.documentsUploaded.length ? t.documentsUploaded.join(", ") : "Ninguno"}</Item>
             <Item label="Cobro con tarjeta (Stripe Connect)">{t.stripeConnectEnabled ? "Conectado" : "No conectado"}</Item>
+            {t.cancelFeedback.length > 0 && (
+              <Item label="Motivo al cancelar el plan">
+                {t.cancelFeedback.map((f, i) => (
+                  <span key={i} className="block">
+                    {f.reason} ({fmtDate(f.at)}){f.comment ? ` — “${f.comment}”` : ""}
+                  </span>
+                ))}
+              </Item>
+            )}
           </Card>
 
           <AdminCreditsCard therapistId={data.id} />

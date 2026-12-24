@@ -1,3 +1,4 @@
+import { TrackClick } from "@/components/track-click";
 import Link from "next/link";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -34,13 +35,15 @@ export default async function EmpezarPage({ searchParams }: { searchParams: Prom
               <p className="text-[1.15rem] text-forest">Busco terapia</p>
               <p className="mt-2 text-[0.88rem] text-[#42504A]">Encuentra a tu terapeuta y agenda tu primera sesión.</p>
             </Link>
-            <Link
-              href="/login?modo=registro&flujo=terapeuta"
-              className="signature-corner rounded-[28px] border border-line bg-card p-7 text-left transition-all hover:-translate-y-0.5"
-            >
-              <p className="text-[1.15rem] text-forest">Soy terapeuta</p>
-              <p className="mt-2 text-[0.88rem] text-[#42504A]">Crea tu perfil, recibe pacientes y gestiona tu práctica.</p>
-            </Link>
+            <TrackClick event="cta_crear_perfil" props={{ ubicacion: "empezar" }}>
+              <Link
+                href="/login?modo=registro&flujo=terapeuta"
+                className="signature-corner rounded-[28px] border border-line bg-card p-7 text-left transition-all hover:-translate-y-0.5"
+              >
+                <p className="text-[1.15rem] text-forest">Soy terapeuta</p>
+                <p className="mt-2 text-[0.88rem] text-[#42504A]">Crea tu perfil, recibe pacientes y gestiona tu práctica.</p>
+              </Link>
+            </TrackClick>
           </div>
 
           <p className="mt-8 text-[0.85rem] text-[#7C877F]">

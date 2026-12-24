@@ -5,6 +5,8 @@ import { AddToHomeScreenPrompt } from "@/components/add-to-home-screen-prompt";
 import { EnableNotificationsPrompt } from "@/components/enable-notifications-prompt";
 import { CrashWatch } from "@/components/crash-watch";
 import { Suspense } from "react";
+import { Analytics } from "@vercel/analytics/next";
+import { PendingEvents } from "@/components/pending-events";
 import "./globals.css";
 
 // Nota: las fuentes se cargan con <link> en vez de next/font/google —
@@ -84,6 +86,11 @@ export default function RootLayout({
         <PageTransition>{children}</PageTransition>
         <AddToHomeScreenPrompt />
         <EnableNotificationsPrompt />
+        {/* Medición del embudo: solo en producción (no en previews ni en local). */}
+        {process.env.VERCEL_ENV === "production" && <Analytics />}
+        <Suspense fallback={null}>
+          <PendingEvents />
+        </Suspense>
       </body>
     </html>
   );

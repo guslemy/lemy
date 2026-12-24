@@ -12,6 +12,7 @@ import { getScheduledCancellation } from "@/lib/subscription-control";
 import { ConfirmSubmitButton } from "@/components/confirm-submit-button";
 import { PLAN_FEATURES_BASE, PLAN_FEATURES_PLUS } from "@/lib/plan-features";
 import { PlanFeatureItem } from "@/components/plan-feature-item";
+import { CancelSurveyFields } from "@/components/cancel-survey-fields";
 
 // Estado de la suscripción del terapeuta: prueba gratis, activa, vencida, o
 // sin empezar. El botón de cada plan dispara un Checkout real de Stripe.
@@ -190,25 +191,7 @@ export async function TherapistSuscripcionTab({ params }: { params: SuscripcionT
                   Antes de irte: si el problema es el costo, puedes cambiar al plan Empieza aquí mismo, en &quot;Gestionar cuenta y suscripción&quot;. Si solo necesitas una pausa, escríbenos a hola@lemy.mx y lo vemos juntos.
                 </p>
                 <form action={cancelMySubscription} className="mt-3 flex flex-col gap-3">
-                  <select name="reason" required defaultValue="" className="input-lemy text-[#5A665F]">
-                    <option value="" disabled>
-                      ¿Por qué quieres cancelar?
-                    </option>
-                    <option value="precio">Es muy caro para mí</option>
-                    <option value="pocos_pacientes">No me llegan suficientes pacientes</option>
-                    <option value="no_lo_uso">No lo estoy usando</option>
-                    <option value="falta_funcion">Me falta una función</option>
-                    <option value="otra_plataforma">Me cambio a otra plataforma</option>
-                    <option value="pausa">Hago una pausa en mi práctica</option>
-                    <option value="otro">Otro motivo</option>
-                  </select>
-                  <textarea
-                    name="comment"
-                    rows={3}
-                    maxLength={1000}
-                    placeholder="Cuéntanos más (opcional) — nos ayuda a mejorar"
-                    className="input-lemy"
-                  />
+                  <CancelSurveyFields />
                   <ConfirmSubmitButton
                     confirmMessage="¿Cancelar tu suscripción? Conservas tu plan hasta el final del periodo que ya pagaste y no se te volverá a cobrar. Tu cuenta y tus datos se quedan; podrás volver a suscribirte cuando quieras."
                     className="self-start rounded-full border border-rose-deep/40 px-5 py-2 text-[0.85rem] font-medium text-rose-deep hover:bg-rose/10"

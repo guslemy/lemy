@@ -35,6 +35,12 @@ import { VerificationDocsForm } from "@/components/verification-docs-form";
 // cualquier dispositivo.
 
 const HEARD = [
+  "Psicowork",
+  "Google",
+  "Instagram",
+  "Facebook",
+  "TikTok",
+  "ChatGPT u otra IA",
   "Búsqueda en Google / internet",
   "Instagram / redes sociales",
   "Recomendación de un(a) amigo(a) o familiar",
@@ -42,7 +48,7 @@ const HEARD = [
   "Otro",
 ];
 // Un paciente no es "otro" profesional: su versión dice "mi profesional de la salud".
-const HEARD_PATIENT = HEARD.map((h) =>
+const HEARD_PATIENT = HEARD.filter((h) => h !== "Psicowork").map((h) =>
   h === "Recomendación de otro profesional de salud" ? "Recomendación de mi profesional de la salud" : h
 );
 const PATIENT_REASONS = [

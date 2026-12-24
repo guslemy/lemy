@@ -1,3 +1,4 @@
+import { cancelReasonLabel } from "@/lib/cancel-reasons";
 import { createServiceClient } from "@/lib/supabase/service";
 import { getPendingVerifications } from "@/lib/admin-pending";
 import { calculateApplicationFeeCents } from "@/lib/stripe";
@@ -134,6 +135,16 @@ export type InsightsData = {
     | {
         patient: { heard: { label: string; n: number }[]; reason: { label: string; n: number }[]; answered: number; total: number };
         therapist: { heard: { label: string; n: number }[]; reason: { label: string; n: number }[]; answered: number; total: number };
+      };
+
+  // Encuesta de salida al cancelar el plan (motivo opcional), del periodo.
+  // null = la tabla no existe. Los comentarios libres son de quien eligió "Otro".
+  cancelReasons:
+    | null
+    | {
+        total: number;
+        reasons: { label: string; n: number }[];
+        comments: { therapist: string; reason: string; comment: string; at: string }[];
       };
 
   // Comisiones de Lemy cobradas en pagos con tarjeta del periodo (tabla
@@ -430,6 +441,33 @@ export async function getInsights(params: {
     onboardingAnswers = { patient: fin(acc.patient), therapist: fin(acc.therapist) };
   }
 
+  // ── Encuesta de salida (motivo de cancelación) ───────────────────────
+  let cancelReasons: InsightsData["cancelReasons"] = null;
+  const crProbe = await service.from("subscription_cancel_feedback").select("id").limit(1);
+  if (!crProbe.error) {
+    const crRows = await fetchAll((a, b) =>
+      service.from("subscription_cancel_feedback").select("therapist_id, reason, comment, created_at").range(a, b)
+    );
+    const inPer = crRows.filter((r) => keep(String(r.therapist_id)) && inCur(ts(r.created_at)));
+    const counts = new Map<string, number>();
+    for (const r of inPer) counts.set(String(r.reason), (counts.get(String(r.reason)) ?? 0) + 1);
+    const withComment = inPer.filter((r) => r.comment).sort((a, b) => ts(b.created_at) - ts(a.created_at)).slice(0, 10);
+    const { data: names } = withComment.length
+      ? await service.from("therapists").select("id, display_name").in("id", withComment.map((r) => String(r.therapist_id)))
+      : { data: [] as Row[] };
+    const nameOf = new Map((names ?? []).map((n) => [String(n.id), String(n.display_name ?? "")]));
+    cancelReasons = {
+      total: inPer.length,
+      reasons: [...counts].map(([k, n]) => ({ label: cancelReasonLabel(k), n })).sort((a, b) => b.n - a.n),
+      comments: withComment.map((r) => ({
+        therapist: nameOf.get(String(r.therapist_id)) ?? "",
+        reason: cancelReasonLabel(String(r.reason)),
+        comment: String(r.comment),
+        at: String(r.created_at),
+      })),
+    };
+  }
+
   // ── Comisiones de Lemy en pagos con tarjeta ──────────────────────────
   let cardCommissions: InsightsData["cardCommissions"] = null;
   const cpProbe = await service.from("card_payments").select("appointment_id").limit(1);
@@ -564,6 +602,7 @@ export async function getInsights(params: {
 
     origins,
     onboardingAnswers,
+    cancelReasons,
     cardCommissions,
   };
 }

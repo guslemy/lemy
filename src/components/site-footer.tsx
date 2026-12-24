@@ -1,3 +1,4 @@
+import { TrackClick } from "@/components/track-click";
 import Link from "next/link";
 import Image from "next/image";
 
@@ -63,7 +64,9 @@ export function SiteFooter() {
 
           <div>
             <h4 className="mb-4 font-mono text-[0.72rem] tracking-[0.1em] text-rose uppercase">Terapeutas</h4>
-            <Link href="/#terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Crear perfil</Link>
+            <TrackClick event="cta_crear_perfil" props={{ ubicacion: "footer" }}>
+              <Link href="/#terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Crear perfil</Link>
+            </TrackClick>
             <Link href="/#perfil" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Ejemplo de perfil</Link>
             <Link href="/ayuda/terapeutas" className="mb-2.5 block text-sm text-sage-white/70 hover:text-white">Centro de ayuda</Link>
           </div>

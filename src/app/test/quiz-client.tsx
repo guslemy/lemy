@@ -1,5 +1,6 @@
 "use client";
 
+import { trackEvent } from "@/lib/track";
 import { useState } from "react";
 import Link from "next/link";
 import Image from "next/image";
@@ -152,7 +153,14 @@ export function QuizClient({
             <p className="mx-auto mt-2.5 max-w-[480px] text-[0.9rem] text-[#5A665F]">
               No necesitas crear cuenta ni darnos tu correo. Nadie más ve lo que respondas aquí.
             </p>
-            <Button onClick={() => setStep(0)} variant="primary" className="mt-8">
+            <Button
+              onClick={() => {
+                trackEvent("test_iniciado");
+                setStep(0);
+              }}
+              variant="primary"
+              className="mt-8"
+            >
               Empezar
             </Button>
           </div>
@@ -333,6 +341,7 @@ export function QuizClient({
                 selected={primeraVez === true}
                 onClick={() => {
                   setPrimeraVez(true);
+                  trackEvent("test_completado"); // sin respuestas: son datos de salud
                   setStep("resultados");
                 }}
               />
@@ -341,6 +350,7 @@ export function QuizClient({
                 selected={primeraVez === false}
                 onClick={() => {
                   setPrimeraVez(false);
+                  trackEvent("test_completado"); // sin respuestas: son datos de salud
                   setStep("resultados");
                 }}
               />

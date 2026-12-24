@@ -1,3 +1,4 @@
+import { cancelReasonLabel } from "@/lib/cancel-reasons";
 import { createServiceClient } from "@/lib/supabase/service";
 
 // Ficha de un usuario para el panel de admin (pestaña "Gestión de usuarios").
@@ -77,6 +78,7 @@ export type UserDetail = {
     calendarConnected: boolean;
     calendarFreebusyOk: boolean | null;
     stripeConnectEnabled: boolean;
+    cancelFeedback: { reason: string; comment: string | null; at: string }[];
     profileChecklist: { label: string; ok: boolean }[];
     availabilitySlots: number;
     documentsUploaded: string[];
@@ -227,6 +229,18 @@ export async function getUserDetail(id: string, auth: AdminAuthInfo | null): Pro
   // ── Terapeuta ──
   let therapist: UserDetail["therapist"] = null;
   if (th) {
+    // Motivos de cancelación (encuesta de salida); si la tabla no existe, queda vacío.
+    const { data: cancelRows } = await s
+      .from("subscription_cancel_feedback")
+      .select("reason, comment, created_at")
+      .eq("therapist_id", id)
+      .order("created_at", { ascending: false })
+      .limit(5);
+    const cancelFeedbackRows = (cancelRows ?? []).map((r) => ({
+      reason: cancelReasonLabel(String(r.reason)),
+      comment: (r.comment as string | null) ?? null,
+      at: String(r.created_at),
+    }));
     const [{ data: slots }, { data: creds }, { data: revs }] = await Promise.all([
       s.from("availability_slots").select("id", { count: "exact", head: false }).eq("therapist_id", id).limit(1000),
       s.from("therapist_credentials").select("tipo, documento_url").eq("therapist_id", id),
@@ -253,6 +267,7 @@ export async function getUserDetail(id: string, auth: AdminAuthInfo | null): Pro
       calendarConnected: Boolean(th.google_calendar_connected),
       calendarFreebusyOk: (th.google_calendar_freebusy_ok as boolean | null) ?? null,
       stripeConnectEnabled: Boolean(th.stripe_connect_charges_enabled),
+      cancelFeedback: cancelFeedbackRows,
       profileChecklist: [
         { label: "Foto", ok: Boolean(th.photo_url) },
         { label: "Frase corta", ok: Boolean(th.tagline) },

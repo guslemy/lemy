@@ -313,6 +313,39 @@ export function AdminInsightsTab({ data, periodKey }: { data: InsightsData; peri
         )}
       </Section>
 
+      {/* Encuesta de salida */}
+      <Section
+        title="Por qué cancelan"
+        note="Respuesta opcional que se pide al cancelar el plan desde Lemy (no incluye cancelaciones hechas fuera de la plataforma ni cobros fallidos)."
+      >
+        {data.cancelReasons === null ? (
+          <p className="rounded-2xl border border-line bg-card px-5 py-4 text-[0.85rem] text-[#7C877F]">
+            Falta la tabla de motivos de cancelación en la base de datos.
+          </p>
+        ) : (
+          <div className="grid gap-3 lg:grid-cols-2">
+            <BarList title={`Motivos (${data.cancelReasons.total} respuestas en el periodo)`} rows={data.cancelReasons.reasons} />
+            <div className="rounded-2xl border border-line bg-card px-5 py-4">
+              <p className="text-[0.72rem] uppercase tracking-[0.06em] text-[#7C877F]">Comentarios recientes</p>
+              {data.cancelReasons.comments.length === 0 ? (
+                <p className="mt-3 text-[0.82rem] text-[#9AA59D]">Sin comentarios todavía.</p>
+              ) : (
+                <ul className="mt-3 flex flex-col gap-3">
+                  {data.cancelReasons.comments.map((c, i) => (
+                    <li key={i} className="text-[0.82rem] text-[#3E4B44]">
+                      <span className="font-medium text-forest">{c.therapist || "—"}</span>{" "}
+                      <span className="text-[#9AA59D]">· {c.reason} · {c.at.slice(0, 10)}</span>
+                      <br />
+                      {c.comment}
+                    </li>
+                  ))}
+                </ul>
+              )}
+            </div>
+          </div>
+        )}
+      </Section>
+
       {/* Comisiones de Lemy en pagos con tarjeta */}
       <Section
         title="Comisiones de Lemy en pagos con tarjeta"

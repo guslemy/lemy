@@ -52,7 +52,7 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       db
         .from("therapists")
         .select(
-          "id, display_name, created_at, subscription_status, subscription_plan, trial_ends_at, is_published, verification_status, verified_at, subscription_cancel_at, subscription_past_due_since, subscription_current_period_end, referred_by, photo_url, bio, tagline, profession"
+          "id, display_name, created_at, subscription_status, subscription_plan, trial_ends_at, is_published, verification_status, verified_at, subscription_cancel_at, subscription_past_due_since, subscription_current_period_end, referred_by, photo_url, bio, tagline, profession, first_paid_at"
         )
         .range(a, b)
     ),
@@ -258,7 +258,9 @@ async function computeStages(db: ReturnType<typeof createServiceClient>) {
       firstAppt: firstAppt.get(id) ?? null,
       trialEnds,
       subscribedLike: planActive || status === "canceled",
-      paid: (planActive && !trialActive) || status === "canceled",
+      // Primer cobro EXACTO: fecha del primer pago real (monto > 0) guardada desde Stripe. Ya no se
+      // infiere de "la prueba terminó y el plan figura activo" (eso contaba cuentas de cortesía y pagos fallidos).
+      paid: Boolean(t.first_paid_at),
     });
   }
   return { computed: out, meta, now, ambiguous };
@@ -411,7 +413,12 @@ export async function loadPipeline(opts: { sync?: boolean } = {}): Promise<Pipel
       done: trialEnded.filter((r) => meta.get(r.id)!.paid).length,
       of: trialEnded.length,
     },
-    activeClients: counts.cliente + counts.retenido,
+    // Cliente activo = etapa Cliente o Retenido Y con primer cobro real. Es la ÚNICA definición:
+    // el panel, Insights y el correo diario usan este mismo número.
+    activeClients: rows.filter((r) => (r.stage === "cliente" || r.stage === "retenido") && meta.get(r.id)!.paid).length,
+    // Con plan vigente pero sin cobro real (cuentas de cortesía como la de la cofundadora) y con pago atrasado.
+    complimentaryClients: rows.filter((r) => (r.stage === "cliente" || r.stage === "retenido") && !meta.get(r.id)!.paid).length,
+    pastDueClients: rows.filter((r) => (r.stage === "cliente" || r.stage === "retenido") && r.atRisk === "Pago atrasado").length,
     stuck: rows.filter((r) => r.stuck).length,
     atRisk: rows.filter((r) => r.atRisk).length,
     ambassadors: rows.filter((r) => r.ambassador).length,

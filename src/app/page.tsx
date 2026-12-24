@@ -1,3 +1,4 @@
+import { TrackClick } from "@/components/track-click";
 import Image from "next/image";
 import { SiteHeader } from "@/components/site-header";
 import { SiteFooter } from "@/components/site-footer";
@@ -274,9 +275,11 @@ export default async function HomePage() {
                     que la persona correcta te encuentre, no cualquiera.
                   </p>
                   <div className="mt-7 flex flex-wrap gap-3.5">
-                    <Button href="/login?flujo=terapeuta" variant="rose">
-                      Crear mi perfil
-                    </Button>
+                    <TrackClick event="cta_crear_perfil" props={{ ubicacion: "seccion_terapeutas" }}>
+                      <Button href="/login?flujo=terapeuta" variant="rose">
+                        Crear mi perfil
+                      </Button>
+                    </TrackClick>
                     <Button href="#perfil" variant="outline-light">
                       Ver ejemplo de perfil
                     </Button>

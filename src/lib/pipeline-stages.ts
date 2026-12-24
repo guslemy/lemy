@@ -59,7 +59,9 @@ export type PipelineSummary = {
     verifiedIn7: { done: number; of: number };
     activatedIn14: { done: number; of: number };
     trialToPaid: { done: number; of: number };
-    activeClients: number;
+    activeClients: number; // Cliente/Retenido con primer cobro real (Stripe)
+    complimentaryClients: number; // con plan vigente pero sin cobro (cortesía)
+    pastDueClients: number; // clientes con pago atrasado
     stuck: number;
     atRisk: number;
     ambassadors: number;

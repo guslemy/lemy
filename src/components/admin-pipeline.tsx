@@ -46,10 +46,13 @@ export function AdminPipeline({ data }: { data: PipelineSummary }) {
         <Kpi label="Verificados en 7 días" value={pct(k.verifiedIn7.done, k.verifiedIn7.of)} note={`${k.verifiedIn7.done} de ${k.verifiedIn7.of} que se registraron hace 7–37 días`} />
         <Kpi label="Activados en 14 días" value={pct(k.activatedIn14.done, k.activatedIn14.of)} note={`${k.activatedIn14.done} de ${k.activatedIn14.of} registrados hace 14–44 días`} />
         <Kpi label="Prueba → pago" value={pct(k.trialToPaid.done, k.trialToPaid.of)} note={`${k.trialToPaid.done} de ${k.trialToPaid.of} cuya prueba terminó en 90 días`} />
-        <Kpi label="Clientes activos" value={String(k.activeClients)} note="Plan vigente con primer cobro" />
+        <Kpi label="Clientes activos" value={String(k.activeClients)} note={`Etapa Cliente/Retenido con primer cobro real${k.pastDueClients ? ` · ${k.pastDueClients} con pago atrasado` : ""}${k.complimentaryClients ? ` · ${k.complimentaryClients} de cortesía sin cobro` : ""}`} />
         <Kpi label="Atorados / en riesgo" value={`${k.stuck} / ${k.atRisk}`} tone={k.stuck + k.atRisk > 0 ? "warn" : undefined} note="Ver lista abajo" />
       </div>
 
+      <p className="mt-2 text-[0.74rem] text-[#9AA59D]">
+        Corte: {new Date(data.generatedAt).toLocaleString("es-MX", { dateStyle: "short", timeStyle: "short", timeZone: "America/Mexico_City" })} (hora CDMX). Mismas definiciones que el correo diario; este panel se recalcula en vivo.
+      </p>
       <section className="mt-4 rounded-2xl border border-line bg-card px-5 py-4">
         <h2 className="font-mono text-[0.75rem] uppercase tracking-[0.1em] text-rose-deep">Embudo de terapeutas</h2>
         <p className="mt-1 text-[0.78rem] text-[#7C877F]">

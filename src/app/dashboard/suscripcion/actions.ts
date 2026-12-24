@@ -1,5 +1,6 @@
 "use server";
 
+import { isCancelReason } from "@/lib/cancel-reasons";
 import { headers } from "next/headers";
 import { redirect } from "next/navigation";
 import { createClient } from "@/lib/supabase/server";
@@ -108,11 +109,12 @@ export async function createSubscriptionCheckout(formData: FormData) {
 // su cuenta ni a sus datos. (2026-11-26)
 export async function cancelMySubscription(formData: FormData) {
   const { user } = await requireTherapist();
-  const reason = String(formData.get("reason") || "").trim().slice(0, 60);
-  const comment = String(formData.get("comment") || "").trim().slice(0, 1000);
-  if (!reason) redirect("/dashboard?tab=suscripcion&sus_error=motivo");
+  // Encuesta de salida: una sola pregunta y OPCIONAL; nunca bloquea la baja.
+  const rawReason = String(formData.get("reason") || "").trim().slice(0, 60);
+  const reason = isCancelReason(rawReason) ? rawReason : "";
+  const comment = reason === "otro" ? String(formData.get("comment") || "").trim().slice(0, 1000) : "";
   const res = await scheduleCancelAtPeriodEnd(user.id);
-  if (res.ok) {
+  if (res.ok && reason) {
     // Mejor esfuerzo: guardar el motivo nunca debe impedir la baja.
     try {
       await createServiceClient()

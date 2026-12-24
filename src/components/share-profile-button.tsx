@@ -1,6 +1,7 @@
 "use client";
 
 import { useState } from "react";
+import { trackEvent } from "@/lib/track";
 import { InstagramIcon, FacebookIcon, TikTokIcon, WhatsAppIcon } from "@/components/social-icons";
 
 // Botón "Compartir perfil" en el perfil público del terapeuta — para que el
@@ -13,9 +14,12 @@ import { InstagramIcon, FacebookIcon, TikTokIcon, WhatsAppIcon } from "@/compone
 export function ShareProfileButton({
   profileUrl,
   therapistName,
+  trackSlug,
 }: {
   profileUrl: string;
   therapistName: string;
+  // Slug público del perfil, solo para medir cuántas veces se toca "Compartir".
+  trackSlug?: string;
 }) {
   const [open, setOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -36,6 +40,7 @@ export function ShareProfileButton({
   }
 
   async function handleClick() {
+    if (trackSlug) trackEvent("compartir_perfil_click", { perfil: trackSlug });
     // En móvil, si el navegador soporta el share nativo, es la mejor
     // experiencia (usa el propio menú del sistema) — el popup con las
     // opciones de abajo queda como respaldo para desktop o navegadores sin
