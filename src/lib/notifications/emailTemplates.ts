@@ -782,7 +782,7 @@ export function subscriptionPaymentFailed(params: {
       html: wrap(`
         <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
         <p>Tu pago no se procesó adecuadamente. Puede ser una tarjeta vencida, fondos insuficientes o un rechazo del banco.</p>
-        <p>Tienes <strong>${graceDays} días</strong> para resolverlo; pasado ese plazo, tu perfil dejará de aparecer en el buscador y tu suscripción se suspenderá. Tus consultas ya agendadas no se ven afectadas.</p>
+        <p>Tienes <strong>${graceDays} días</strong> para resolverlo; pasado ese plazo, tu perfil dejará de aparecer en el buscador y, si el cobro sigue sin procesarse, tu suscripción se <strong>cancelará</strong> (podrás volver a contratar un plan cuando quieras). Tus consultas ya agendadas no se ven afectadas.</p>
         <p>${
           nextAttemptLabel
             ? `Volveremos a intentar el cobro automáticamente (próximo intento: ${nextAttemptLabel}), pero lo más rápido es actualizar tu método de pago ahora.`
@@ -990,14 +990,37 @@ export function trialUpsell(params: { name: string; stage: 1 | 2 | 3 }) {
   };
 }
 
-export function patientEmailBounced(params: { name: string; patientName: string; patientEmail: string }) {
-  const { name, patientName, patientEmail } = params;
+export function patientEmailBounced(params: {
+  name: string;
+  patientName: string;
+  patientEmail: string;
+  patientPhone?: string | null;
+  // "invalida" = la dirección no existe; "no_entregado" = buzón lleno, bloqueo, etc.
+  reason?: "invalida" | "no_entregado";
+  // Su solicitud/cita ya se canceló sola (el terapeuta no confirmó a tiempo).
+  cancelledBySystem?: boolean;
+}) {
+  const { name, patientName, patientEmail, patientPhone, reason = "invalida", cancelledBySystem = false } = params;
+  const why =
+    reason === "invalida"
+      ? "parece que la dirección no existe o tiene un error"
+      : "no pudimos entregarlo (por ejemplo, buzón lleno o bloqueo del proveedor)";
+  const phoneLine = patientPhone
+    ? `<p>Su teléfono: <strong>${patientPhone}</strong>.</p>`
+    : "";
+  const cancelledLine = cancelledBySystem
+    ? `<p>Su solicitud de cita se canceló sola porque no se confirmó a tiempo, y <strong>no se enteró</strong>: ningún correo le llegó.</p>`
+    : `<p>Por eso no recibirá confirmaciones ni recordatorios de su cita por correo.</p>`;
   return {
-    subject: `El correo de ${patientName} no existe: contáctalo por otro medio`,
+    subject: cancelledBySystem
+      ? `${patientName} no recibió el aviso de su cita: contáctala por otro medio`
+      : `El correo de ${patientName} no llegó: contáctalo por otro medio`,
     html: wrap(`
       <h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>
-      <p>El correo <strong>${patientEmail}</strong> de tu paciente <strong>${patientName}</strong> rebotó: parece que la dirección no existe o tiene un error. Por eso no recibirá confirmaciones ni recordatorios de su cita por correo.</p>
-      <p>Te recomendamos contactarlo por otro medio (por ejemplo, WhatsApp) para confirmar su correo correcto y que no se pierda su cita.</p>
+      <p>El correo <strong>${patientEmail}</strong> de <strong>${patientName}</strong> rebotó: ${why}.</p>
+      ${cancelledLine}
+      ${phoneLine}
+      <p>Si ya es tu paciente, lo mejor es que la contactes tú (llamada o WhatsApp) para confirmar su correo y reagendar. Si llegó por tu perfil de Lemy y no la conoces, escríbenos a <a href="mailto:hola@lemy.mx" style="color: #21382b;">hola@lemy.mx</a> y la contactamos nosotros. Si no puedes atenderla, recomiéndanos a otro terapeuta y se lo sugerimos.</p>
       <p style="margin: 24px 0 0;"><a href="https://lemy.mx/dashboard?tab=citas" style="display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;">Ver mis citas →</a></p>
     `),
   };

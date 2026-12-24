@@ -10,10 +10,11 @@ export const dynamic = "force-dynamic";
 
 // Webhook de Resend (evento email.bounced). Se registra en Resend con esta URL; RESEND_WEBHOOK_SECRET
 // es el "signing secret" que Resend entrega al crearlo.
-//  - Dirección inexistente (rebote permanente "NoEmail" o mensaje claro): se avisa UNA vez al/los terapeuta(s)
-//    con cita pendiente con ese paciente. Resend ya no vuelve a intentar enviar a esa dirección.
-//  - Cualquier otro rebote (bloqueo, spam, buzón lleno, dudas): NO se avisa a terapeutas; se guarda y si se
-//    juntan 2 o más "inciertos" en 24 h se alerta al equipo, por si es un tema de reputación nuestra.
+//  - Cualquier rebote al correo de un paciente (dirección inexistente, buzón lleno, bloqueo): se avisa UNA vez
+//    al/los terapeuta(s) con cita pendiente/confirmada (o cancelada sola en los últimos 3 días), con el
+//    teléfono del paciente para que lo contacte por otro medio.
+//  - Si el rebote es "incierto" (no parece dirección inexistente) y se juntan 2 o más en 24 h, además se alerta
+//    al equipo, por si es un tema de reputación nuestra.
 export async function POST(req: NextRequest) {
   const secret = process.env.RESEND_WEBHOOK_SECRET;
   if (!secret) return NextResponse.json({ error: "no configurado" }, { status: 500 });
@@ -62,10 +63,10 @@ export async function POST(req: NextRequest) {
           html: `<p>Van 2 rebotes en 24 h que no parecen "dirección inexistente". Revisa en Resend (Emails → Bounced) el motivo; si son de proveedores distintos o mencionan spam/bloqueo, puede ser un tema de reputación de envío. Último motivo: ${(d.bounce?.message ?? "").slice(0, 300)}</p>`,
         });
       }
-      return NextResponse.json({ ok: true });
     }
 
-    // Dirección inválida → buscar al paciente y avisar a su(s) terapeuta(s) con cita pendiente.
+    // Cualquier rebote (dirección inválida, buzón lleno, etc.) → buscar al paciente y avisar a su(s)
+    // terapeuta(s) con cita pendiente/confirmada, o cuya solicitud se canceló sola en los últimos 3 días.
     let patientId: string | null = null;
     for (let page = 1; page <= 5 && !patientId; page++) {
       const { data } = await supabase.auth.admin.listUsers({ page, perPage: 1000 });
@@ -75,14 +76,20 @@ export async function POST(req: NextRequest) {
     }
     if (!patientId) return NextResponse.json({ ok: true });
 
-    const { data: profile } = await supabase.from("profiles").select("full_name").eq("id", patientId).maybeSingle();
+    const { data: profile } = await supabase.from("profiles").select("full_name, phone").eq("id", patientId).maybeSingle();
     const { data: appts } = await supabase
       .from("appointments")
-      .select("therapist_id")
+      .select("therapist_id, status, cancelled_by, cancelled_at")
       .eq("patient_id", patientId)
-      .in("status", ["confirmed", "pending_payment"])
-      .gte("scheduled_at", new Date().toISOString());
-    const therapistIds = Array.from(new Set((appts ?? []).map((a) => a.therapist_id as string)));
+      .gte("scheduled_at", new Date().toISOString())
+      .in("status", ["pending", "confirmed", "pending_payment", "cancelled"]);
+    const recentCut = Date.now() - 3 * 24 * 3600 * 1000;
+    const relevant = (appts ?? []).filter(
+      (a) =>
+        a.status !== "cancelled" ||
+        (a.cancelled_by === "system" && a.cancelled_at && new Date(a.cancelled_at as string).getTime() >= recentCut)
+    );
+    const therapistIds = Array.from(new Set(relevant.map((a) => a.therapist_id as string)));
     for (const tid of therapistIds) {
       const { data: users } = await supabase.auth.admin.getUserById(tid);
       const tEmail = users?.user?.email ?? null;
@@ -91,6 +98,9 @@ export async function POST(req: NextRequest) {
         name: (th?.display_name as string | undefined) ?? "",
         patientName: (profile?.full_name as string | undefined) ?? "tu paciente",
         patientEmail: to,
+        patientPhone: (profile?.phone as string | null | undefined) ?? null,
+        reason: classification === "direccion_invalida" ? "invalida" : "no_entregado",
+        cancelledBySystem: relevant.some((a) => a.therapist_id === tid && a.status === "cancelled"),
       });
       await dispatch({
         supabase,
