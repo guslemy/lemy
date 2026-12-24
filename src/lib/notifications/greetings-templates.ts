@@ -30,9 +30,9 @@ export function seasonalGreeting(params: { occasion: GreetingOccasion; audience:
         subject: "¡Feliz Navidad de parte de Lemy!",
         html: wrap(`
       ${hi}
-      <p>¡Llegó la Navidad! Esperamos que estos días estén llenos de buena compañía, risas, comida rica y todo lo que más disfrutas.</p>
-      <p>Date tiempo para descansar, convivir con quienes quieres y celebrar. Gracias por ser parte de Lemy este año.</p>
-      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad!</p>
+      <p>¡Llegó la Navidad! 🎄 Esperamos que estos días estén llenos de buena compañía, risas, comida rica y todo lo que más disfrutas. 🎁</p>
+      <p>Date tiempo para descansar, convivir con quienes quieres y celebrar. ✨ Gracias por ser parte de Lemy este año. 💚</p>
+      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad! 🎅</p>
     `),
       };
     }
@@ -40,9 +40,9 @@ export function seasonalGreeting(params: { occasion: GreetingOccasion; audience:
       subject: "¡Feliz Navidad, gracias por acompañar a tanta gente!",
       html: wrap(`
       ${hi}
-      <p>Este año acompañaste a personas en momentos que no siempre son fáciles de sostener. Gracias por hacerlo con cuidado, y gracias por construir Lemy con nosotros desde el principio.</p>
-      <p>En estos días, procura también tu propio descanso: te lo has ganado.</p>
-      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad!</p>
+      <p>Este año acompañaste a personas en momentos que no siempre son fáciles de sostener. 🌟 Gracias por cuidar a los tuyos, y gracias por construir Lemy con nosotros desde el principio. 💚</p>
+      <p>Esperamos que estos días estén llenos de compañía, risas, comida rica y todo lo que más disfrutas. 🎄</p>
+      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad! 🎅</p>
     `),
     };
   }
@@ -53,9 +53,9 @@ export function seasonalGreeting(params: { occasion: GreetingOccasion; audience:
       subject: "¡Feliz año nuevo de parte de Lemy!",
       html: wrap(`
       ${hi}
-      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">¡Feliz año nuevo!</p>
-      <p>Que este nuevo año venga lleno de alegrías, sorpresas bonitas y muchos momentos para disfrutar. ¡Brindamos por todo lo que viene!</p>
-      <p>Gracias por ser parte de Lemy.</p>
+      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">¡Feliz año nuevo! 🎆</p>
+      <p>Que este nuevo año venga lleno de alegrías, sorpresas bonitas y muchos momentos para disfrutar. 🎉 ¡Brindamos por todo lo que viene! 🥂</p>
+      <p>Gracias por ser parte de Lemy. 💚</p>
     `),
     };
   }
@@ -63,10 +63,10 @@ export function seasonalGreeting(params: { occasion: GreetingOccasion; audience:
     subject: "¡Feliz año nuevo, gracias por ser de los primeros en Lemy!",
     html: wrap(`
       ${hi}
-      <p>Gracias por ser parte de los primeros terapeutas de Lemy. Lo que nos has dicho y lo que has probado este año nos ha ayudado a construir una herramienta mejor para ti y para tus pacientes.</p>
-      <p>Nuestro objetivo este nuevo año es quitarte más trabajo administrativo, y conseguir más pacientes que buscan lo que tú ofreces.</p>
-      <p>Si hay algo que te haga falta, respóndenos a este correo: lo leemos.</p>
-      <p style="${WISH}">¡Feliz año nuevo!</p>
+      <p>Gracias por ser parte de los primeros terapeutas de Lemy. 💚 Lo que nos has dicho y lo que has probado este año nos ha ayudado a construir una herramienta mejor para ti y para tus pacientes. 🌱</p>
+      <p>Nuestro objetivo este nuevo año es quitarte más trabajo administrativo, y conseguir más pacientes que buscan lo que tú ofreces. 🚀</p>
+      <p>Y si podemos ayudarte a cumplir tus objetivos, ¡avísanos! 🙌</p>
+      <p style="${WISH}">¡Feliz año nuevo! 🎆</p>
     `),
   };
 }
