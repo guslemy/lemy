@@ -527,6 +527,9 @@ export async function runNotificationSweep(): Promise<{
     const trialEndsAt = new Date(t.trial_ends_at as string).getTime();
     if (now >= trialEndsAt) {
       if (trialEndedAlreadyEmailed.has(t.id as string)) continue;
+      // Ya tiene (o tuvo) plan de paga: "tu prueba terminó" sería falso y contradice
+      // el aviso de pago fallido / cancelación (caso Karen, 2026-12-19).
+      if (t.subscription_status === "past_due" || t.subscription_status === "canceled") continue;
       // Antes este caso simplemente se saltaba (nada que recordar de un
       // trial que ya terminó) — a petición de Gustavo (2026-09-27), ahora
       // sí se avisa una vez que la prueba se venció sin conversión.

@@ -62,6 +62,14 @@ async function firstAdminId(supabase: ReturnType<typeof createServiceClient>) {
   return (data?.[0]?.id as string | undefined) ?? null;
 }
 
+// ¿Tiene plan vigente o prueba en curso? (cancelado / pago atrasado / prueba vencida = no)
+function hasLiveAccess(t: { subscription_status?: unknown; trial_ends_at?: unknown } | null | undefined, nowMs: number): boolean {
+  const st = String(t?.subscription_status ?? "inactive");
+  if (st === "active" || st === "trialing") return true;
+  if (st === "canceled" || st === "past_due") return false;
+  return !!t?.trial_ends_at && new Date(t.trial_ends_at as string).getTime() > nowMs;
+}
+
 // Para no saturar: quien recibió OTRO tipo de correo de seguimiento/ventas en las últimas 24 h espera.
 // (Recordatorios de onboarding, correos de la prueba gratis, seguimiento a atorados y checklist.)
 const NURTURE_TYPE_PREFIXES = ["onboarding_nudge_", "trial_upsell_", "stuck_", "activation_checklist_", "referral_invite"];
@@ -243,10 +251,10 @@ export async function runHolidayReminders(): Promise<{ sent: number }> {
       // Terapeutas con agenda abierta: perfil publicado y verificado, con horarios.
       const { data: ths } = await supabase
         .from("therapists")
-        .select("id, display_name")
+        .select("id, display_name, subscription_status, trial_ends_at")
         .eq("is_published", true)
         .eq("verification_status", "verified");
-      const therapists = ths ?? [];
+      const therapists = (ths ?? []).filter((t) => hasLiveAccess(t, Date.now()));
       if (!therapists.length) continue;
       const ids = therapists.map((t) => t.id as string);
 
@@ -336,6 +344,13 @@ export async function runActivationChecklistEmails(): Promise<{ sent: number }> 
       const id = p.id as string;
       if (recent.has(id)) continue;
       const ageDays = (now - new Date(p.onboarding_completed_at as string).getTime()) / DAY;
+      // Sin plan vigente (cancelado, pago atrasado, prueba vencida) no tiene sentido empujarle pasos de activación.
+      const { data: th } = await supabase
+        .from("therapists")
+        .select("subscription_status, trial_ends_at")
+        .eq("id", id)
+        .maybeSingle();
+      if (!hasLiveAccess(th, now)) continue;
       const email = await emailOf(supabase, id);
       if (!email) continue;
 
