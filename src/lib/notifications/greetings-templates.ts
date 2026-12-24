@@ -7,59 +7,66 @@ import { wrap } from "@/lib/notifications/emailTemplates";
 export type GreetingOccasion = "navidad" | "anio_nuevo";
 export type GreetingAudience = "patient" | "therapist";
 
-const BTN =
-  "display: inline-block; background: #21382b; color: #ffffff; padding: 11px 22px; border-radius: 999px; text-decoration: none; font-weight: 600; font-size: 14px;";
+const WISH = "font-size: 17px; color: #21382b; font-family: Georgia, serif; margin-top: 18px;";
+
+// Solo el nombre de pila: sin títulos (Mtra., Dr., Lic.…) ni apellidos.
+export function greetingFirstName(raw: string | null | undefined): string {
+  const words = String(raw ?? "")
+    .replace(/[.,]/g, " ")
+    .split(/\s+/)
+    .filter(Boolean)
+    .filter((w) => !/^(mtro|mtra|dr|dra|lic|psic|ps|ma|mc|c|mtr)$/i.test(w));
+  return words[0] ?? "";
+}
 
 export function seasonalGreeting(params: { occasion: GreetingOccasion; audience: GreetingAudience; name: string }) {
-  const { occasion, audience, name } = params;
-  const hi = `<h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola, ${name}</h1>`;
+  const { occasion, audience } = params;
+  const first = greetingFirstName(params.name);
+  const hi = `<h1 style="font-size: 21px; margin: 0 0 14px; color: #21382b; font-weight: 600;">Hola${first ? `, ${first}` : ""}</h1>`;
 
   if (occasion === "navidad") {
     if (audience === "patient") {
       return {
-        subject: "Feliz Navidad de parte de Lemy",
+        subject: "¡Feliz Navidad de parte de Lemy!",
         html: wrap(`
       ${hi}
-      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">Feliz Navidad.</p>
-      <p>Estas fechas no se sienten igual para todas las personas: hay quien las disfruta y hay quien las atraviesa como puede. Cualquiera que sea tu caso, está bien.</p>
-      <p>Que estos días te encuentren con calma, con alguien que te escuche y con un poco de descanso. Gracias por confiar en Lemy este año.</p>
-      <p style="color: #5A665F;">Te mandamos un abrazo.</p>
+      <p>¡Llegó la Navidad! Esperamos que estos días estén llenos de buena compañía, risas, comida rica y todo lo que más disfrutas.</p>
+      <p>Date tiempo para descansar, convivir con quienes quieres y celebrar. Gracias por ser parte de Lemy este año.</p>
+      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad!</p>
     `),
       };
     }
     return {
-      subject: "Feliz Navidad, gracias por acompañar a tanta gente",
+      subject: "¡Feliz Navidad, gracias por acompañar a tanta gente!",
       html: wrap(`
       ${hi}
-      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">Feliz Navidad.</p>
       <p>Este año acompañaste a personas en momentos que no siempre son fáciles de sostener. Gracias por hacerlo con cuidado, y gracias por construir Lemy con nosotros desde el principio.</p>
-      <p>En estos días, procura también tu propio descanso: te lo has ganado. Si vas a cerrar fechas en tu agenda, lo haces en un minuto desde tu panel.</p>
-      <p style="margin: 22px 0 0;"><a href="https://lemy.mx/dashboard/disponibilidad" style="${BTN}">Revisar mi disponibilidad →</a></p>
+      <p>En estos días, procura también tu propio descanso: te lo has ganado.</p>
+      <p style="${WISH}">El equipo de Lemy te desea una ¡Feliz Navidad!</p>
     `),
     };
   }
 
-  // Año Nuevo
+  // Año Nuevo (solo para celebrar: sin botones ni ventas)
   if (audience === "patient") {
     return {
-      subject: "Feliz año nuevo: un paso a la vez",
+      subject: "¡Feliz año nuevo de parte de Lemy!",
       html: wrap(`
       ${hi}
-      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">Feliz año nuevo.</p>
-      <p>No hace falta tener todo resuelto para empezar un año: a veces basta con un primer paso pequeño, y cuidar de ti ya es uno.</p>
-      <p>Si este año quieres acompañarte con terapia, o retomarla, aquí estamos. Y si no, también: gracias por ser parte de Lemy.</p>
-      <p style="margin: 22px 0 0;"><a href="https://lemy.mx/buscar" style="${BTN}">Encontrar a mi terapeuta →</a></p>
+      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">¡Feliz año nuevo!</p>
+      <p>Que este nuevo año venga lleno de alegrías, sorpresas bonitas y muchos momentos para disfrutar. ¡Brindamos por todo lo que viene!</p>
+      <p>Gracias por ser parte de Lemy.</p>
     `),
     };
   }
   return {
-    subject: "Feliz año nuevo: gracias por ser de los primeros en Lemy",
+    subject: "¡Feliz año nuevo, gracias por ser de los primeros en Lemy!",
     html: wrap(`
       ${hi}
-      <p style="font-size: 17px; color: #21382b; font-family: Georgia, serif;">Feliz año nuevo.</p>
       <p>Gracias por ser parte de los primeros terapeutas de Lemy. Lo que nos has dicho y lo que has probado este año nos ha ayudado a construir una herramienta mejor para ti y para tus pacientes.</p>
-      <p>Para 2027 queremos que Lemy te quite trabajo administrativo y te traiga pacientes que sí buscan lo que tú ofreces. Si hay algo que te haga falta, respóndenos a este correo: lo leemos.</p>
-      <p style="margin: 22px 0 0;"><a href="https://lemy.mx/dashboard" style="${BTN}">Ir a mi panel →</a></p>
+      <p>Nuestro objetivo este nuevo año es quitarte más trabajo administrativo, y conseguir más pacientes que buscan lo que tú ofreces.</p>
+      <p>Si hay algo que te haga falta, respóndenos a este correo: lo leemos.</p>
+      <p style="${WISH}">¡Feliz año nuevo!</p>
     `),
   };
 }

@@ -24,8 +24,6 @@ const HEARD = [
   "Facebook",
   "TikTok",
   "ChatGPT u otra IA",
-  "Búsqueda en Google / internet",
-  "Instagram / redes sociales",
   "Recomendación de un(a) amigo(a) o familiar",
   "Recomendación de otro profesional de salud",
   "Recomendación de mi profesional de la salud", // versión para pacientes
