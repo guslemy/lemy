@@ -42,7 +42,7 @@ const RISK_LABELS: Record<string, string> = {
 };
 
 function formatDateEs(iso: string) {
-  return new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+  return new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 }
 
 export function SessionNotesTab({

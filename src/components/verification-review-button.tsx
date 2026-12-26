@@ -104,7 +104,7 @@ export function VerificationReviewButton({
               <>
                 <p className="mt-4 text-[0.78rem] text-[#7C877F]">
                   Verificado por {verifiedByEmail ?? "—"}, el{" "}
-                  {verifiedAt ? new Date(verifiedAt).toLocaleDateString("es-MX") : "—"}.
+                  {verifiedAt ? new Date(verifiedAt).toLocaleDateString("es-MX", { timeZone: "America/Mexico_City" }) : "—"}.
                 </p>
                 <form action={setVerificationStatus} className="mt-3">
                   <input type="hidden" name="therapist_id" value={therapistId} />

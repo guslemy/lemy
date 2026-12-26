@@ -6,6 +6,7 @@ import { useState } from "react";
 import { Button } from "@/components/ui/button";
 import { PwaNavButtons } from "@/components/pwa-nav-buttons";
 import { signOut } from "@/app/actions";
+import { trackEvent } from "@/lib/track";
 
 // Antes estos eran anclas sueltas ("#que-es-lemy") — funcionaban solo
 // parados en la home. En cualquier otra página (biblioteca, enfoques,
@@ -16,7 +17,7 @@ import { signOut } from "@/app/actions";
 const navLinks = [
   { href: "/#que-es-lemy", label: "¿Qué es Lemy?" },
   { href: "/#directorio", label: "Terapeutas verificados" },
-  { href: "/#terapeutas", label: "¿Eres terapeuta?" },
+  { href: "/#terapeutas", label: "¿Eres terapeuta?", track: true },
 ];
 
 // El test de afinidad es, en el fondo, otro CTA — se destaca aparte de los
@@ -258,6 +259,9 @@ export function SiteHeaderClient({
             <Link
               key={link.href}
               href={link.href}
+              onClick={() => {
+                if ("track" in link && link.track) trackEvent("nav_terapeutas_click", { ubicacion: "header" });
+              }}
               className={`group relative py-1 ${inverted ? "text-sage-white/90" : "text-ink"}`}
             >
               {link.label}
@@ -296,7 +300,14 @@ export function SiteHeaderClient({
             </Link>
           )}
           {navLinks.map((link) => (
-            <Link key={link.href} href={link.href} onClick={() => setMenuOpen(false)}>
+            <Link
+              key={link.href}
+              href={link.href}
+              onClick={() => {
+                if ("track" in link && link.track) trackEvent("nav_terapeutas_click", { ubicacion: "menu_movil" });
+                setMenuOpen(false);
+              }}
+            >
               {link.label}
             </Link>
           ))}

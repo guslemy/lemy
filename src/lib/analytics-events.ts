@@ -14,6 +14,7 @@ export const ANALYTICS_EVENTS = {
   agendar_click: ["perfil"], // slug público del perfil
   whatsapp_click: ["perfil"],
   compartir_perfil_click: ["perfil"],
+  nav_terapeutas_click: ["ubicacion"], // header (computadora) | menu_movil (menú hamburguesa)
 } as const;
 
 export type AnalyticsEventName = keyof typeof ANALYTICS_EVENTS;

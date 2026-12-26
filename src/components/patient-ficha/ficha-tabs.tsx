@@ -44,7 +44,9 @@ const REFERRAL_OPTIONS = [
 
 function formatDateEs(iso: string | null) {
   if (!iso) return "—";
-  return new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric" });
+  // Zona fija: el servidor (UTC) y el navegador (hora local) deben dibujar el mismo texto, si no
+  // React marca error de hidratación (#418) con citas cercanas a la medianoche.
+  return new Date(iso).toLocaleDateString("es-MX", { day: "2-digit", month: "short", year: "numeric", timeZone: "America/Mexico_City" });
 }
 
 function Field({
@@ -511,6 +513,7 @@ export function PatientFichaTabs({
                       month: "long",
                       hour: "2-digit",
                       minute: "2-digit",
+                      timeZone: "America/Mexico_City",
                     })}
                   </strong>
                 </div>
