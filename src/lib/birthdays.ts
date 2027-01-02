@@ -2,6 +2,7 @@ import type { SupabaseClient } from "@supabase/supabase-js";
 import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { birthdayGreeting } from "@/lib/notifications/import-templates";
 import { PLACEHOLDER_EMAIL_DOMAIN } from "@/lib/patient-import/normalize";
+import { emailIsSuppressed } from "@/lib/email-suppression";
 
 // Felicitación de cumpleaños (terapeutas y pacientes que capturaron su fecha de nacimiento).
 // Corre dentro del barrido de notificaciones (cada ~15 min) y es idempotente: una persona recibe
@@ -76,6 +77,7 @@ export async function processBirthdays(supabase: SupabaseClient): Promise<number
       const { data: u } = await supabase.auth.admin.getUserById(c.id);
       const email = u?.user?.email;
       if (!email || email.endsWith(`@${PLACEHOLDER_EMAIL_DOMAIN}`)) continue; // pacientes importados sin correo real
+      if (await emailIsSuppressed(supabase, email)) continue; // ya rebotó: no se insiste
       const fullName = (c.name || (prof.full_name as string | null) || "").trim();
       const first = fullName.split(" ")[0] || "";
       const tpl = birthdayGreeting({ firstName: first, role: c.role });

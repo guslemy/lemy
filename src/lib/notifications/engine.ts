@@ -6,6 +6,7 @@ import { confirmAppointmentAndCreateEvent } from "@/lib/appointment-confirm";
 import { getResendClient, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO, isResendConfigured } from "@/lib/resend";
 import { processPatientInvitations } from "@/lib/patient-invitations";
 import { processBirthdays } from "@/lib/birthdays";
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { sendWhatsAppTemplate, isWhatsAppConfigured, WhatsAppNotConfiguredError } from "@/lib/whatsapp";
 import { sendPushToUser } from "@/lib/webpush";
 import { WA_TEMPLATES, WA_MONTHLY_CAP } from "@/lib/whatsapp-templates";
@@ -374,7 +375,10 @@ export async function dispatch(input: DispatchInput) {
     email &&
     emailWhatsappOk &&
     isResendConfigured() &&
-    (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "email")))
+    (input.allowRepeat || !(await alreadySent(supabase, type, relatedId, "email"))) &&
+    // Dirección que ya rebotó (buzón lleno o inexistente): no se insiste, porque cada rebote sube la tasa de
+    // Lemy en Resend. El aviso dentro de la app y el push siguen llegando.
+    !(await emailIsSuppressed(supabase, email))
   ) {
     try {
       await getResendClient().emails.send({

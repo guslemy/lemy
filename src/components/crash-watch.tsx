@@ -10,11 +10,22 @@ import { usePathname, useSearchParams } from "next/navigation";
 // (solo la ruta y el navegador, sin datos personales) para verlo en los logs y saber cuánto pasa.
 const KEY = "lemy-page-state";
 
-type State = { path: string; state: "visible" | "hidden" | "gone"; ts: number };
+// nodes / imgs: tamaño de la página al guardar (cuántos elementos y fotos tenía). Si una pantalla se cierra
+// sola en celulares, estos números dicen si es por una página demasiado pesada. Sin datos personales.
+type State = { path: string; state: "visible" | "hidden" | "gone"; ts: number; nodes?: number; imgs?: number };
 
 function save(path: string, state: State["state"]) {
   try {
-    localStorage.setItem(KEY, JSON.stringify({ path, state, ts: Date.now() } satisfies State));
+    localStorage.setItem(
+      KEY,
+      JSON.stringify({
+        path,
+        state,
+        ts: Date.now(),
+        nodes: document.getElementsByTagName("*").length,
+        imgs: document.images.length,
+      } satisfies State)
+    );
   } catch {
     /* sin almacenamiento */
   }
@@ -35,7 +46,14 @@ export function CrashWatch() {
         if (prev.state === "visible" && Date.now() - prev.ts < 30 * 60_000) {
           navigator.sendBeacon?.(
             "/api/diag/crash",
-            JSON.stringify({ path: prev.path, secondsAgo: Math.round((Date.now() - prev.ts) / 1000), ua: navigator.userAgent })
+            JSON.stringify({
+              path: prev.path,
+              secondsAgo: Math.round((Date.now() - prev.ts) / 1000),
+              ua: navigator.userAgent,
+              nodes: prev.nodes,
+              imgs: prev.imgs,
+              mem: (navigator as Navigator & { deviceMemory?: number }).deviceMemory,
+            })
           );
         }
       }
@@ -84,7 +102,10 @@ export function CrashWatch() {
     const onHide = () => save(here, "gone");
     document.addEventListener("visibilitychange", onVis);
     window.addEventListener("pagehide", onHide);
+    // La página crece al cargar fotos y listas: se vuelve a medir a los pocos segundos.
+    const t = window.setTimeout(() => save(here, document.visibilityState === "visible" ? "visible" : "hidden"), 4000);
     return () => {
+      window.clearTimeout(t);
       document.removeEventListener("visibilitychange", onVis);
       window.removeEventListener("pagehide", onHide);
     };

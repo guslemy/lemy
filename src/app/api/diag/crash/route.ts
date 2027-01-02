@@ -8,10 +8,11 @@ export const dynamic = "force-dynamic";
 export async function POST(req: NextRequest) {
   try {
     const raw = (await req.text()).slice(0, 600);
-    const b = JSON.parse(raw) as { path?: string; secondsAgo?: number; ua?: string };
+    const b = JSON.parse(raw) as { path?: string; secondsAgo?: number; ua?: string; nodes?: number; imgs?: number; mem?: number };
     const path = String(b.path ?? "").slice(0, 120);
     const ua = String(b.ua ?? "").slice(0, 160);
-    console.error(`[crash-detectado] página cerrada sola: ${path} (hace ${Number(b.secondsAgo) || 0}s) · ${ua}`);
+    const size = `elementos ${Number(b.nodes) || "?"}, fotos ${Number.isFinite(Number(b.imgs)) ? Number(b.imgs) : "?"}, RAM ${Number(b.mem) || "?"}GB`;
+    console.error(`[crash-detectado] página cerrada sola: ${path} (hace ${Number(b.secondsAgo) || 0}s) · ${size} · ${ua}`);
   } catch {
     /* ignorar */
   }

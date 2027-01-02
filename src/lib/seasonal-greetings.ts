@@ -2,6 +2,7 @@ import { createServiceClient } from "@/lib/supabase/service";
 import { emailOf } from "@/lib/notifications/engine";
 import { getResendClient, isResendConfigured, NOTIFICATIONS_FROM_EMAIL, NOTIFICATIONS_REPLY_TO } from "@/lib/resend";
 import { isTestAccount } from "@/lib/admin-insights";
+import { emailIsSuppressed } from "@/lib/email-suppression";
 import { seasonalGreeting, type GreetingAudience, type GreetingOccasion } from "@/lib/notifications/greetings-templates";
 
 // Felicitaciones de Navidad y Año Nuevo (2026), aprobadas por Gustavo.
@@ -94,7 +95,7 @@ export async function runSeasonalGreetings(): Promise<{ sent: number; skipped: n
 
         const email = await emailOf(supabase, id);
         const name = String(p.full_name ?? "");
-        if (!email || isTestAccount(email.toLowerCase(), name.toLowerCase())) {
+        if (!email || isTestAccount(email.toLowerCase(), name.toLowerCase()) || (await emailIsSuppressed(supabase, email))) {
           out.skipped++;
           continue;
         }
